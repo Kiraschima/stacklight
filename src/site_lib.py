@@ -1,0 +1,821 @@
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import re
+from pathlib import Path
+from typing import Iterable
+
+MONTHS = {
+    1: "января",
+    2: "февраля",
+    3: "марта",
+    4: "апреля",
+    5: "мая",
+    6: "июня",
+    7: "июля",
+    8: "августа",
+    9: "сентября",
+    10: "октября",
+    11: "ноября",
+    12: "декабря",
+}
+
+ICONS = {
+    "sparkles": '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
+    "pen": '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    "palette": '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a3 3 0 0 1 0-6c1.7 0 2 1 3.5 1A3.5 3.5 0 0 0 21 12"/>',
+    "play": '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',
+    "workflow": '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h4a2 2 0 0 1 2 2v4"/><path d="M15 18h-4a2 2 0 0 1-2-2v-4"/>',
+    "megaphone": '<path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M14 7a5 5 0 0 1 0 10"/><path d="M17 4a9 9 0 0 1 0 16"/>',
+    "headset": '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="4" height="6" rx="2"/><rect x="18" y="14" width="4" height="6" rx="2"/><path d="M20 20a4 4 0 0 1-4 4h-2"/>',
+    "check": '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/>',
+    "arrow-right": '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+    "arrow-up-right": '<path d="M7 17L17 7"/><path d="M8 7h9v9"/>',
+    "arrow-left": '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "moon": '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    "bookmark": '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/>',
+    "bookmark-filled": '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" fill="currentColor"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "x": '<path d="M6 6l12 12M18 6 6 18"/>',
+    "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    "star": '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+    "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    "rss": '<path d="M5 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>',
+    "send": '<path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/>',
+    "external": '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>',
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    "filter": '<path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/>',
+    "reset": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+    "alert": '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5M12 17.5v.5"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "chevron-up": '<path d="m6 15 6-6 6 6"/>',
+    "layers": '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+    "telegram": '<path d="m21 4-3 16-6-4-3 3-1-6 10-7-12 6-4-1 19-7z"/>',
+}
+
+
+def icon(name: str, cls: str = "icon") -> str:
+    body = ICONS.get(name, ICONS["sparkles"])
+    return (
+        f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{body}</svg>'
+    )
+
+
+def esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def logo_mark(cls: str = "brand-mark") -> str:
+    return (
+        f'<svg class="{cls}" viewBox="0 0 32 32" aria-hidden="true">'
+        '<path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" fill="currentColor"/>'
+        "</svg>"
+    )
+
+
+def date_ru(iso: str) -> str:
+    try:
+        d = dt.date.fromisoformat(iso)
+        return f"{d.day} {MONTHS[d.month]} {d.year}"
+    except Exception:
+        return iso
+
+
+def reading_label(minutes: int | str) -> str:
+    return f"{minutes} мин чтения"
+
+
+def plural(n: int, forms: tuple[str, str, str]) -> str:
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return forms[0]
+    if 2 <= n % 10 <= 4 and not (12 <= n % 100 <= 14):
+        return forms[1]
+    return forms[2]
+
+
+def contrast_ink(hex_color: str) -> str:
+    value = hex_color.lstrip("#")
+    if len(value) == 3:
+        value = "".join(ch * 2 for ch in value)
+    try:
+        r, g, b = (int(value[i : i + 2], 16) for i in (0, 2, 4))
+    except Exception:
+        return "#ffffff"
+    luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    return "#11130f" if luminance > 0.68 else "#ffffff"
+
+
+class Ctx:
+    def __init__(
+        self,
+        root: Path,
+        out: Path,
+        site: dict,
+        categories: list[dict],
+        tools: list[dict],
+        guides: list[dict],
+        pages: list[dict],
+    ):
+        self.root = root
+        self.out = out
+        self.site = site
+        self.categories = categories
+        self.tools = tools
+        self.guides = guides
+        self.pages = pages
+        self.tool_map = {t["slug"]: t for t in tools}
+        self.category_map = {c["slug"]: c for c in categories}
+        self.guide_map = {g["slug"]: g for g in guides}
+        self.page_map = {p["slug"]: p for p in pages}
+        self.prefix = ""
+        self.page_path = "index.html"
+        self.active = ""
+
+    def set_page(self, path: str, active: str = "") -> None:
+        self.page_path = path
+        self.prefix = "../" * path.count("/")
+        self.active = active
+
+    def u(self, path: str) -> str:
+        if path.startswith("http") or path.startswith("#") or path.startswith("mailto:"):
+            return path
+        return f"{self.prefix}{path}"
+
+    def canonical(self, path: str | None = None) -> str:
+        base = str(self.site["url"]).rstrip("/")
+        path = path or self.page_path
+        if path == "index.html":
+            return base + "/"
+        return f"{base}/{path}"
+
+    def tool(self, slug: str) -> dict:
+        return self.tool_map[slug]
+
+    def category(self, slug: str) -> dict:
+        return self.category_map[slug]
+
+    def category_name(self, slug: str) -> str:
+        return self.category_map.get(slug, {}).get("name", "Категория")
+
+    def tools_in_category(self, slug: str) -> list[dict]:
+        return [t for t in self.tools if t["category"] == slug]
+
+    def featured_tools(self) -> list[dict]:
+        ranked = sorted(self.tools, key=lambda t: (-int(bool(t.get("featured"))), -float(t["rating"]), t["name"].lower()))
+        return ranked
+
+    def latest_guides(self) -> list[dict]:
+        return sorted(self.guides, key=lambda g: g.get("date", ""), reverse=True)
+
+
+def theme_script() -> str:
+    return """<script>
+(function(){try{var k='stacklight:theme';var t=localStorage.getItem(k);if(t){t=t.replace(/^"|"$/g,'')}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;}catch(e){}})();
+document.documentElement.classList.add('js');
+</script>"""
+
+
+def analytics_head(ctx: Ctx) -> str:
+    m = ctx.site.get("monetization", {})
+    out = []
+    adsense = m.get("adsenseClient", "")
+    if adsense:
+        out.append(
+            f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(adsense)}" crossorigin="anonymous"></script>'
+        )
+    plausible = m.get("plausibleDomain", "")
+    if plausible:
+        out.append(f'<script defer data-domain="{esc(plausible)}" src="https://plausible.io/js/script.js"></script>')
+    ga4 = m.get("ga4Id", "")
+    if ga4:
+        out.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={esc(ga4)}"></script>')
+        out.append(
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+            f"gtag('js',new Date());gtag('config','{esc(ga4)}');</script>"
+        )
+    return "\n".join(out)
+
+
+def seo_schema(ctx: Ctx, schemas: list[dict] | None) -> str:
+    if not schemas:
+        return ""
+    blocks = []
+    for schema in schemas:
+        payload = json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+        blocks.append(f'<script type="application/ld+json">{payload}</script>')
+    return "\n".join(blocks)
+
+
+def organization_schema(ctx: Ctx) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Stacklight",
+        "url": base + "/",
+        "logo": base + "/assets/icon-512.png",
+        "description": ctx.site["description"],
+    }
+
+
+def website_schema(ctx: Ctx) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Stacklight",
+        "url": base + "/",
+        "description": ctx.site["description"],
+        "inLanguage": "ru-RU",
+        "publisher": {"@type": "Organization", "name": "Stacklight"},
+    }
+
+
+def breadcrumb_schema(ctx: Ctx, items: list[tuple[str, str]]) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    elements = []
+    for i, (name, path) in enumerate(items, start=1):
+        url = base + "/" if path == "index.html" else f"{base}/{path}"
+        elements.append({"@type": "ListItem", "position": i, "name": name, "item": url})
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": elements}
+
+
+def tool_review_schema(ctx: Ctx, tool: dict) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": "Review",
+        "name": f"Обзор {tool['name']}",
+        "itemReviewed": {
+            "@type": "SoftwareApplication",
+            "name": tool["name"],
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "url": tool.get("affiliateUrl") or tool["website"],
+            "description": tool["summary"],
+        },
+        "author": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
+        "publisher": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
+        "datePublished": tool.get("updated", "2026-11-16"),
+        "dateModified": tool.get("updated", "2026-11-16"),
+        "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": tool["rating"],
+            "bestRating": 5,
+            "worstRating": 1,
+        },
+        "reviewBody": tool["verdict"],
+    }
+
+
+def article_schema(ctx: Ctx, guide: dict) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": guide["title"],
+        "description": guide["description"],
+        "datePublished": guide.get("date", "2026-11-01"),
+        "dateModified": guide.get("updated", guide.get("date", "2026-11-01")),
+        "author": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
+        "publisher": {
+            "@type": "Organization",
+            "name": "Stacklight",
+            "logo": {"@type": "ImageObject", "url": base + "/assets/icon-512.png"},
+        },
+        "mainEntityOfPage": f"{base}/guides/{guide['slug']}.html",
+        "image": base + "/assets/og.png",
+        "inLanguage": "ru-RU",
+    }
+
+
+def layout(
+    ctx: Ctx,
+    title: str,
+    description: str,
+    content: str,
+    *,
+    body_class: str = "",
+    schemas: list[dict] | None = None,
+    extra_head: str = "",
+    append_brand: bool = True,
+    og_type: str = "website",
+) -> str:
+    full_title = f"{title} — Stacklight" if append_brand and "Stacklight" not in title else title
+    canonical = ctx.canonical()
+    base = str(ctx.site["url"]).rstrip("/")
+    og_image = f"{base}/assets/og.png"
+    fonts = (
+        f'<link rel="preload" href="{ctx.u("assets/fonts/onest-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
+        f'<link rel="preload" href="{ctx.u("assets/fonts/lora-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
+    )
+    schemas = schemas or []
+    if not any(s.get("@type") == "Organization" for s in schemas):
+        schemas = [organization_schema(ctx), website_schema(ctx)] + schemas
+    consent = ctx.site.get("monetization", {}).get("consentBanner") or ctx.site.get("monetization", {}).get("adsenseClient")
+    cookie = ""
+    if consent:
+        cookie = f"""
+<div class="cookie-banner" data-cookie-banner hidden>
+  <p><strong>Коротко о cookies.</strong> Мы используем локальное хранилище для настроек и, если включена аналитика, обезличенную статистику. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="{ctx.u('privacy.html')}">Подробнее</a>.</p>
+  <div class="cookie-actions"><button class="btn btn-sm btn-dark" data-cookie-accept>Понятно</button></div>
+</div>"""
+    return f"""<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(full_title)}</title>
+<meta name="description" content="{esc(description)}">
+<link rel="canonical" href="{esc(canonical)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f3efe6">
+<meta property="og:type" content="{esc(og_type)}">
+<meta property="og:site_name" content="Stacklight">
+<meta property="og:title" content="{esc(full_title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:url" content="{esc(canonical)}">
+<meta property="og:image" content="{esc(og_image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(full_title)}">
+<meta name="twitter:description" content="{esc(description)}">
+<meta name="twitter:image" content="{esc(og_image)}">
+<link rel="icon" href="{ctx.u('assets/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{ctx.u('assets/favicon.ico')}" sizes="any">
+<link rel="apple-touch-icon" href="{ctx.u('assets/icon-180.png')}">
+<link rel="manifest" href="{ctx.u('manifest.webmanifest')}">
+<link rel="alternate" type="application/rss+xml" title="Stacklight — гайды" href="{ctx.u('rss.xml')}">
+{fonts}
+<link rel="stylesheet" href="{ctx.u('assets/styles.css')}">
+{theme_script()}
+{analytics_head(ctx)}
+{seo_schema(ctx, schemas)}
+{extra_head}
+</head>
+<body class="{esc(body_class)}">
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+<div class="page-grain" aria-hidden="true"></div>
+{header(ctx)}
+<main id="main">
+{content}
+</main>
+{footer(ctx)}
+{search_dialog(ctx)}
+{compare_tray(ctx)}
+{cookie}
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+<script>window.STACKLIGHT_BASE="{ctx.prefix}";</script>
+<script src="{ctx.u('assets/tools-data.js')}" defer></script>
+<script src="{ctx.u('assets/app.js')}" defer></script>
+</body>
+</html>"""
+
+
+def header(ctx: Ctx) -> str:
+    nav_links = []
+    for item in ctx.site.get("nav", []):
+        href = item["href"]
+        if href.endswith("/"):
+            href += "index.html"
+        active = item.get("match") == ctx.active
+        aria = ' aria-current="page"' if active else ""
+        nav_links.append(f'<a class="nav-link{" is-active" if active else ""}" href="{ctx.u(href)}"{aria}>{esc(item["label"])}</a>')
+    nav_html = "\n".join(nav_links)
+    return f"""
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href="{ctx.u('index.html')}" aria-label="Stacklight — на главную">
+      {logo_mark()}
+      <span class="brand-word">stacklight</span>
+    </a>
+    <nav class="main-nav" aria-label="Основная навигация">
+      {nav_html}
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn search-btn" type="button" data-search-open aria-label="Открыть поиск">
+        {icon('search')}<span class="search-kbd">/</span>
+      </button>
+      <a class="icon-btn saved-link" href="{ctx.u('saved.html')}" aria-label="Сохранённые инструменты">
+        {icon('bookmark')}<span class="saved-count" data-saved-count hidden>0</span>
+      </a>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему">
+        <span class="theme-icon theme-icon-sun">{icon('sun')}</span>
+        <span class="theme-icon theme-icon-moon">{icon('moon')}</span>
+      </button>
+      <a class="btn btn-sm btn-accent header-cta" href="{ctx.u('compare.html')}">Собрать стек {icon('arrow-up-right', 'icon icon-xs')}</a>
+      <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Открыть меню" aria-expanded="false">
+        {icon('menu')}
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" data-mobile-menu hidden>
+    <nav class="mobile-nav" aria-label="Мобильная навигация">
+      {nav_html}
+      <a class="nav-link" href="{ctx.u('saved.html')}">Сохранённое</a>
+      <a class="nav-link" href="{ctx.u('contact.html')}">Контакты</a>
+    </nav>
+    <div class="mobile-menu-foot">
+      <a class="btn btn-accent btn-block" href="{ctx.u('compare.html')}">Собрать стек</a>
+      <p>Независимый AI-каталог. Без pay-to-play.</p>
+    </div>
+  </div>
+</header>"""
+
+
+def footer(ctx: Ctx) -> str:
+    cats = "".join(
+        f'<a href="{ctx.u("categories/" + c["slug"] + ".html")}">{esc(c["name"])}</a>' for c in ctx.categories[:5]
+    )
+    guides = "".join(
+        f'<a href="{ctx.u("guides/" + g["slug"] + ".html")}">{esc(g["title"])}</a>' for g in ctx.latest_guides()[:3]
+    )
+    year = 2026
+    return f"""
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="{ctx.u('index.html')}">
+          {logo_mark()}<span class="brand-word">stacklight</span>
+        </a>
+        <p class="footer-lead">AI-инструменты, которые окупаются. Независимые обзоры, реальные цены и готовые стеки для малого бизнеса.</p>
+        <div class="footer-badges">
+          <span>Без pay-to-play</span><span>Партнёрские ссылки помечены</span>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h3>Каталог</h3>
+        <a href="{ctx.u('tools/index.html')}">Все инструменты</a>
+        <a href="{ctx.u('categories/index.html')}">Категории</a>
+        {cats}
+      </div>
+      <div class="footer-col">
+        <h3>Читать</h3>
+        {guides}
+        <a href="{ctx.u('guides/index.html')}">Все гайды</a>
+      </div>
+      <div class="footer-col">
+        <h3>Проект</h3>
+        <a href="{ctx.u('about.html')}">О Stacklight</a>
+        <a href="{ctx.u('methodology.html')}">Методика оценок</a>
+        <a href="{ctx.u('partners.html')}">Реклама и партнёрство</a>
+        <a href="{ctx.u('contact.html')}">Контакты</a>
+        <a href="{ctx.u('rss.xml')}">RSS</a>
+      </div>
+    </div>
+    <div class="footer-newsletter">
+      <div>
+        <span class="eyebrow">Письмо по понедельникам</span>
+        <h2>Один стек, один разбор, ноль шума.</h2>
+        <p>Короткий дайджест для тех, кто внедряет AI, а не коллекционирует подписки.</p>
+      </div>
+      {newsletter_form(ctx, compact=True)}
+    </div>
+    <div class="footer-bottom">
+      <p>© {year} Stacklight. Независимый редакционный проект.</p>
+      <div class="footer-legal">
+        <a href="{ctx.u('privacy.html')}">Конфиденциальность</a>
+        <a href="{ctx.u('terms.html')}">Условия</a>
+        <a href="{ctx.u('disclosure.html')}">Раскрытие партнёрских ссылок</a>
+      </div>
+      <a class="back-top" href="#main">Наверх {icon('chevron-up', 'icon icon-xs')}</a>
+    </div>
+  </div>
+  <div class="footer-word" aria-hidden="true">stacklight</div>
+</footer>"""
+
+
+def newsletter_form(ctx: Ctx, compact: bool = False) -> str:
+    email = ctx.site.get("contactEmail", "")
+    cls = "newsletter-form is-compact" if compact else "newsletter-form"
+    return f"""
+<form class="{cls}" data-newsletter data-endpoint="{esc(ctx.site.get('monetization', {}).get('newsletterEndpoint', ''))}" data-email="{esc(email)}" novalidate>
+  <label class="sr-only" for="newsletter-email-{ 'compact' if compact else 'main' }">Email</label>
+  <input id="newsletter-email-{ 'compact' if compact else 'main' }" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <button class="btn btn-dark" type="submit">Подписаться {icon('arrow-right', 'icon icon-xs')}</button>
+  <p class="form-note">Один выпуск в неделю. Без спама. <a href="{ctx.u('privacy.html')}">Политика</a>.</p>
+</form>"""
+
+
+def search_dialog(ctx: Ctx) -> str:
+    return f"""
+<div class="search-dialog" data-search-dialog hidden>
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="Поиск по каталогу">
+    <div class="search-input-row">
+      {icon('search', 'icon')}
+      <input type="search" placeholder="Найти инструмент, задачу или категорию…" autocomplete="off" data-search-input aria-label="Поиск">
+      <button class="search-close" type="button" data-search-close aria-label="Закрыть поиск">{icon('x', 'icon')}</button>
+    </div>
+    <div class="search-results" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> навигация</span>
+      <span><kbd>Enter</kbd> открыть</span>
+      <span><kbd>Esc</kbd> закрыть</span>
+    </div>
+  </div>
+</div>"""
+
+
+def compare_tray(ctx: Ctx) -> str:
+    return f"""
+<div class="compare-tray" data-compare-tray hidden>
+  <div class="compare-tray-inner">
+    <div class="compare-tray-label">Сравнить <span data-compare-count>0</span> из 3</div>
+    <div class="compare-tray-items" data-compare-items></div>
+    <div class="compare-tray-actions">
+      <button class="btn btn-sm btn-ghost" type="button" data-compare-clear>Очистить</button>
+      <a class="btn btn-sm btn-accent" href="{ctx.u('compare.html')}">Открыть сравнение {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</div>"""
+
+
+def ad_slot(ctx: Ctx, label: str = "Реклама") -> str:
+    adsense = ctx.site.get("monetization", {}).get("adsenseClient", "")
+    slot = ctx.site.get("monetization", {}).get("adsenseSlot", "")
+    if adsense:
+        return f"""
+<aside class="ad-slot ad-slot-network" aria-label="Реклама">
+  <span class="ad-label">{esc(label)}</span>
+  <ins class="adsbygoogle" style="display:block" data-ad-client="{esc(adsense)}" data-ad-slot="{esc(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({{}});</script>
+</aside>"""
+    if not ctx.site.get("monetization", {}).get("showHouseAds", True):
+        return ""
+    return f"""
+<aside class="ad-slot house-ad" aria-label="Партнёрское место">
+  <div class="house-ad-copy">
+    <span class="ad-label">Партнёрское место</span>
+    <h3>Здесь может быть ваш продукт.</h3>
+    <p>Один релевантный блок без поп-апов и обмана. Читатели видят пометку «Партнёр» — и это нормально.</p>
+  </div>
+  <a class="btn btn-dark" href="{ctx.u('partners.html')}">Условия размещения {icon('arrow-up-right', 'icon icon-xs')}</a>
+</aside>"""
+
+
+def tool_mark(tool: dict, size: str = "md") -> str:
+    color = tool.get("color", "#11130f")
+    ink = contrast_ink(color)
+    return (
+        f'<span class="tool-mark tool-mark-{size}" style="--brand:{esc(color)};--brand-ink:{ink}" aria-hidden="true">'
+        f'{esc(tool.get("mark", tool["name"][:2]))}</span>'
+    )
+
+
+def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool = True) -> str:
+    cat = ctx.category_name(tool["category"])
+    badges = []
+    if tool.get("sponsored"):
+        badges.append('<span class="badge badge-partner">Партнёр</span>')
+    for b in tool.get("badges", []):
+        badges.append(f'<span class="badge">{esc(b)}</span>')
+    badge_html = f'<div class="tool-badges">{ "".join(badges) }</div>' if badges else ""
+    free = '<span class="meta-item meta-free">Free tier</span>' if tool.get("freePlan") else '<span class="meta-item">Без free-тарифа</span>'
+    compare_btn = ""
+    if show_compare:
+        compare_btn = f'<button class="card-icon" type="button" data-compare="{esc(tool["slug"])}" aria-label="Добавить {esc(tool["name"])} к сравнению" title="К сравнению">{icon("plus", "icon icon-xs")}</button>'
+    return f"""
+<article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-free="{str(bool(tool.get("freePlan"))).lower()}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
+  <div class="tool-card-head">
+    {tool_mark(tool)}
+    <div class="tool-score"><span>{tool["rating"]}</span><small>/5</small></div>
+  </div>
+  <div class="tool-card-body">
+    <div class="tool-kicker"><span>{esc(cat)}</span></div>
+    <h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a></h3>
+    <p class="tool-tagline">{esc(tool["tagline"])}</p>
+    {badge_html}
+    <div class="tool-meta"><span class="meta-item">{esc(tool["pricing"])}</span>{free}</div>
+  </div>
+  <div class="tool-card-foot">
+    <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a>
+    <div class="card-actions">
+      <button class="card-icon" type="button" data-save="{esc(tool["slug"])}" aria-label="Сохранить {esc(tool["name"])}" aria-pressed="false">{icon("bookmark", "icon icon-xs")}</button>
+      {compare_btn}
+    </div>
+  </div>
+</article>"""
+
+
+def inline_tool_card(ctx: Ctx, tool: dict) -> str:
+    cat = ctx.category_name(tool["category"])
+    return f"""
+<div class="inline-tool">
+  <div class="inline-tool-main">
+    {tool_mark(tool, "sm")}
+    <div>
+      <div class="inline-tool-kicker">{esc(cat)} · {tool["rating"]}/5</div>
+      <a class="inline-tool-name" href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a>
+      <p>{esc(tool["tagline"])}</p>
+    </div>
+  </div>
+  <a class="btn btn-sm btn-outline" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Разбор {icon('arrow-right', 'icon icon-xs')}</a>
+</div>"""
+
+
+def category_card(ctx: Ctx, cat: dict) -> str:
+    count = len(ctx.tools_in_category(cat["slug"]))
+    return f"""
+<a class="category-card" href="{ctx.u('categories/' + cat['slug'] + '.html')}" style="--accent:{esc(cat.get('accent', '#f0522b'))}">
+  <div class="category-icon">{icon(cat.get("icon", "sparkles"))}</div>
+  <div class="category-copy">
+    <span class="category-count">{count} {plural(count, ('инструмент', 'инструмента', 'инструментов'))}</span>
+    <h3>{esc(cat["name"])}</h3>
+    <p>{esc(cat["job"])}</p>
+  </div>
+  <span class="category-arrow">{icon('arrow-up-right', 'icon icon-sm')}</span>
+</a>"""
+
+
+def score_bars(tool: dict) -> str:
+    labels = {
+        "value": "Ценность",
+        "ease": "Простота",
+        "depth": "Глубина",
+        "transparency": "Прозрачность",
+    }
+    rows = []
+    for key, label in labels.items():
+        value = tool.get("scores", {}).get(key, 8)
+        rows.append(
+            f'<div class="score-row"><span class="score-label">{label}</span><span class="score-track"><span style="width:{int(value) * 10}%"></span></span><span class="score-value">{value}/10</span></div>'
+        )
+    return '<div class="score-bars">' + "".join(rows) + "</div>"
+
+
+# ----------------------------- Markdown -----------------------------
+
+
+def inline_md(text: str) -> str:
+    code_tokens: list[str] = []
+
+    def stash_code(match: re.Match) -> str:
+        code_tokens.append(f"<code>{esc(match.group(1))}</code>")
+        return f"\x00CODE{len(code_tokens) - 1}\x00"
+
+    text = re.sub(r"`([^`]+)`", stash_code, text)
+    text = esc(text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<!\*)\*([^*]+?)\*(?!\*)", r"<em>\1</em>", text)
+
+    def link(match: re.Match) -> str:
+        label = match.group(1)
+        url = match.group(2).strip()
+        if not re.match(r"^(https?://|mailto:|#|/|\.{1,2}/)", url):
+            url = "#"
+        return f'<a href="{url}">{label}</a>'
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
+    for i, token in enumerate(code_tokens):
+        text = text.replace(f"\x00CODE{i}\x00", token)
+    return text
+
+
+def plain_md(text: str) -> str:
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"\*([^*]+?)\*", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    return text.strip()
+
+
+def md_to_html(text: str, ctx: Ctx, toc: list[tuple[str, str]] | None = None) -> str:
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    out: list[str] = []
+    paragraph: list[str] = []
+    h2_count = 0
+    h3_count = 0
+    i = 0
+
+    def flush_paragraph() -> None:
+        if paragraph:
+            out.append(f"<p>{inline_md(' '.join(paragraph).strip())}</p>")
+            paragraph.clear()
+
+    while i < len(lines):
+        raw = lines[i]
+        line = raw.strip()
+
+        if not line:
+            flush_paragraph()
+            i += 1
+            continue
+
+        # tool recommendation
+        m = re.fullmatch(r"\[\[tool:([a-z0-9-]+)\]\]", line)
+        if m:
+            flush_paragraph()
+            tool = ctx.tool_map.get(m.group(1))
+            if tool:
+                out.append(inline_tool_card(ctx, tool))
+            i += 1
+            continue
+
+        if line.startswith("```"):
+            flush_paragraph()
+            i += 1
+            code_lines = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i])
+                i += 1
+            if i < len(lines):
+                i += 1
+            out.append(f'<pre><code>{esc(chr(10).join(code_lines))}</code></pre>')
+            continue
+
+        if line.startswith("<"):
+            flush_paragraph()
+            raw_block = [raw]
+            i += 1
+            while i < len(lines) and lines[i].strip():
+                raw_block.append(lines[i])
+                i += 1
+            out.append("\n".join(raw_block))
+            continue
+
+        heading = re.match(r"^(#{2,3})\s+(.+)$", line)
+        if heading:
+            flush_paragraph()
+            level = len(heading.group(1))
+            label = heading.group(2).strip()
+            if level == 2:
+                h2_count += 1
+                h3_count = 0
+                hid = f"section-{h2_count}"
+                toc.append((hid, plain_md(label))) if toc is not None else None
+            else:
+                h3_count += 1
+                hid = f"section-{h2_count}-{h3_count}"
+            out.append(f'<h{level} id="{hid}">{inline_md(label)}<a class="heading-anchor" href="#{hid}" aria-hidden="true">#</a></h{level}>')
+            i += 1
+            continue
+
+        if line == "---":
+            flush_paragraph()
+            out.append("<hr>")
+            i += 1
+            continue
+
+        if line.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s\-:|]+\|$", lines[i + 1].strip()):
+            flush_paragraph()
+            header_cells = [c.strip() for c in line.strip("|").split("|")]
+            i += 2
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                rows.append(cells)
+                i += 1
+            table = ['<div class="table-wrap"><table><thead><tr>']
+            table.extend(f"<th>{inline_md(c)}</th>" for c in header_cells)
+            table.append("</tr></thead><tbody>")
+            for row in rows:
+                table.append("<tr>" + "".join(f"<td>{inline_md(c)}</td>" for c in row) + "</tr>")
+            table.append("</tbody></table></div>")
+            out.append("".join(table))
+            continue
+
+        if line.startswith("> "):
+            flush_paragraph()
+            quote = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                quote.append(lines[i].strip()[1:].strip())
+                i += 1
+            out.append(f"<blockquote><p>{inline_md(' '.join(quote))}</p></blockquote>")
+            continue
+
+        if re.match(r"^[-*]\s+", line):
+            flush_paragraph()
+            items = []
+            while i < len(lines) and re.match(r"^[-*]\s+", lines[i].strip()):
+                item = re.sub(r"^[-*]\s+", "", lines[i].strip())
+                items.append(f"<li>{inline_md(item)}</li>")
+                i += 1
+            out.append("<ul>" + "".join(items) + "</ul>")
+            continue
+
+        if re.match(r"^\d+\.\s+", line):
+            flush_paragraph()
+            items = []
+            while i < len(lines) and re.match(r"^\d+\.\s+", lines[i].strip()):
+                item = re.sub(r"^\d+\.\s+", "", lines[i].strip())
+                items.append(f"<li>{inline_md(item)}</li>")
+                i += 1
+            out.append("<ol>" + "".join(items) + "</ol>")
+            continue
+
+        paragraph.append(line)
+        i += 1
+
+    flush_paragraph()
+    return "\n".join(out)

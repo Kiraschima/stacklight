@@ -1,0 +1,120 @@
+{
+  "brand": "Stacklight",
+  "wordmark": "stacklight",
+  "tagline": "AI-стек, в котором видно смысл",
+  "description": "Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.",
+  "url": "https://kiraschima.github.io/stacklight",
+  "lang": "ru",
+  "locale": "ru_RU",
+  "issue": "Выпуск 01 · ноябрь 2026",
+  "founded": 2026,
+  "contactEmail": "hello@stacklight.site",
+  "github": "https://github.com/Kiraschima/stacklight",
+  "telegram": "",
+  "twitter": "",
+  "nav": [
+    { "label": "Инструменты", "href": "tools/", "match": "tools" },
+    { "label": "Категории", "href": "categories/", "match": "categories" },
+    { "label": "Гайды", "href": "guides/", "match": "guides" },
+    { "label": "Методика", "href": "methodology.html", "match": "methodology" },
+    { "label": "Партнёрам", "href": "partners.html", "match": "partners" }
+  ],
+  "stats": [
+    { "value": "26", "label": "инструментов в каталоге" },
+    { "value": "8", "label": "категорий по задачам" },
+    { "value": "8", "label": "практических разборов" },
+    { "value": "0", "label": "мест в рейтинге за деньги" }
+  ],
+  "stacks": [
+    {
+      "slug": "solo",
+      "number": "01",
+      "name": "Соло-старт",
+      "tagline": "Проверить AI на своих задачах, не потратив ни доллара.",
+      "price": "0 $ / мес",
+      "tools": ["chatgpt", "canva", "zapier", "grammarly"],
+      "note": "Бесплатных лимитов хватает на 1–2 часа работы в день.",
+      "href": "guides/ai-stek-frilansera.html"
+    },
+    {
+      "slug": "content",
+      "number": "02",
+      "name": "Контент-машина",
+      "tagline": "Идея → текст → визуал → короткое видео. Один понятный контур.",
+      "price": "≈ 44 $ / мес",
+      "tools": ["chatgpt", "canva", "opusclip", "buffer"],
+      "note": "Оптимально для эксперта, который ведёт соцсети сам.",
+      "href": "guides/ai-stek-do-50-dollarov.html"
+    },
+    {
+      "slug": "client",
+      "number": "03",
+      "name": "Клиентский контур",
+      "tagline": "Разговоры, встречи и поддержка без потерянных договорённостей.",
+      "price": "≈ 83 $ / мес",
+      "tools": ["claude", "fathom", "tidio", "hubspot"],
+      "note": "Для небольшой студии или команды из 2–5 человек.",
+      "href": "guides/ai-v-podderzhke-klientov.html"
+    }
+  ],
+  "hero": {
+    "eyebrow": "Независимый AI-каталог",
+    "title_before": "AI-стек,",
+    "title_middle": "в котором",
+    "title_em": "видно смысл",
+    "lead": "Мы отбираем инструменты, которые окупаются: без хайпа, бесконечных триалов и списков на 500 позиций. Считаем реальную стоимость, показываем сценарии и говорим, где можно сэкономить.",
+    "primary_cta": "Смотреть 26 инструментов",
+    "secondary_cta": "Как мы оцениваем",
+    "note": "Партнёрские ссылки не влияют на оценки и всегда помечены. Платные размещения — тоже."
+  },
+  "weekly_stack": {
+    "label": "Стек недели",
+    "title": "Контент-контур для эксперта",
+    "subtitle": "Четыре инструмента, которые закрывают путь от идеи до публикации.",
+    "price": "≈ 44 $ / мес",
+    "items": [
+      { "slug": "chatgpt", "role": "Идеи и черновики" },
+      { "slug": "canva", "role": "Визуал и обложки" },
+      { "slug": "opusclip", "role": "Короткие видео" },
+      { "slug": "buffer", "role": "Публикация и очередь" }
+    ],
+    "score": "8.6",
+    "score_label": "оценка контура"
+  },
+  "monetization": {
+    "adsenseClient": "",
+    "adsenseSlot": "",
+    "plausibleDomain": "",
+    "ga4Id": "",
+    "newsletterEndpoint": "",
+    "showHouseAds": true,
+    "consentBanner": false
+  },
+  "social": {
+    "telegram": "",
+    "youtube": "",
+    "x": "",
+    "linkedin": ""
+  },
+  "legalUpdated": "16 ноября 2026",
+  "partnerFormats": [
+    {
+      "name": "Featured placement",
+      "price": "от 149 $ / мес",
+      "description": "Карточка в блоке «Короткий список» и в верхней части категории. Пометка «Партнёр» обязательна.",
+      "details": ["1 категория", "до 30 дней", "нативный дизайн", "без изменения оценки"]
+    },
+    {
+      "name": "Category takeover",
+      "price": "от 399 $ / мес",
+      "description": "Первый экран категории, упоминание в подборке и в дайджесте. Только для релевантных продуктов.",
+      "details": ["1 категория", "30 дней", "блок в гайде", "1 пост в Telegram"]
+    },
+    {
+      "name": "Newsletter sponsor",
+      "price": "от 299 $ / выпуск",
+      "description": "Один спонсор в еженедельном письме: короткий блок с честной пометкой и ссылкой.",
+      "details": ["до 120 слов", "1 ссылка", "пометка «Спонсор»", "отчёт по клику"]
+    }
+  ]
+}

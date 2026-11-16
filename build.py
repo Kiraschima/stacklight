@@ -1,0 +1,304 @@
+from __future__ import annotations
+
+import datetime as dt
+import email.utils
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from pages import (  # noqa: E402
+    categories_index,
+    category_detail,
+    compare_page,
+    contact_page,
+    guide_detail,
+    guides_index,
+    home,
+    not_found,
+    partners_page,
+    saved_page,
+    simple_page,
+    tool_detail,
+    tools_index,
+)
+from site_lib import Ctx, date_ru, esc  # noqa: E402
+
+CONTENT = ROOT / "content"
+ASSETS = ROOT / "assets"
+OUT = ROOT / "docs"
+SITE_URL = ""
+
+
+def load_json(name: str):
+    return json.loads((CONTENT / name).read_text(encoding="utf-8"))
+
+
+def parse_frontmatter(text: str) -> tuple[dict, str]:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if not text.startswith("---"):
+        return {}, text.strip()
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text.strip()
+    raw_meta, body = parts[1], parts[2]
+    meta: dict = {}
+    for line in raw_meta.splitlines():
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if value.lower() in ("true", "false"):
+            value = value.lower() == "true"
+        elif key == "reading":
+            try:
+                value = int(value)
+            except ValueError:
+                pass
+        elif key == "tools":
+            value = [x.strip() for x in value.split(",") if x.strip()]
+        meta[key] = value
+    return meta, body.strip()
+
+
+def load_markdown_dir(folder: Path, required: list[str]) -> list[dict]:
+    result = []
+    for path in sorted(folder.glob("*.md")):
+        meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        meta.setdefault("slug", path.stem)
+        meta["content"] = body
+        missing = [k for k in required if not meta.get(k)]
+        if missing:
+            raise SystemExit(f"{path.name}: missing frontmatter keys: {', '.join(missing)}")
+        result.append(meta)
+    return result
+
+
+def write(path: str, content: str) -> None:
+    target = OUT / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8", newline="\n")
+
+
+def build_tools_data(ctx: Ctx) -> str:
+    payload = {
+        "site": {
+            "url": ctx.site["url"],
+            "contactEmail": ctx.site["contactEmail"],
+            "github": ctx.site.get("github", ""),
+        },
+        "categories": ctx.categories,
+        "tools": ctx.tools,
+        "guides": [
+            {
+                "title": g["title"],
+                "slug": g["slug"],
+                "description": g["description"],
+                "date": g.get("date", ""),
+                "tag": g.get("tag", ""),
+                "reading": g.get("reading", 5),
+                "featured": bool(g.get("featured")),
+            }
+            for g in ctx.guides
+        ],
+    }
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    data = data.replace("</", "<\\/")
+    return f"window.STACKLIGHT={data};\n"
+
+
+def build_manifest(ctx: Ctx) -> str:
+    base = str(ctx.site["url"]).rstrip("/")
+    payload = {
+        "name": "Stacklight — AI-инструменты, которые окупаются",
+        "short_name": "Stacklight",
+        "description": ctx.site["description"],
+        "lang": "ru",
+        "dir": "ltr",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#f3efe6",
+        "theme_color": "#f3efe6",
+        "icons": [
+            {"src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
+def build_sitemap(ctx: Ctx) -> str:
+    base = str(ctx.site["url"]).rstrip("/")
+    paths: list[str] = [
+        "index.html",
+        "tools/index.html",
+        "categories/index.html",
+        "guides/index.html",
+        "about.html",
+        "methodology.html",
+        "partners.html",
+        "contact.html",
+        "privacy.html",
+        "terms.html",
+        "disclosure.html",
+    ]
+    paths += [f"tools/{t['slug']}.html" for t in ctx.tools]
+    paths += [f"categories/{c['slug']}.html" for c in ctx.categories]
+    paths += [f"guides/{g['slug']}.html" for g in ctx.guides]
+    seen = set()
+    rows = []
+    today = "2026-11-16"
+    for path in paths:
+        if path in seen:
+            continue
+        seen.add(path)
+        loc = base + "/" if path == "index.html" else f"{base}/{path}"
+        priority = "1.0" if path == "index.html" else ("0.8" if path.endswith("index.html") else "0.7")
+        rows.append(
+            f"  <url><loc>{xml_escape(loc)}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>{priority}</priority></url>"
+        )
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(rows) + "\n</urlset>\n"
+
+
+def build_rss(ctx: Ctx) -> str:
+    base = str(ctx.site["url"]).rstrip("/")
+    items = []
+    for g in ctx.latest_guides():
+        try:
+            d = dt.datetime.fromisoformat(g.get("date", "2026-11-01")).replace(tzinfo=dt.timezone(dt.timedelta(hours=3)))
+            pub = email.utils.format_datetime(d)
+        except Exception:
+            pub = "Mon, 16 Nov 2026 00:00:00 +0300"
+        link = f"{base}/guides/{g['slug']}.html"
+        items.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(g['title'])}</title>\n"
+            f"      <link>{xml_escape(link)}</link>\n"
+            f"      <guid isPermaLink=\"true\">{xml_escape(link)}</guid>\n"
+            f"      <description>{xml_escape(g['description'])}</description>\n"
+            f"      <pubDate>{pub}</pubDate>\n"
+            f"      <category>{xml_escape(g.get('tag', 'Гайд'))}</category>\n"
+            "    </item>"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0">\n  <channel>\n'
+        f"    <title>Stacklight — гайды</title>\n"
+        f"    <link>{xml_escape(base)}/</link>\n"
+        f"    <description>{xml_escape(ctx.site['description'])}</description>\n"
+        "    <language>ru</language>\n"
+        f"    <lastBuildDate>Mon, 16 Nov 2026 12:00:00 +0300</lastBuildDate>\n"
+        + "\n".join(items)
+        + "\n  </channel>\n</rss>\n"
+    )
+
+
+def clean_output() -> None:
+    """Best-effort clean. OneDrive can turn folders into cloud reparse points
+    that refuse deletion; in that case we keep the folder and overwrite files."""
+    if not OUT.exists():
+        return
+    shutil.rmtree(OUT, ignore_errors=True)
+    if not OUT.exists():
+        return
+    for old in OUT.rglob("*.html"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+
+
+def main() -> None:
+    clean_output()
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    site = load_json("site.json")
+    categories = load_json("categories.json")
+    tools = load_json("tools.json")
+    guides = load_markdown_dir(
+        CONTENT / "guides",
+        required=["title", "slug", "description", "date", "tag", "reading"],
+    )
+    pages = load_markdown_dir(
+        CONTENT / "pages",
+        required=["title", "slug", "description"],
+    )
+
+    ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages)
+
+    # root pages
+    ctx.set_page("index.html")
+    write("index.html", home(ctx))
+
+    ctx.set_page("tools/index.html", "tools")
+    write("tools/index.html", tools_index(ctx))
+    for tool in tools:
+        ctx.set_page(f"tools/{tool['slug']}.html", "tools")
+        write(f"tools/{tool['slug']}.html", tool_detail(ctx, tool))
+
+    ctx.set_page("categories/index.html", "categories")
+    write("categories/index.html", categories_index(ctx))
+    for cat in categories:
+        ctx.set_page(f"categories/{cat['slug']}.html", "categories")
+        write(f"categories/{cat['slug']}.html", category_detail(ctx, cat))
+
+    ctx.set_page("guides/index.html", "guides")
+    write("guides/index.html", guides_index(ctx))
+    for guide in guides:
+        ctx.set_page(f"guides/{guide['slug']}.html", "guides")
+        write(f"guides/{guide['slug']}.html", guide_detail(ctx, guide))
+
+    ctx.set_page("compare.html")
+    write("compare.html", compare_page(ctx))
+    ctx.set_page("saved.html")
+    write("saved.html", saved_page(ctx))
+    ctx.set_page("partners.html", "partners")
+    write("partners.html", partners_page(ctx))
+    ctx.set_page("contact.html")
+    write("contact.html", contact_page(ctx))
+
+    for page in pages:
+        active = "methodology" if page["slug"] == "methodology" else ""
+        ctx.set_page(f"{page['slug']}.html", active)
+        write(f"{page['slug']}.html", simple_page(ctx, page))
+
+    ctx.set_page("404.html")
+    write("404.html", not_found(ctx))
+
+    # assets & generated files
+    if ASSETS.exists():
+        shutil.copytree(ASSETS, OUT / "assets", dirs_exist_ok=True)
+    write("assets/tools-data.js", build_tools_data(ctx))
+    write("manifest.webmanifest", build_manifest(ctx))
+    write("sitemap.xml", build_sitemap(ctx))
+    write("rss.xml", build_rss(ctx))
+    (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    cname = str(site.get("cname", "")).strip()
+    if cname:
+        write("CNAME", cname + "\n")
+    base = str(site["url"]).rstrip("/")
+    write(
+        "robots.txt",
+        f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n",
+    )
+
+    # quick sanity report
+    html_files = sorted(OUT.rglob("*.html"))
+    print(f"Built {len(html_files)} HTML pages in {OUT}")
+    print(f"Tools: {len(tools)} | categories: {len(categories)} | guides: {len(guides)} | pages: {len(pages)}")
+
+
+if __name__ == "__main__":
+    main()
