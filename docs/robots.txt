@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kiraschima.github.io/stacklight/sitemap.xml
