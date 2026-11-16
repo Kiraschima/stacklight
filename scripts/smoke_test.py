@@ -240,11 +240,12 @@ def main() -> None:
         check("catalog: category", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 0)
         ws.eval("document.querySelector('[data-reset-filters]').click()")
         time.sleep(0.3)
-        check("catalog: reset", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 26)
+        total = ws.eval("document.querySelectorAll('[data-tool-card]').length")
+        check("catalog: reset", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == total)
         ws.eval("document.querySelector('[data-price-filter]').value='paid';document.querySelector('[data-price-filter]').dispatchEvent(new Event('change',{bubbles:true}));")
         time.sleep(0.3)
         paid = ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length")
-        check("catalog: paid filter", isinstance(paid, int) and 0 < paid < 26, str(paid))
+        check("catalog: paid filter", isinstance(paid, int) and 0 < paid < total, str(paid))
         shot(ws, "catalog-light", full=False)
 
         # Saved page

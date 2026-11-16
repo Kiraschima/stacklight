@@ -100,6 +100,8 @@ def rub_amount(ctx: Ctx, usd: float) -> str:
 
 
 def rub_price(ctx: Ctx, tool: dict) -> str:
+    if tool.get("priceRub"):
+        return str(tool["priceRub"])
     usd = tool.get("priceUsd")
     if usd is None:
         return ""
