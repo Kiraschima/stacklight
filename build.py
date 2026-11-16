@@ -96,6 +96,7 @@ def build_tools_data(ctx: Ctx) -> str:
             "url": ctx.site["url"],
             "contactEmail": ctx.site["contactEmail"],
             "github": ctx.site.get("github", ""),
+            "pricing": ctx.site.get("pricing", {}),
         },
         "categories": ctx.categories,
         "tools": ctx.tools,

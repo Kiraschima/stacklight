@@ -4373,3 +4373,206 @@ a.contact-card:hover {
     text-decoration: underline;
   }
 }
+
+/* ---------------------- Access, pricing and filters -------------------- */
+
+.tool-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 10px;
+}
+.access-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: var(--muted);
+  background: var(--card-solid);
+  white-space: nowrap;
+}
+.access-pill.is-ok {
+  border-color: color-mix(in srgb, var(--olive) 35%, var(--line));
+  color: var(--olive);
+  background: var(--olive-soft);
+}
+.access-pill.is-warn {
+  border-color: color-mix(in srgb, #c98a1a 38%, var(--line));
+  color: #8a5a00;
+  background: rgba(201, 138, 26, 0.12);
+}
+.access-pill.is-bad {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+html[data-theme="dark"] .access-pill.is-warn {
+  color: #e5b15a;
+}
+.tool-rub {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.tool-rub:empty {
+  display: none;
+}
+.sidebar-rub {
+  margin: -4px 0 14px;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sidebar-rub span {
+  display: inline-block;
+  margin-left: 4px;
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  vertical-align: 2px;
+}
+.access-note {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 10px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.access-note .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.price-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.access-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+}
+.access-filters-label {
+  margin-right: 2px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-solid);
+  font-size: 11.5px;
+  font-weight: 540;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease), background 0.18s var(--ease), color 0.18s var(--ease);
+}
+.check-chip:hover {
+  border-color: var(--line-strong);
+}
+.check-chip input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.check-chip:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.catalog-meta .text-link {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.mobile-buybar {
+  display: none;
+}
+@media (max-width: 720px) {
+  .access-filters {
+    gap: 6px;
+  }
+  .access-filters-label {
+    width: 100%;
+  }
+  .check-chip {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .catalog-meta {
+    align-items: flex-start;
+    gap: 10px;
+    flex-direction: column;
+  }
+  .mobile-buybar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    bottom: 10px;
+    z-index: 90;
+    margin: 30px 0 6px;
+    padding: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--card-solid);
+    box-shadow: var(--shadow-lg);
+  }
+  .mobile-buybar-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 8px;
+  }
+  .mobile-buybar-copy strong {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .mobile-buybar-copy span {
+    overflow: hidden;
+    max-width: 130px;
+    font-size: 9.5px;
+    line-height: 1.3;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-buybar .btn {
+    flex: none;
+    margin-left: auto;
+    min-height: 40px;
+    padding-inline: 16px;
+    font-size: 12px;
+  }
+  body:has(.compare-tray:not([hidden])) .mobile-buybar {
+    display: none;
+  }
+}

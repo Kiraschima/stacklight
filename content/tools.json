@@ -11,9 +11,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.7,
-    "scores": { "value": 9, "ease": 10, "depth": 9, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 10,
+      "depth": 9,
+      "transparency": 8
+    },
     "bestFor": "Первый AI-инструмент в команде",
-    "badges": ["Выбор редакции"],
+    "badges": [
+      "Выбор редакции"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -30,12 +37,27 @@
       "Факты нужно перепроверять: модель может уверенно ошибаться"
     ],
     "verdict": "Если вы выбираете один инструмент на этой неделе — начните с ChatGPT. Не потому, что он идеален, а потому, что быстрее всего показывает, где AI действительно экономит ваше время.",
-    "useCases": ["Черновики писем", "Разбор документов", "Идеи и планы"],
-    "alternatives": ["claude", "perplexity", "gigachat"],
+    "useCases": [
+      "Черновики писем",
+      "Разбор документов",
+      "Идеи и планы"
+    ],
+    "alternatives": [
+      "claude",
+      "perplexity",
+      "gigachat"
+    ],
     "website": "https://chatgpt.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-12"
+    "updated": "2026-11-12",
+    "russiaAccess": "blocked",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 20,
+    "priceUnit": "мес",
+    "accessNote": "OpenAI не обслуживает РФ: нужен VPN и зарубежная карта.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "claude",
@@ -49,9 +71,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.8,
-    "scores": { "value": 9, "ease": 9, "depth": 10, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 9,
+      "depth": 10,
+      "transparency": 8
+    },
     "bestFor": "Редактура, анализ и работа с большими документами",
-    "badges": ["Выбор редакции"],
+    "badges": [
+      "Выбор редакции"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -68,12 +97,27 @@
       "Лимиты на бесплатном плане быстро заканчиваются"
     ],
     "verdict": "Claude стоит доплачивать, если вы пишете, редактируете или разбираете большие объёмы текста. Для разовых вопросов хватит бесплатного доступа.",
-    "useCases": ["Редактура", "Анализ договоров", "Исследования"],
-    "alternatives": ["chatgpt", "perplexity", "grammarly"],
+    "useCases": [
+      "Редактура",
+      "Анализ договоров",
+      "Исследования"
+    ],
+    "alternatives": [
+      "chatgpt",
+      "perplexity",
+      "grammarly"
+    ],
     "website": "https://claude.ai/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-12"
+    "updated": "2026-11-12",
+    "russiaAccess": "blocked",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 20,
+    "priceUnit": "мес",
+    "accessNote": "Anthropic не обслуживает РФ: нужен VPN и зарубежная карта.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "perplexity",
@@ -87,9 +131,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.6,
-    "scores": { "value": 9, "ease": 10, "depth": 8, "transparency": 9 },
+    "scores": {
+      "value": 9,
+      "ease": 10,
+      "depth": 8,
+      "transparency": 9
+    },
     "bestFor": "Исследование рынка и проверка фактов",
-    "badges": ["Лучший для поиска"],
+    "badges": [
+      "Лучший для поиска"
+    ],
     "featured": false,
     "sponsored": false,
     "review": [
@@ -106,12 +157,27 @@
       "Качество зависит от найденных источников"
     ],
     "verdict": "Держите Perplexity рядом с ассистентом: когда нужен ответ со ссылками, он экономит больше времени, чем универсальный чат.",
-    "useCases": ["Обзор рынка", "Проверка фактов", "Поиск подрядчиков"],
-    "alternatives": ["chatgpt", "claude", "gigachat"],
+    "useCases": [
+      "Обзор рынка",
+      "Проверка фактов",
+      "Поиск подрядчиков"
+    ],
+    "alternatives": [
+      "chatgpt",
+      "claude",
+      "gigachat"
+    ],
     "website": "https://www.perplexity.ai/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-10"
+    "updated": "2026-11-10",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 20,
+    "priceUnit": "мес",
+    "accessNote": "Поиск открывается без VPN, Pro оплачивается зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "gigachat",
@@ -125,9 +191,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.3,
-    "scores": { "value": 9, "ease": 9, "depth": 7, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 9,
+      "depth": 7,
+      "transparency": 8
+    },
     "bestFor": "Команды, которым важен доступ без VPN",
-    "badges": ["Локальный выбор"],
+    "badges": [
+      "Локальный выбор"
+    ],
     "featured": false,
     "sponsored": false,
     "review": [
@@ -144,12 +217,27 @@
       "Меньше интеграций и готовых сценариев"
     ],
     "verdict": "GigaChat — разумный выбор, когда доступ и русский язык важнее максимального качества. Для сложной аналитики держите рядом Claude или ChatGPT.",
-    "useCases": ["Тексты на русском", "Быстрые вопросы", "Генерация картинок"],
-    "alternatives": ["chatgpt", "claude", "shedevrum"],
+    "useCases": [
+      "Тексты на русском",
+      "Быстрые вопросы",
+      "Генерация картинок"
+    ],
+    "alternatives": [
+      "chatgpt",
+      "claude",
+      "shedevrum"
+    ],
     "website": "https://giga.chat/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-08"
+    "updated": "2026-11-08",
+    "russiaAccess": "without_vpn",
+    "russianUI": true,
+    "ruCard": true,
+    "priceUsd": 0,
+    "priceUnit": "мес",
+    "accessNote": "Российский сервис: доступ без VPN, оплата российской картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "grammarly",
@@ -163,9 +251,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.5,
-    "scores": { "value": 8, "ease": 10, "depth": 7, "transparency": 8 },
+    "scores": {
+      "value": 8,
+      "ease": 10,
+      "depth": 7,
+      "transparency": 8
+    },
     "bestFor": "Английская переписка и редактура",
-    "badges": ["Лучший для английского"],
+    "badges": [
+      "Лучший для английского"
+    ],
     "featured": false,
     "sponsored": false,
     "review": [
@@ -182,12 +277,27 @@
       "AI-функции и проверка тона — в платном тарифе"
     ],
     "verdict": "Если вы пишете клиентам на английском, Grammarly окупается первым же письмом, которое не уйдёт с ошибкой. Для русского языка ищите локальные редакторы.",
-    "useCases": ["Письма клиентам", "Английские тексты", "Проверка тона"],
-    "alternatives": ["chatgpt", "claude", "jasper"],
+    "useCases": [
+      "Письма клиентам",
+      "Английские тексты",
+      "Проверка тона"
+    ],
+    "alternatives": [
+      "chatgpt",
+      "claude",
+      "jasper"
+    ],
     "website": "https://www.grammarly.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-06"
+    "updated": "2026-11-06",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 12,
+    "priceUnit": "мес",
+    "accessNote": "Бесплатная версия доступна, Premium — зарубежная карта.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "jasper",
@@ -201,7 +311,12 @@
     "pricingType": "paid",
     "freePlan": false,
     "rating": 4.2,
-    "scores": { "value": 6, "ease": 7, "depth": 8, "transparency": 8 },
+    "scores": {
+      "value": 6,
+      "ease": 7,
+      "depth": 8,
+      "transparency": 8
+    },
     "bestFor": "Контент-команды с повторяемыми кампаниями",
     "badges": [],
     "featured": false,
@@ -220,12 +335,27 @@
       "Результат всё равно требует редактора"
     ],
     "verdict": "Jasper имеет смысл, если у вас 2+ автора и много повторяемых кампаний. Одиночному эксперту дешевле собрать промпты в ChatGPT.",
-    "useCases": ["Кампании", "Бренд-голос", "Контент-план"],
-    "alternatives": ["copy-ai", "chatgpt", "grammarly"],
+    "useCases": [
+      "Кампании",
+      "Бренд-голос",
+      "Контент-план"
+    ],
+    "alternatives": [
+      "copy-ai",
+      "chatgpt",
+      "grammarly"
+    ],
     "website": "https://www.jasper.ai/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-05"
+    "updated": "2026-11-05",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 39,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "copy-ai",
@@ -239,7 +369,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.1,
-    "scores": { "value": 6, "ease": 7, "depth": 8, "transparency": 7 },
+    "scores": {
+      "value": 6,
+      "ease": 7,
+      "depth": 8,
+      "transparency": 7
+    },
     "bestFor": "GTM-команды и агентства",
     "badges": [],
     "featured": false,
@@ -258,12 +393,27 @@
       "Универсальные модели закрывают часть задач дешевле"
     ],
     "verdict": "Copy.ai интересен сценариями, а не генерацией текста. Сначала проверьте, нужны ли вам именно воркфлоу, а не просто чат.",
-    "useCases": ["Персонализация продаж", "Контент-кампании", "Исследование аккаунтов"],
-    "alternatives": ["jasper", "chatgpt", "hubspot"],
+    "useCases": [
+      "Персонализация продаж",
+      "Контент-кампании",
+      "Исследование аккаунтов"
+    ],
+    "alternatives": [
+      "jasper",
+      "chatgpt",
+      "hubspot"
+    ],
     "website": "https://www.copy.ai/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-04"
+    "updated": "2026-11-04",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 49,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "canva",
@@ -277,9 +427,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.8,
-    "scores": { "value": 10, "ease": 10, "depth": 8, "transparency": 9 },
+    "scores": {
+      "value": 10,
+      "ease": 10,
+      "depth": 8,
+      "transparency": 9
+    },
     "bestFor": "Визуалы для соцсетей и презентаций",
-    "badges": ["Выбор редакции"],
+    "badges": [
+      "Выбор редакции"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -296,12 +453,27 @@
       "Часть AI-функций ограничена кредитами"
     ],
     "verdict": "Canva не сделает из вас арт-директора, но уберёт 80% боли с обложками, презентациями и карточками товаров.",
-    "useCases": ["Соцсети", "Презентации", "Карточки товаров"],
-    "alternatives": ["midjourney", "shedevrum", "chatgpt"],
+    "useCases": [
+      "Соцсети",
+      "Презентации",
+      "Карточки товаров"
+    ],
+    "alternatives": [
+      "midjourney",
+      "shedevrum",
+      "chatgpt"
+    ],
     "website": "https://www.canva.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-12"
+    "updated": "2026-11-12",
+    "russiaAccess": "without_vpn",
+    "russianUI": true,
+    "ruCard": false,
+    "priceUsd": 15,
+    "priceUnit": "мес",
+    "accessNote": "Интерфейс на русском; Pro оплачивается зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "midjourney",
@@ -315,7 +487,12 @@
     "pricingType": "paid",
     "freePlan": false,
     "rating": 4.6,
-    "scores": { "value": 8, "ease": 7, "depth": 9, "transparency": 7 },
+    "scores": {
+      "value": 8,
+      "ease": 7,
+      "depth": 9,
+      "transparency": 7
+    },
     "bestFor": "Обложки, концепты и иллюстрации",
     "badges": [],
     "featured": false,
@@ -334,12 +511,27 @@
       "Нужно разбираться в промптах и параметрах"
     ],
     "verdict": "Midjourney стоит брать, когда визуал — часть продукта. Для бытовых обложек хватит Canva, для экспериментов — бесплатных генераторов.",
-    "useCases": ["Обложки", "Концепт-арт", "Мудборды"],
-    "alternatives": ["canva", "shedevrum", "gigachat"],
+    "useCases": [
+      "Обложки",
+      "Концепт-арт",
+      "Мудборды"
+    ],
+    "alternatives": [
+      "canva",
+      "shedevrum",
+      "gigachat"
+    ],
     "website": "https://www.midjourney.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-02"
+    "updated": "2026-11-02",
+    "russiaAccess": "vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 10,
+    "priceUnit": "мес",
+    "accessNote": "Работает через Discord, нужен VPN и зарубежная карта.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "shedevrum",
@@ -353,7 +545,12 @@
     "pricingType": "free",
     "freePlan": true,
     "rating": 4.1,
-    "scores": { "value": 10, "ease": 8, "depth": 6, "transparency": 7 },
+    "scores": {
+      "value": 10,
+      "ease": 8,
+      "depth": 6,
+      "transparency": 7
+    },
     "bestFor": "Быстрые визуалы без бюджета",
     "badges": [],
     "featured": false,
@@ -372,12 +569,27 @@
       "Не всегда подходит для коммерческих задач"
     ],
     "verdict": "Шедеврум — хороший способ проверить визуальную идею без подписки. Для финальных материалов скорее всего понадобится другой инструмент.",
-    "useCases": ["Идеи для соцсетей", "Иллюстрации", "Быстрые концепты"],
-    "alternatives": ["canva", "midjourney", "gigachat"],
+    "useCases": [
+      "Идеи для соцсетей",
+      "Иллюстрации",
+      "Быстрые концепты"
+    ],
+    "alternatives": [
+      "canva",
+      "midjourney",
+      "gigachat"
+    ],
     "website": "https://shedevrum.ai/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-01"
+    "updated": "2026-11-01",
+    "russiaAccess": "without_vpn",
+    "russianUI": true,
+    "ruCard": true,
+    "priceUsd": 0,
+    "priceUnit": "мес",
+    "accessNote": "Российский сервис: доступ без VPN, оплата российской картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "descript",
@@ -391,9 +603,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.6,
-    "scores": { "value": 8, "ease": 8, "depth": 9, "transparency": 8 },
+    "scores": {
+      "value": 8,
+      "ease": 8,
+      "depth": 9,
+      "transparency": 8
+    },
     "bestFor": "Подкасты, обучающие видео и интервью",
-    "badges": ["Лучший для видео"],
+    "badges": [
+      "Лучший для видео"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -410,12 +629,27 @@
       "Часть функций и экспорт ограничены на бесплатном плане"
     ],
     "verdict": "Если вы записываете интервью или обучающие ролики, Descript экономит больше времени, чем любой видеоредактор с таймлайном.",
-    "useCases": ["Подкасты", "Обучающие видео", "Интервью"],
-    "alternatives": ["opusclip", "elevenlabs", "heygen"],
+    "useCases": [
+      "Подкасты",
+      "Обучающие видео",
+      "Интервью"
+    ],
+    "alternatives": [
+      "opusclip",
+      "elevenlabs",
+      "heygen"
+    ],
     "website": "https://www.descript.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-11"
+    "updated": "2026-11-11",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 19,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "elevenlabs",
@@ -429,7 +663,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.7,
-    "scores": { "value": 8, "ease": 8, "depth": 9, "transparency": 8 },
+    "scores": {
+      "value": 8,
+      "ease": 8,
+      "depth": 9,
+      "transparency": 8
+    },
     "bestFor": "Озвучка видео и локализация",
     "badges": [],
     "featured": false,
@@ -448,12 +687,27 @@
       "Клонирование голоса требует согласия и этики"
     ],
     "verdict": "ElevenLabs — стандарт качества для AI-озвучки. Начните с готовых голосов и только потом думайте о клонировании.",
-    "useCases": ["Озвучка", "Дубляж", "Аудиокниги"],
-    "alternatives": ["descript", "heygen", "opusclip"],
+    "useCases": [
+      "Озвучка",
+      "Дубляж",
+      "Аудиокниги"
+    ],
+    "alternatives": [
+      "descript",
+      "heygen",
+      "opusclip"
+    ],
     "website": "https://elevenlabs.io/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-09"
+    "updated": "2026-11-09",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 5,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "heygen",
@@ -467,7 +721,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.4,
-    "scores": { "value": 7, "ease": 8, "depth": 8, "transparency": 7 },
+    "scores": {
+      "value": 7,
+      "ease": 8,
+      "depth": 8,
+      "transparency": 7
+    },
     "bestFor": "Корпоративные видео и локализация",
     "badges": [],
     "featured": false,
@@ -486,12 +745,27 @@
       "Кредиты и цены быстро растут"
     ],
     "verdict": "HeyGen полезен для масштабирования обучающих и продуктовых видео. Для личного бренда живая камера всё ещё выигрывает.",
-    "useCases": ["Онбординг", "Локализация", "Продуктовые видео"],
-    "alternatives": ["elevenlabs", "descript", "opusclip"],
+    "useCases": [
+      "Онбординг",
+      "Локализация",
+      "Продуктовые видео"
+    ],
+    "alternatives": [
+      "elevenlabs",
+      "descript",
+      "opusclip"
+    ],
     "website": "https://www.heygen.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-07"
+    "updated": "2026-11-07",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 24,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "opusclip",
@@ -505,7 +779,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.3,
-    "scores": { "value": 8, "ease": 9, "depth": 7, "transparency": 8 },
+    "scores": {
+      "value": 8,
+      "ease": 9,
+      "depth": 7,
+      "transparency": 8
+    },
     "bestFor": "Соцсети и короткие видео",
     "badges": [],
     "featured": false,
@@ -524,12 +803,27 @@
       "Водяной знак и лимиты на бесплатном плане"
     ],
     "verdict": "OpusClip — хороший первый проход, но финальный выбор клипов всё равно за человеком.",
-    "useCases": ["Shorts и Reels", "Вебинары", "Подкасты"],
-    "alternatives": ["descript", "buffer", "canva"],
+    "useCases": [
+      "Shorts и Reels",
+      "Вебинары",
+      "Подкасты"
+    ],
+    "alternatives": [
+      "descript",
+      "buffer",
+      "canva"
+    ],
     "website": "https://www.opus.pro/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-03"
+    "updated": "2026-11-03",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 9,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "zapier",
@@ -543,9 +837,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.8,
-    "scores": { "value": 8, "ease": 9, "depth": 10, "transparency": 9 },
+    "scores": {
+      "value": 8,
+      "ease": 9,
+      "depth": 10,
+      "transparency": 9
+    },
     "bestFor": "Связка сервисов и рутинные сценарии",
-    "badges": ["Выбор редакции"],
+    "badges": [
+      "Выбор редакции"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -562,12 +863,27 @@
       "Сложные сценарии требуют тестирования"
     ],
     "verdict": "Zapier — самый безопасный старт в автоматизации. Начните с одного сценария, который экономит 30 минут в неделю.",
-    "useCases": ["Заявки → CRM", "Уведомления", "Синхронизация данных"],
-    "alternatives": ["make", "n8n", "hubspot"],
+    "useCases": [
+      "Заявки → CRM",
+      "Уведомления",
+      "Синхронизация данных"
+    ],
+    "alternatives": [
+      "make",
+      "n8n",
+      "hubspot"
+    ],
     "website": "https://zapier.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-12"
+    "updated": "2026-11-12",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 19.99,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "make",
@@ -581,7 +897,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.6,
-    "scores": { "value": 9, "ease": 7, "depth": 9, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 7,
+      "depth": 9,
+      "transparency": 8
+    },
     "bestFor": "Сложные сценарии с ветвлениями",
     "badges": [],
     "featured": false,
@@ -600,12 +921,27 @@
       "Ошибки в схеме сложнее заметить новичку"
     ],
     "verdict": "Make стоит выбирать, если вы готовы потратить вечер на обучение ради гибкости и более низкой цены.",
-    "useCases": ["Массовые операции", "Ветвления", "Интеграции API"],
-    "alternatives": ["zapier", "n8n", "clickup"],
+    "useCases": [
+      "Массовые операции",
+      "Ветвления",
+      "Интеграции API"
+    ],
+    "alternatives": [
+      "zapier",
+      "n8n",
+      "clickup"
+    ],
     "website": "https://www.make.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-06"
+    "updated": "2026-11-06",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 9,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "n8n",
@@ -619,7 +955,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.5,
-    "scores": { "value": 9, "ease": 6, "depth": 10, "transparency": 9 },
+    "scores": {
+      "value": 9,
+      "ease": 6,
+      "depth": 10,
+      "transparency": 9
+    },
     "bestFor": "Команды, которым важен контроль данных",
     "badges": [],
     "featured": false,
@@ -638,12 +979,27 @@
       "Обновления и безопасность — на вас"
     ],
     "verdict": "n8n — лучший выбор для технической команды. Если нет человека, который готов поддерживать сервер, берите Zapier или Make.",
-    "useCases": ["Self-hosted сценарии", "AI-агенты", "Внутренние API"],
-    "alternatives": ["zapier", "make", "clickup"],
+    "useCases": [
+      "Self-hosted сценарии",
+      "AI-агенты",
+      "Внутренние API"
+    ],
+    "alternatives": [
+      "zapier",
+      "make",
+      "clickup"
+    ],
     "website": "https://n8n.io/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-04"
+    "updated": "2026-11-04",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 22,
+    "priceUnit": "мес",
+    "accessNote": "Self-hosted бесплатен; облако — зарубежная карта.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "brevo",
@@ -657,7 +1013,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.3,
-    "scores": { "value": 9, "ease": 8, "depth": 8, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 8,
+      "depth": 8,
+      "transparency": 8
+    },
     "bestFor": "Первые рассылки и CRM",
     "badges": [],
     "featured": false,
@@ -676,12 +1037,27 @@
       "Доставляемость требует настройки домена"
     ],
     "verdict": "Brevo — хороший первый ESP, пока база маленькая. Настройте SPF/DKIM сразу, иначе письма будут падать в спам.",
-    "useCases": ["Рассылки", "Приветственные серии", "Сегменты базы"],
-    "alternatives": ["buffer", "hubspot", "surfer-seo"],
+    "useCases": [
+      "Рассылки",
+      "Приветственные серии",
+      "Сегменты базы"
+    ],
+    "alternatives": [
+      "buffer",
+      "hubspot",
+      "surfer-seo"
+    ],
     "website": "https://www.brevo.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-05"
+    "updated": "2026-11-05",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 9,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "buffer",
@@ -695,7 +1071,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.4,
-    "scores": { "value": 9, "ease": 10, "depth": 7, "transparency": 9 },
+    "scores": {
+      "value": 9,
+      "ease": 10,
+      "depth": 7,
+      "transparency": 9
+    },
     "bestFor": "Регулярные публикации в соцсетях",
     "badges": [],
     "featured": false,
@@ -714,12 +1095,27 @@
       "Автоматизация и глубокие отчёты ограничены"
     ],
     "verdict": "Buffer выбирают за простоту: если вам нужно просто публиковать регулярно, он дешевле и понятнее тяжёлых SMM-платформ.",
-    "useCases": ["Очередь постов", "Кросспостинг", "Базовая аналитика"],
-    "alternatives": ["brevo", "canva", "opusclip"],
+    "useCases": [
+      "Очередь постов",
+      "Кросспостинг",
+      "Базовая аналитика"
+    ],
+    "alternatives": [
+      "brevo",
+      "canva",
+      "opusclip"
+    ],
     "website": "https://buffer.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-02"
+    "updated": "2026-11-02",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 6,
+    "priceUnit": "канал/мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "surfer-seo",
@@ -733,7 +1129,12 @@
     "pricingType": "paid",
     "freePlan": false,
     "rating": 4.2,
-    "scores": { "value": 6, "ease": 7, "depth": 9, "transparency": 9 },
+    "scores": {
+      "value": 6,
+      "ease": 7,
+      "depth": 9,
+      "transparency": 9
+    },
     "bestFor": "Контент-маркетинг и SEO-статьи",
     "badges": [],
     "featured": false,
@@ -752,12 +1153,27 @@
       "Не гарантирует позиции без ссылок и качества текста"
     ],
     "verdict": "Surfer помогает не писать вслепую, но не заменяет стратегию. Берите после того, как на сайте уже есть 10–15 статей.",
-    "useCases": ["SEO-брифы", "Редактура статей", "Анализ выдачи"],
-    "alternatives": ["brevo", "buffer", "jasper"],
+    "useCases": [
+      "SEO-брифы",
+      "Редактура статей",
+      "Анализ выдачи"
+    ],
+    "alternatives": [
+      "brevo",
+      "buffer",
+      "jasper"
+    ],
     "website": "https://surferseo.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-01"
+    "updated": "2026-11-01",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 99,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "hubspot",
@@ -771,7 +1187,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.4,
-    "scores": { "value": 8, "ease": 7, "depth": 10, "transparency": 7 },
+    "scores": {
+      "value": 8,
+      "ease": 7,
+      "depth": 10,
+      "transparency": 7
+    },
     "bestFor": "CRM и воронка продаж",
     "badges": [],
     "featured": false,
@@ -790,12 +1211,27 @@
       "Экосистема легко затягивает"
     ],
     "verdict": "HubSpot стоит начинать с бесплатной CRM. Платные модули подключайте только под конкретный процесс, а не «на вырост».",
-    "useCases": ["CRM", "Воронка продаж", "База клиентов"],
-    "alternatives": ["tidio", "intercom", "brevo"],
+    "useCases": [
+      "CRM",
+      "Воронка продаж",
+      "База клиентов"
+    ],
+    "alternatives": [
+      "tidio",
+      "intercom",
+      "brevo"
+    ],
     "website": "https://www.hubspot.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-10"
+    "updated": "2026-11-10",
+    "russiaAccess": "vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 20,
+    "priceUnit": "мес",
+    "accessNote": "Нужен VPN для стабильного доступа, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "tidio",
@@ -809,7 +1245,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.2,
-    "scores": { "value": 8, "ease": 9, "depth": 7, "transparency": 8 },
+    "scores": {
+      "value": 8,
+      "ease": 9,
+      "depth": 7,
+      "transparency": 8
+    },
     "bestFor": "Малый e-commerce и сайты услуг",
     "badges": [],
     "featured": false,
@@ -828,12 +1269,27 @@
       "Часть функций доступна только на дорогих тарифах"
     ],
     "verdict": "Tidio — разумный первый чат для сайта. Настройте 10 частых вопросов и передачу человеку, прежде чем включать бота на все случаи.",
-    "useCases": ["Чат на сайте", "FAQ-бот", "Поддержка магазина"],
-    "alternatives": ["intercom", "hubspot", "zapier"],
+    "useCases": [
+      "Чат на сайте",
+      "FAQ-бот",
+      "Поддержка магазина"
+    ],
+    "alternatives": [
+      "intercom",
+      "hubspot",
+      "zapier"
+    ],
     "website": "https://www.tidio.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-07"
+    "updated": "2026-11-07",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 29,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "intercom",
@@ -847,7 +1303,12 @@
     "pricingType": "paid",
     "freePlan": false,
     "rating": 4.4,
-    "scores": { "value": 6, "ease": 7, "depth": 10, "transparency": 7 },
+    "scores": {
+      "value": 6,
+      "ease": 7,
+      "depth": 10,
+      "transparency": 7
+    },
     "bestFor": "SaaS и продуктовые команды",
     "badges": [],
     "featured": false,
@@ -866,12 +1327,27 @@
       "Сложная настройка для старта"
     ],
     "verdict": "Intercom — не первый инструмент для микробизнеса. Но если у вас много диалогов, Fin может окупиться за счёт разгрузки поддержки.",
-    "useCases": ["Поддержка SaaS", "AI-агент", "Help center"],
-    "alternatives": ["tidio", "hubspot", "zapier"],
+    "useCases": [
+      "Поддержка SaaS",
+      "AI-агент",
+      "Help center"
+    ],
+    "alternatives": [
+      "tidio",
+      "hubspot",
+      "zapier"
+    ],
     "website": "https://www.intercom.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-03"
+    "updated": "2026-11-03",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 39,
+    "priceUnit": "мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "notion-ai",
@@ -885,7 +1361,12 @@
     "pricingType": "paid",
     "freePlan": false,
     "rating": 4.5,
-    "scores": { "value": 7, "ease": 9, "depth": 8, "transparency": 8 },
+    "scores": {
+      "value": 7,
+      "ease": 9,
+      "depth": 8,
+      "transparency": 8
+    },
     "bestFor": "Команды, которые уже живут в Notion",
     "badges": [],
     "featured": false,
@@ -904,12 +1385,27 @@
       "Слабее как самостоятельный ассистент"
     ],
     "verdict": "Notion AI имеет смысл только если Notion уже ваш основной рабочий инструмент. Иначе дешевле использовать ChatGPT рядом.",
-    "useCases": ["База знаний", "Саммари встреч", "Редактура документов"],
-    "alternatives": ["clickup", "fathom", "chatgpt"],
+    "useCases": [
+      "База знаний",
+      "Саммари встреч",
+      "Редактура документов"
+    ],
+    "alternatives": [
+      "clickup",
+      "fathom",
+      "chatgpt"
+    ],
     "website": "https://www.notion.com/product/ai",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-09"
+    "updated": "2026-11-09",
+    "russiaAccess": "vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 10,
+    "priceUnit": "место/мес",
+    "accessNote": "Нужен VPN для стабильного доступа, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "clickup",
@@ -923,7 +1419,12 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.3,
-    "scores": { "value": 9, "ease": 6, "depth": 10, "transparency": 8 },
+    "scores": {
+      "value": 9,
+      "ease": 6,
+      "depth": 10,
+      "transparency": 8
+    },
     "bestFor": "Команды, которым нужен один инструмент вместо пяти",
     "badges": [],
     "featured": false,
@@ -942,12 +1443,27 @@
       "Может тормозить на больших пространствах"
     ],
     "verdict": "ClickUp может заменить Notion, Trello и часть CRM — если готовы потратить время на настройку. Иначе он станет ещё одной свалкой задач.",
-    "useCases": ["Управление проектами", "Дашборды", "Автоматизации задач"],
-    "alternatives": ["notion-ai", "zapier", "make"],
+    "useCases": [
+      "Управление проектами",
+      "Дашборды",
+      "Автоматизации задач"
+    ],
+    "alternatives": [
+      "notion-ai",
+      "zapier",
+      "make"
+    ],
     "website": "https://clickup.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-05"
+    "updated": "2026-11-05",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 7,
+    "priceUnit": "место/мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   },
   {
     "slug": "fathom",
@@ -961,9 +1477,16 @@
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.7,
-    "scores": { "value": 9, "ease": 10, "depth": 8, "transparency": 9 },
+    "scores": {
+      "value": 9,
+      "ease": 10,
+      "depth": 8,
+      "transparency": 9
+    },
     "bestFor": "Продажи, консультации и созвоны",
-    "badges": ["Лучший для встреч"],
+    "badges": [
+      "Лучший для встреч"
+    ],
     "featured": true,
     "sponsored": false,
     "review": [
@@ -980,11 +1503,26 @@
       "Требует согласия участников"
     ],
     "verdict": "Fathom — один из самых простых способов перестать писать заметки на встречах. Проверьте, как он справляется с вашим акцентом и языком.",
-    "useCases": ["Саммари встреч", "Задачи после созвона", "CRM-заметки"],
-    "alternatives": ["notion-ai", "intercom", "clickup"],
+    "useCases": [
+      "Саммари встреч",
+      "Задачи после созвона",
+      "CRM-заметки"
+    ],
+    "alternatives": [
+      "notion-ai",
+      "intercom",
+      "clickup"
+    ],
     "website": "https://fathom.video/",
     "affiliateUrl": "",
     "affiliate": false,
-    "updated": "2026-11-12"
+    "updated": "2026-11-12",
+    "russiaAccess": "without_vpn",
+    "russianUI": false,
+    "ruCard": false,
+    "priceUsd": 19,
+    "priceUnit": "место/мес",
+    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
+    "checked": "2026-11-16"
   }
 ]

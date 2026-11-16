@@ -9,6 +9,7 @@
   "issue": "Выпуск 01 · ноябрь 2026",
   "founded": 2026,
   "contactEmail": "hello@stacklight.site",
+  "cname": "",
   "github": "https://github.com/Kiraschima/stacklight",
   "telegram": "",
   "twitter": "",
@@ -87,8 +88,14 @@
     "plausibleDomain": "",
     "ga4Id": "",
     "newsletterEndpoint": "",
+    "leadEndpoint": "",
     "showHouseAds": true,
     "consentBanner": false
+  },
+  "pricing": {
+    "usdRub": 100,
+    "updated": "2026-11-16",
+    "note": "Ориентир по курсу 100 ₽ за $1. Курс и тарифы меняются — проверяйте цену на сайте сервиса."
   },
   "social": {
     "telegram": "",

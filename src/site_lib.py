@@ -56,6 +56,8 @@ ICONS = {
     "chevron-up": '<path d="m6 15 6-6 6 6"/>',
     "layers": '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
     "telegram": '<path d="m21 4-3 16-6-4-3 3-1-6 10-7-12 6-4-1 19-7z"/>',
+    "link": '<path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/>',
+    "copy": '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
 }
 
 
@@ -89,6 +91,58 @@ def date_ru(iso: str) -> str:
 
 def reading_label(minutes: int | str) -> str:
     return f"{minutes} мин чтения"
+
+
+def rub_amount(ctx: Ctx, usd: float) -> str:
+    rate = float(ctx.site.get("pricing", {}).get("usdRub", 100))
+    rub = int(round(float(usd) * rate / 10.0) * 10)
+    return f"{rub:,}".replace(",", "\u202f") + " ₽"
+
+
+def rub_price(ctx: Ctx, tool: dict) -> str:
+    usd = tool.get("priceUsd")
+    if usd is None:
+        return ""
+    if float(usd) == 0:
+        return "0 ₽"
+    unit = tool.get("priceUnit", "мес")
+    return f"≈ {rub_amount(ctx, usd)}/{unit}"
+
+
+ACCESS_LABELS = {
+    "without_vpn": "Без VPN",
+    "vpn": "Нужен VPN",
+    "blocked": "Недоступен из РФ",
+}
+
+
+def access_pills(tool: dict) -> str:
+    pills = []
+    access = tool.get("russiaAccess", "")
+    if access == "without_vpn":
+        pills.append('<span class="access-pill is-ok">Без VPN</span>')
+    elif access == "vpn":
+        pills.append('<span class="access-pill is-warn">Нужен VPN</span>')
+    elif access == "blocked":
+        pills.append('<span class="access-pill is-bad">Недоступен из РФ</span>')
+    if tool.get("russianUI"):
+        pills.append('<span class="access-pill is-ok">RU</span>')
+    if tool.get("ruCard"):
+        pills.append('<span class="access-pill is-ok">Карта РФ</span>')
+    return f'<div class="tool-access">{"".join(pills)}</div>' if pills else ""
+
+
+def access_fact_rows(ctx: Ctx, tool: dict) -> str:
+    access = tool.get("russiaAccess", "")
+    access_label = ACCESS_LABELS.get(access, "Уточняйте")
+    rows = [
+        ("Доступ из РФ", access_label),
+        ("Русский интерфейс", "Да" if tool.get("russianUI") else "Нет"),
+        ("Оплата картой РФ", "Да" if tool.get("ruCard") else "Нет"),
+        ("Цена в рублях", rub_price(ctx, tool) or "Уточняйте"),
+        ("Проверено", date_ru(tool.get("checked", tool.get("updated", "")))),
+    ]
+    return "".join(f"<div><dt>{esc(label)}</dt><dd>{esc(value)}</dd></div>" for label, value in rows)
 
 
 def plural(n: int, forms: tuple[str, str, str]) -> str:
@@ -263,6 +317,7 @@ def tool_review_schema(ctx: Ctx, tool: dict) -> dict:
         },
         "author": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
         "publisher": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
+        "image": f"{base}/assets/og/tools/{tool['slug']}.png",
         "datePublished": tool.get("updated", "2026-11-16"),
         "dateModified": tool.get("updated", "2026-11-16"),
         "reviewRating": {
@@ -291,7 +346,7 @@ def article_schema(ctx: Ctx, guide: dict) -> dict:
             "logo": {"@type": "ImageObject", "url": base + "/assets/icon-512.png"},
         },
         "mainEntityOfPage": f"{base}/guides/{guide['slug']}.html",
-        "image": base + "/assets/og.png",
+        "image": f"{base}/assets/og/guides/{guide['slug']}.png",
         "inLanguage": "ru-RU",
     }
 
@@ -307,11 +362,12 @@ def layout(
     extra_head: str = "",
     append_brand: bool = True,
     og_type: str = "website",
+    og_image_path: str = "",
 ) -> str:
     full_title = f"{title} — Stacklight" if append_brand and "Stacklight" not in title else title
     canonical = ctx.canonical()
     base = str(ctx.site["url"]).rstrip("/")
-    og_image = f"{base}/assets/og.png"
+    og_image = f"{base}/{og_image_path.lstrip('/')}" if og_image_path else f"{base}/assets/og.png"
     fonts = (
         f'<link rel="preload" href="{ctx.u("assets/fonts/onest-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
         f'<link rel="preload" href="{ctx.u("assets/fonts/lora-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
@@ -598,7 +654,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     if show_compare:
         compare_btn = f'<button class="card-icon" type="button" data-compare="{esc(tool["slug"])}" aria-label="Добавить {esc(tool["name"])} к сравнению" title="К сравнению">{icon("plus", "icon icon-xs")}</button>'
     return f"""
-<article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-free="{str(bool(tool.get("freePlan"))).lower()}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
+<article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-free="{str(bool(tool.get("freePlan"))).lower()}" data-access="{esc(tool.get("russiaAccess", ""))}" data-ru-ui="{str(bool(tool.get("russianUI"))).lower()}" data-ru-card="{str(bool(tool.get("ruCard"))).lower()}" data-price-usd="{esc(tool.get("priceUsd", ""))}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
   <div class="tool-card-head">
     {tool_mark(tool)}
     <div class="tool-score"><span>{tool["rating"]}</span><small>/5</small></div>
@@ -608,7 +664,9 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     <h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a></h3>
     <p class="tool-tagline">{esc(tool["tagline"])}</p>
     {badge_html}
+    {access_pills(tool)}
     <div class="tool-meta"><span class="meta-item">{esc(tool["pricing"])}</span>{free}</div>
+    <div class="tool-rub">{rub_price(ctx, tool)}</div>
   </div>
   <div class="tool-card-foot">
     <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a>

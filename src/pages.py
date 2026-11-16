@@ -5,6 +5,8 @@ from urllib.parse import quote
 
 from site_lib import (
     Ctx,
+    access_fact_rows,
+    access_pills,
     ad_slot,
     article_schema,
     breadcrumb_schema,
@@ -21,6 +23,7 @@ from site_lib import (
     organization_schema,
     plural,
     reading_label,
+    rub_price,
     score_bars,
     tool_card,
     tool_mark,
@@ -44,6 +47,7 @@ def home(ctx: Ctx) -> str:
 </div>"""
         )
     featured = ctx.featured_tools()[:6]
+    total = len(ctx.tools)
     featured_cards = "".join(tool_card(ctx, t) for t in featured)
     category_cards = "".join(category_card(ctx, c) for c in ctx.categories)
     latest = ctx.latest_guides()
@@ -142,7 +146,7 @@ def home(ctx: Ctx) -> str:
     <div class="section-head reveal">
       <div><span class="eyebrow">01 / Короткий список</span><h2>С чего начать</h2></div>
       <p class="section-lead">Шесть инструментов, которые мы бы взяли в первый рабочий стек. Без «революций» и обещаний заменить всю команду.</p>
-      <a class="link-arrow" href="{ctx.u('tools/index.html')}">Все 26 инструментов {icon('arrow-right', 'icon icon-xs')}</a>
+      <a class="link-arrow" href="{ctx.u('tools/index.html')}">Все {total} инструментов {icon('arrow-right', 'icon icon-xs')}</a>
     </div>
     <div class="tools-grid">{featured_cards}</div>
   </div>
@@ -243,8 +247,8 @@ def tools_index(ctx: Ctx) -> str:
         <p class="page-deck">Отбираем сервисы по времени до пользы, прозрачности цены и реальной применимости в малом бизнесе. Партнёрские ссылки не меняют оценку.</p>
       </div>
       <div class="page-head-note">
-        <span class="note-number">26</span>
-        <p>инструментов в 8 категориях. Обновляем каталог и перепроверяем цены по мере изменений.</p>
+        <span class="note-number">{total}</span>
+        <p>инструментов в {len(ctx.categories)} категориях. Обновляем каталог и перепроверяем цены по мере изменений.</p>
       </div>
     </div>
   </div>
@@ -258,13 +262,19 @@ def tools_index(ctx: Ctx) -> str:
         <input type="search" placeholder="Поиск: ChatGPT, рассылки, встречи…" data-directory-search aria-label="Поиск по каталогу">
       </div>
       <div class="catalog-controls">
-        <label class="select-wrap"><span class="sr-only">Тип тарифа</span><select data-price-filter><option value="all">Любая цена</option><option value="free">Есть free-тариф</option><option value="paid">Только платные</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
+        <label class="select-wrap"><span class="sr-only">Тип тарифа</span><select data-price-filter><option value="all">Любая цена</option><option value="free">Есть free-тариф</option><option value="paid">Без free-тарифа</option><option value="under2000">До 2 000 ₽/мес</option><option value="under5000">До 5 000 ₽/мес</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
         <label class="switch-wrap"><input type="checkbox" data-free-filter><span class="switch"></span><span>Только free</span></label>
-        <label class="select-wrap"><span class="sr-only">Сортировка</span><select data-sort-filter><option value="recommended">По рекомендации</option><option value="rating">По оценке</option><option value="name">По названию</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
+        <label class="select-wrap"><span class="sr-only">Сортировка</span><select data-sort-filter><option value="recommended">По рекомендации</option><option value="rating">По оценке</option><option value="price">Сначала дешевле</option><option value="name">По названию</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
       </div>
     </div>
+    <div class="access-filters" data-access-filters>
+      <span class="access-filters-label">Доступ из РФ:</span>
+      <label class="check-chip"><input type="checkbox" data-access-filter="without_vpn"><span>Без VPN</span></label>
+      <label class="check-chip"><input type="checkbox" data-ru-ui-filter><span>Русский интерфейс</span></label>
+      <label class="check-chip"><input type="checkbox" data-ru-card-filter><span>Оплата картой РФ</span></label>
+    </div>
     <div class="catalog-chips" data-category-chips>{chips}</div>
-    <div class="catalog-meta"><span data-filter-count>{total} {plural(total, ('инструмент', 'инструмента', 'инструментов'))}</span><span class="catalog-hint">Нажмите {icon('plus', 'icon icon-xs')} на карточке, чтобы сравнить до трёх.</span></div>
+    <div class="catalog-meta"><span data-filter-count aria-live="polite">{total} {plural(total, ('инструмент', 'инструмента', 'инструментов'))}</span><button class="text-link" type="button" data-share-filters>Скопировать ссылку на подборку {icon('link', 'icon icon-xs')}</button></div>
     <div class="tools-grid catalog-grid" data-tools-grid>{cards}</div>
     <div class="catalog-empty" data-empty-state hidden>
       <span class="catalog-empty-mark">{icon('search', 'icon')}</span>
@@ -344,6 +354,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
         <h1>{esc(tool['name'])}</h1>
         <p>{esc(tool['tagline'])}</p>
         <div class="tool-badges">{"".join(badges)}<span class="badge badge-ghost">Обновлено {date_ru(tool['updated'])}</span></div>
+        {access_pills(tool)}
       </div>
     </div>
     <div class="tool-detail-score">
@@ -374,13 +385,17 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
       <div class="sidebar-card">
         <span class="eyebrow">Стоимость</span>
         <p class="sidebar-price">{esc(tool['pricing'])}</p>
-        <a class="btn btn-accent btn-block" href="{esc(out_url)}" target="_blank" rel="{rel}">{('Перейти на сайт' if tool.get('freePlan') else 'Посмотреть тарифы')} {icon('arrow-up-right', 'icon icon-xs')}</a>
+        <p class="sidebar-rub">{rub_price(ctx, tool)} <span>ориентир</span></p>
+        <a class="btn btn-accent btn-block" href="{esc(out_url)}" target="_blank" rel="{rel}" data-tool="{esc(tool['slug'])}">{('Перейти на сайт' if tool.get('freePlan') else 'Посмотреть тарифы')} {icon('arrow-up-right', 'icon icon-xs')}</a>
         <p class="sidebar-fine">{esc(disclosure)}</p>
+        <p class="access-note">{icon('alert', 'icon icon-xs')} {esc(tool.get('accessNote', ''))}</p>
         <dl class="fact-list">
           <div><dt>Бесплатный тариф</dt><dd>{'Да' if tool.get('freePlan') else 'Нет'}</dd></div>
+          {access_fact_rows(ctx, tool)}
           <div><dt>Лучше всего</dt><dd>{esc(tool['bestFor'])}</dd></div>
           <div><dt>Категория</dt><dd><a href="{ctx.u('categories/' + cat['slug'] + '.html')}">{esc(cat['name'])}</a></dd></div>
         </dl>
+        <p class="price-note">{esc(ctx.site.get('pricing', {}).get('note', ''))}</p>
         <div class="sidebar-actions">
           <button class="btn btn-outline btn-block" type="button" data-save="{esc(tool['slug'])}" aria-pressed="false">{icon('bookmark', 'icon icon-xs')} Сохранить</button>
           <button class="btn btn-ghost btn-block" type="button" data-compare="{esc(tool['slug'])}">{icon('plus', 'icon icon-xs')} К сравнению</button>
@@ -400,6 +415,11 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   </section>
 
   {f'<section class="section related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>По теме</h2></div></div><div class="related-guides">{guides_html}</div></section>' if guides_html else ''}
+
+  <div class="mobile-buybar">
+    <div class="mobile-buybar-copy"><strong>{rub_price(ctx, tool)}</strong><span>{esc(tool['pricing'])}</span></div>
+    <a class="btn btn-accent" href="{esc(out_url)}" target="_blank" rel="{rel}" data-tool="{esc(tool['slug'])}">{('Попробовать' if tool.get('freePlan') else 'К тарифам')} {icon('arrow-up-right', 'icon icon-xs')}</a>
+  </div>
 </div>
 """
     return layout(
@@ -408,6 +428,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
         tool["summary"],
         content,
         body_class="page-tool",
+        og_image_path=f"assets/og/tools/{tool['slug']}.png",
         schemas=[
             breadcrumb_schema(
                 ctx,
@@ -496,6 +517,7 @@ def category_detail(ctx: Ctx, cat: dict) -> str:
         cat["description"],
         content,
         body_class="page-category",
+        og_image_path=f"assets/og/categories/{cat['slug']}.png",
         schemas=[
             breadcrumb_schema(
                 ctx,
@@ -615,6 +637,7 @@ def guide_detail(ctx: Ctx, guide: dict) -> str:
         content,
         body_class="page-article",
         og_type="article",
+        og_image_path=f"assets/og/guides/{guide['slug']}.png",
         schemas=[
             breadcrumb_schema(
                 ctx,
