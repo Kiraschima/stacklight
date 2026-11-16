@@ -1,0 +1,329 @@
+"""Headless Chrome smoke test for Stacklight using the DevTools protocol.
+
+This is a development helper, not part of the site build. It launches Chrome,
+checks core interactions, captures screenshots and prints a report.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import random
+import socket
+import struct
+import subprocess
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+BASE_URL = "http://127.0.0.1:4173"
+SHOTS = Path(tempfile.gettempdir()) / "stacklight-shots"
+PORT = 9333 + random.randint(0, 200)
+
+
+class WS:
+    def __init__(self, url: str):
+        _, rest = url.split("://", 1)
+        hostport, path = rest.split("/", 1)
+        host, port = hostport.split(":")
+        self.sock = socket.create_connection((host, int(port)), timeout=30)
+        key = base64.b64encode(os.urandom(16)).decode()
+        req = (
+            f"GET /{path} HTTP/1.1\r\n"
+            f"Host: {host}:{port}\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        )
+        self.sock.sendall(req.encode())
+        response = b""
+        while b"\r\n\r\n" not in response:
+            response += self.sock.recv(4096)
+        if b"101" not in response.split(b"\r\n", 1)[0]:
+            raise RuntimeError(response.decode(errors="replace"))
+        self.next_id = 0
+
+    def _send_frame(self, payload: bytes, opcode: int = 1) -> None:
+        mask = os.urandom(4)
+        header = bytearray([0x80 | opcode])
+        length = len(payload)
+        if length < 126:
+            header.append(0x80 | length)
+        elif length < 65536:
+            header.append(0x80 | 126)
+            header += struct.pack(">H", length)
+        else:
+            header.append(0x80 | 127)
+            header += struct.pack(">Q", length)
+        header += mask
+        masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+        self.sock.sendall(bytes(header) + masked)
+
+    def _read_exact(self, n: int) -> bytes:
+        data = b""
+        while len(data) < n:
+            chunk = self.sock.recv(n - len(data))
+            if not chunk:
+                raise RuntimeError("socket closed")
+            data += chunk
+        return data
+
+    def recv(self) -> dict:
+        data = b""
+        while True:
+            first, second = self._read_exact(2)
+            fin = bool(first & 0x80)
+            opcode = first & 0x0F
+            length = second & 0x7F
+            if length == 126:
+                length = struct.unpack(">H", self._read_exact(2))[0]
+            elif length == 127:
+                length = struct.unpack(">Q", self._read_exact(8))[0]
+            if second & 0x80:
+                mask = self._read_exact(4)
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(self._read_exact(length)))
+            else:
+                payload = self._read_exact(length)
+            if opcode == 9:
+                self._send_frame(payload, opcode=10)
+                continue
+            if opcode == 10:
+                continue
+            data += payload
+            if fin:
+                break
+        return json.loads(data.decode())
+
+    def cmd(self, method: str, params: dict | None = None) -> dict:
+        self.next_id += 1
+        msg = {"id": self.next_id, "method": method, "params": params or {}}
+        self._send_frame(json.dumps(msg).encode())
+        while True:
+            reply = self.recv()
+            if reply.get("id") == self.next_id:
+                if "error" in reply:
+                    raise RuntimeError(f"{method}: {reply['error']}")
+                return reply.get("result", {})
+
+    def eval(self, expression: str, await_promise: bool = False):
+        result = self.cmd(
+            "Runtime.evaluate",
+            {
+                "expression": expression,
+                "returnByValue": True,
+                "awaitPromise": await_promise,
+                "userGesture": True,
+            },
+        )
+        if "exceptionDetails" in result:
+            raise RuntimeError(result["exceptionDetails"].get("text") or result)
+        return result.get("result", {}).get("value")
+
+
+def wait_ready(ws: WS, timeout: float = 15.0) -> None:
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            if ws.eval("document.readyState") == "complete":
+                time.sleep(0.45)
+                return
+        except Exception:
+            pass
+        time.sleep(0.1)
+    raise RuntimeError("page did not load")
+
+
+def navigate(ws: WS, url: str) -> None:
+    ws.cmd("Page.navigate", {"url": url})
+    wait_ready(ws)
+
+
+def shot(ws: WS, name: str, width: int = 1440, height: int = 900, full: bool = False) -> str:
+    ws.cmd("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": width < 600})
+    time.sleep(0.3)
+    params = {"format": "png", "fromSurface": True, "captureBeyondViewport": full}
+    if full:
+        metrics = ws.cmd("Page.getLayoutMetrics")
+        size = metrics["cssContentSize"]
+        params["clip"] = {"x": 0, "y": 0, "width": width, "height": min(size["height"], 8000), "scale": 1}
+    data = ws.cmd("Page.captureScreenshot", params)["data"]
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    target = SHOTS / f"{name}.png"
+    target.write_bytes(base64.b64decode(data))
+    return str(target)
+
+
+def main() -> None:
+    profile = Path(tempfile.mkdtemp(prefix="stacklight-cdp-"))
+    proc = subprocess.Popen(
+        [
+            CHROME,
+            "--headless=new",
+            "--no-first-run",
+            "--disable-gpu",
+            f"--remote-debugging-port={PORT}",
+            f"--user-data-dir={profile}",
+            "--window-size=1440,900",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        for _ in range(80):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=1) as r:
+                    tabs = json.load(r)
+                if tabs:
+                    break
+            except Exception:
+                time.sleep(0.15)
+        else:
+            raise RuntimeError("Chrome did not start")
+        ws = WS(tabs[0]["webSocketDebuggerUrl"])
+        ws.cmd("Page.enable")
+        ws.cmd("Runtime.enable")
+        ws.cmd(
+            "Page.addScriptToEvaluateOnNewDocument",
+            {
+                "source": "window.__errors=[];addEventListener('error',function(e){window.__errors.push(String(e.message))});addEventListener('unhandledrejection',function(e){window.__errors.push(String(e.reason))});"
+            },
+        )
+
+        results: list[tuple[bool, str, str]] = []
+
+        def check(name: str, condition: bool, extra: str = "") -> None:
+            results.append((bool(condition), name, extra))
+
+        # Home
+        navigate(ws, BASE_URL + "/")
+        check("home: title", "Stacklight" in (ws.eval("document.title") or ""))
+        check("home: cards", ws.eval("document.querySelectorAll('.tool-card').length") == 6)
+        check("home: search index", (ws.eval("document.querySelectorAll('.search-result').length") or 0) > 0)
+        check("home: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "home-light-full", full=True)
+
+        # Theme toggle persists
+        ws.eval("document.querySelector('[data-theme-toggle]').click()")
+        theme_after = ws.eval("document.documentElement.dataset.theme")
+        stored = ws.eval("localStorage.getItem('stacklight:theme')")
+        check("theme: toggles", theme_after in ("dark", "light"), str(theme_after))
+        check("theme: stores raw value", stored in ("dark", "light"), str(stored))
+        navigate(ws, BASE_URL + "/about.html")
+        check("theme: persists after reload", ws.eval("document.documentElement.dataset.theme") == theme_after)
+        ws.eval("localStorage.removeItem('stacklight:theme')")
+
+        # Light screenshot of tool page
+        ws.cmd("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": "light"}]})
+        navigate(ws, BASE_URL + "/tools/chatgpt.html")
+        shot(ws, "tool-light", full=True)
+        check("tool: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+
+        # Save from detail page
+        ws.eval("document.querySelector('.sidebar-actions [data-save]').click()")
+        check("save: stored", "chatgpt" in (ws.eval("localStorage.getItem('stacklight:saved')") or ""))
+        check("save: label", "Сохранено" in (ws.eval("document.querySelector('.sidebar-actions [data-save]').textContent") or ""))
+
+        # Catalog filters
+        navigate(ws, BASE_URL + "/tools/index.html")
+        ws.eval(
+            "var i=document.querySelector('[data-directory-search]');i.value='chatgpt';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.4)
+        check("catalog: search", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 1)
+        ws.eval("document.querySelector('[data-category-filter=\"design\"]').click()")
+        time.sleep(0.3)
+        check("catalog: category", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 0)
+        ws.eval("document.querySelector('[data-reset-filters]').click()")
+        time.sleep(0.3)
+        check("catalog: reset", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 26)
+        ws.eval("document.querySelector('[data-price-filter]').value='paid';document.querySelector('[data-price-filter]').dispatchEvent(new Event('change',{bubbles:true}));")
+        time.sleep(0.3)
+        paid = ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length")
+        check("catalog: paid filter", isinstance(paid, int) and 0 < paid < 26, str(paid))
+        shot(ws, "catalog-light", full=False)
+
+        # Saved page
+        ws.eval("localStorage.setItem('stacklight:saved', JSON.stringify(['chatgpt','canva']))")
+        navigate(ws, BASE_URL + "/saved.html")
+        check("saved: cards", ws.eval("document.querySelectorAll('.saved-card').length") == 2)
+        check("saved: empty hidden", ws.eval("document.querySelector('[data-saved-empty]').hidden") is True)
+        ws.eval("document.querySelector('.saved-card [data-save]').click()")
+        time.sleep(0.3)
+        check("saved: remove", ws.eval("document.querySelectorAll('.saved-card').length") == 1)
+        shot(ws, "saved-light", full=False)
+
+        # Compare page from query
+        navigate(ws, BASE_URL + "/compare.html?tools=chatgpt,claude")
+        check("compare: columns", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 3)
+        check("compare: rows", ws.eval("document.querySelectorAll('.compare-table tbody tr').length") == 9)
+        check("compare: tray hidden", ws.eval("document.querySelector('[data-compare-tray]').hidden") is True)
+        shot(ws, "compare-light", full=False)
+        ws.eval("document.querySelector('.compare-th-tool .compare-remove').click()")
+        time.sleep(0.3)
+        check("compare: remove", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 2)
+
+        # Search dialog
+        navigate(ws, BASE_URL + "/")
+        ws.eval("document.querySelector('[data-search-open]').click()")
+        time.sleep(0.3)
+        check("search: opens", ws.eval("!document.querySelector('[data-search-dialog]').hidden"))
+        ws.eval(
+            "var i=document.querySelector('[data-search-input]');i.value='claude';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.3)
+        check("search: finds", ws.eval("document.querySelectorAll('.search-result').length") >= 1)
+        check("search: name", "Claude" in (ws.eval("document.querySelector('.search-result').textContent") or ""))
+        shot(ws, "search-light", full=False)
+        ws.eval("document.querySelector('[data-search-close]').click()")
+
+        # Mobile layout and overflow
+        ws.cmd("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": "light"}]})
+        ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
+        navigate(ws, BASE_URL + "/")
+        check(
+            "mobile: no horizontal overflow",
+            ws.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"),
+            str(ws.eval("[document.documentElement.scrollWidth, window.innerWidth]")),
+        )
+        check("mobile: menu button visible", ws.eval("getComputedStyle(document.querySelector('[data-menu-toggle]')).display") != "none")
+        ws.eval("document.querySelector('[data-menu-toggle]').click()")
+        time.sleep(0.2)
+        check("mobile: menu opens", ws.eval("!document.querySelector('[data-mobile-menu]').hidden"))
+        shot(ws, "home-mobile", width=390, height=844, full=False)
+        ws.eval("document.querySelector('[data-menu-toggle]').click()")
+        time.sleep(0.2)
+        shot(ws, "home-mobile-closed", width=390, height=844, full=False)
+        navigate(ws, BASE_URL + "/tools/index.html")
+        check(
+            "mobile: catalog no horizontal overflow",
+            ws.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"),
+            str(ws.eval("[document.documentElement.scrollWidth, window.innerWidth]")),
+        )
+        shot(ws, "catalog-mobile", width=390, height=844, full=False)
+
+        # Wide screenshots
+        ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
+        navigate(ws, BASE_URL + "/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html")
+        check("article: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "article-light", full=True)
+
+        print("SHOTS:", SHOTS)
+        failed = 0
+        for ok, name, extra in results:
+            print(("PASS " if ok else "FAIL ") + name + ("" if ok or not extra else " :: " + extra))
+            if not ok:
+                failed += 1
+        print(f"\n{len(results) - failed}/{len(results)} checks passed")
+        if failed:
+            raise SystemExit(1)
+    finally:
+        proc.terminate()
+
+
+if __name__ == "__main__":
+    main()
