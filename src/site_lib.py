@@ -507,6 +507,18 @@ def newsletter_form(ctx: Ctx, compact: bool = False) -> str:
 </form>"""
 
 
+def newsletter_inline(ctx: Ctx) -> str:
+    return f"""
+<div class="newsletter-inline">
+  <div class="newsletter-inline-copy">
+    <span class="eyebrow">Рассылка</span>
+    <h2>Один стек, один разбор, ноль шума.</h2>
+    <p>Короткое письмо по понедельникам. Для тех, кто внедряет AI, а не коллекционирует подписки.</p>
+  </div>
+  {newsletter_form(ctx)}
+</div>"""
+
+
 def search_dialog(ctx: Ctx) -> str:
     return f"""
 <div class="search-dialog" data-search-dialog hidden>

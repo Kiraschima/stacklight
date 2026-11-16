@@ -287,8 +287,8 @@ def main() -> None:
         navigate(ws, BASE_URL + "/")
         check(
             "mobile: no horizontal overflow",
-            ws.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"),
-            str(ws.eval("[document.documentElement.scrollWidth, window.innerWidth]")),
+            ws.eval("document.documentElement.scrollWidth <= (window.visualViewport ? window.visualViewport.width : window.innerWidth) + 1"),
+            str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
         )
         check("mobile: menu button visible", ws.eval("getComputedStyle(document.querySelector('[data-menu-toggle]')).display") != "none")
         ws.eval("document.querySelector('[data-menu-toggle]').click()")
@@ -301,10 +301,17 @@ def main() -> None:
         navigate(ws, BASE_URL + "/tools/index.html")
         check(
             "mobile: catalog no horizontal overflow",
-            ws.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"),
-            str(ws.eval("[document.documentElement.scrollWidth, window.innerWidth]")),
+            ws.eval("document.documentElement.scrollWidth <= (window.visualViewport ? window.visualViewport.width : window.innerWidth) + 1"),
+            str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
         )
         shot(ws, "catalog-mobile", width=390, height=844, full=False)
+        navigate(ws, BASE_URL + "/guides/chatgpt-ili-claude.html")
+        check(
+            "mobile: article no horizontal overflow",
+            ws.eval("document.documentElement.scrollWidth <= (window.visualViewport ? window.visualViewport.width : window.innerWidth) + 1"),
+            str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
+        )
+        shot(ws, "article-mobile", width=390, height=844, full=False)
 
         # Wide screenshots
         ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})

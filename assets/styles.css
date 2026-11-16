@@ -1524,11 +1524,41 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon {
   grid-template-columns: 1fr auto;
 }
 .newsletter-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 34px;
   margin-top: 42px;
-  padding: 28px;
+  padding: 26px 28px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
+}
+.newsletter-inline-copy {
+  max-width: 48ch;
+}
+.newsletter-inline-copy h2 {
+  margin: 8px 0 5px;
+  font-size: clamp(21px, 2.2vw, 27px);
+}
+.newsletter-inline-copy p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.newsletter-inline .newsletter-form {
+  flex: 0 1 400px;
+}
+.article-end .newsletter-inline {
+  margin-top: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+.article-end .newsletter-inline .newsletter-form {
+  flex: none;
+  width: 100%;
+  max-width: 440px;
 }
 
 /* ------------------------------- Page head ----------------------------- */
@@ -2351,6 +2381,12 @@ html[data-theme="dark"] .chip.is-active {
 }
 .article-body {
   max-width: 760px;
+  min-width: 0;
+}
+.article-layout > *,
+.tool-detail-layout > *,
+.page-static-layout > * {
+  min-width: 0;
 }
 .article-body > p:first-child {
   margin-top: 0;
@@ -2490,6 +2526,7 @@ h3:hover .heading-anchor {
 
 .prose .table-wrap {
   margin: 24px 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -4098,6 +4135,16 @@ a.contact-card:hover {
     grid-template-columns: 1fr;
   }
   .newsletter-form .btn {
+    width: 100%;
+  }
+  .newsletter-inline {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 22px;
+  }
+  .newsletter-inline .newsletter-form {
+    flex: none;
     width: 100%;
   }
   .ad-slot {

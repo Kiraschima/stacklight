@@ -17,6 +17,7 @@ from site_lib import (
     logo_mark,
     md_to_html,
     newsletter_form,
+    newsletter_inline,
     organization_schema,
     plural,
     reading_label,
@@ -544,7 +545,7 @@ def guides_index(ctx: Ctx) -> str:
       <div class="guide-hero-aside"><span>Главный материал</span>{icon('arrow-up-right', 'icon')}</div>
     </a>
     <div class="guides-grid">{cards}</div>
-    <div class="newsletter-inline">{newsletter_form(ctx)}</div>
+    {newsletter_inline(ctx)}
   </div>
 </section>
 """
@@ -598,7 +599,7 @@ def guide_detail(ctx: Ctx, guide: dict) -> str:
           <p>Сравните инструменты из материала по цене, free-тарифу и оценке. Без регистрации.</p>
           <a class="btn btn-accent" href="{ctx.u('compare.html')}">Открыть сравнение {icon('arrow-right', 'icon icon-xs')}</a>
         </div>
-        {newsletter_form(ctx)}
+        {newsletter_inline(ctx)}
       </div>
     </article>
   </div>
