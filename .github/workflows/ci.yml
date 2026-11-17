@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the site
+        run: python build.py
+
+      - name: Validate content and generated site
+        run: python scripts/check_site.py
+
+      - name: Check links, social cards and JSON-LD
+        run: python scripts/check_links.py
+
+      - name: Ensure docs/ is committed
+        run: git diff --exit-code -- docs
