@@ -8,10 +8,12 @@
 
 ## Что внутри
 
-- **26 инструментов в 8 категориях** — от AI-ассистентов до поддержки клиентов.
-- **8 практических гайдов** — бюджеты, сравнения, автоматизация заявок, безопасность.
+- **40 инструментов в 8 категориях** — от AI-ассистентов до поддержки клиентов, с отметками доступа из РФ, оплаты и русского интерфейса.
+- **8 гайдов, 8 готовых стеков, 24 сравнения и 40 страниц альтернатив** — от бюджета до внедрения.
+- **Квиз, калькулятор экономии, словарь терминов и подборка бесплатных тарифов** — помогают выбрать инструмент под задачу.
 - **Поиск, сохранённое, сравнение до трёх инструментов** — всё работает локально, без бэкенда.
 - **Тёмная и светлая темы**, адаптивная вёрстка, доступность, `prefers-reduced-motion`.
+- **Своя OG-карточка у каждой из 156 страниц**, блоки о подготовке материала и расширенная Schema.org-разметка.
 - **Монетизация из коробки:** партнёрские ссылки, платные размещения, AdSense, аналитика, рассылка.
 - **Статический генератор без зависимостей** — Python 3.12, готовый сайт в `docs/` для GitHub Pages.
 
@@ -36,16 +38,24 @@ stacklight/
 ├─ content/
 │  ├─ site.json             # бренд, URL, навигация, стеки, монетизация
 │  ├─ categories.json       # 8 категорий
-│  ├─ tools.json            # 26 инструментов
+│  ├─ tools.json            # 40 инструментов
+│  ├─ stacks.json           # 8 готовых стеков
+│  ├─ comparisons.json      # 24 сравнения
+│  ├─ newsletter.json       # 3 выпуска рассылки
+│  ├─ glossary.json         # 24 термина
+│  ├─ changelog.json        # история версий
 │  ├─ guides/*.md           # гайды с frontmatter
 │  └─ pages/*.md            # about, methodology, privacy, terms, disclosure
 ├─ src/
 │  ├─ site_lib.py           # layout, компоненты, markdown, SEO
 │  └─ pages.py              # рендер страниц
-├─ assets/                  # CSS, JS, шрифты, иконки, og.png
+├─ assets/                  # CSS, JS, шрифты, иконки, og.png, og/ с карточками
 ├─ static/                  # TTF-шрифты для генерации изображений
 ├─ scripts/
 │  ├─ generate_images.py    # favicon, app icons, og.png
+│  ├─ build_og.py           # OG-карточки для всех страниц
+│  ├─ check_site.py         # проверка контента и артефактов
+│  ├─ check_links.py        # ссылки, OG-теги, JSON-LD
 │  └─ smoke_test.py         # браузерный смоук-тест через CDP
 └─ docs/                    # готовый сайт (коммитится, GitHub Pages)
 ```
@@ -154,20 +164,24 @@ tools: "chatgpt, claude, canva"
 ```bash
 python -m pip install Pillow
 python scripts/generate_images.py
+python scripts/build_og.py --force
 ```
 
-Скрипт создаёт в `assets/`:
+`generate_images.py` создаёт в `assets/` favicon, иконки приложения и общий `og.png` (1200×630). `build_og.py` собирает отдельную карточку для каждой страницы в `assets/og/` — 156 файлов для инструментов, категорий, гайдов, стеков, сравнений, альтернатив, рассылки и служебных страниц.
 
-- `favicon.ico`
-- `icon-180.png`, `icon-192.png`, `icon-512.png`
-- `icon-maskable-512.png`
-- `og.png` (1200×630)
-
-После генерации пересоберите сайт. Шрифты для картинок берутся из `static/` (Onest и Lora, лицензия SIL OFL).
+После генерации пересоберите сайт: `python build.py`. Шрифты для картинок берутся из `static/` (Onest и Lora, лицензия SIL OFL).
 
 ## Проверка
 
-Смоук-тест запускает headless Chrome через DevTools Protocol и проверяет 30 сценариев: темы, поиск, фильтры каталога, сохранённое, сравнение, мобильную вёрстку и ошибки JS.
+```bash
+python build.py
+python scripts/check_site.py    # данные, количество страниц, sitemap, RSS, manifest
+python scripts/check_links.py   # локальные ссылки, og:image, twitter:card, JSON-LD
+```
+
+Обе проверки не требуют браузера и сети. Их же запускает GitHub Actions (`.github/workflows/ci.yml`) на каждый push и pull request, а также проверяет, что `docs/` пересобран и закоммичен.
+
+Смоук-тест запускает headless Chrome через DevTools Protocol и проверяет 147 сценариев: темы и `aria-pressed`, меню и Escape, поиск, фильтры каталога, сохранённое, сравнение, подписи таблиц, OG-теги, мобильную вёрстку и ошибки JS.
 
 ```bash
 # в одном терминале
@@ -211,9 +225,9 @@ GitHub Pages подхватит новый `docs/` автоматически.
 
 - **Без зависимостей:** сборка использует только стандартную библиотеку Python.
 - **Безопасность:** весь пользовательский контент экранируется, HTML из markdown ограничен, внешние ссылки получают `noopener`.
-- **SEO:** canonical, Open Graph, Twitter Card, JSON-LD (`Organization`, `WebSite`, `Product`/`Review`, `Article`, `BreadcrumbList`), `sitemap.xml`, `rss.xml`, `robots.txt`.
+- **SEO:** canonical, Open Graph, Twitter Card, отдельная OG-карточка для каждой страницы, JSON-LD (`Organization`, `WebSite`, `CollectionPage`, `ItemList`, `Product`/`Review`, `Article`, `FAQPage`, `HowTo`, `BreadcrumbList`), `sitemap.xml`, `rss.xml`, `robots.txt`.
 - **Производительность:** один CSS-файл, один JS-файл, self-hosted woff2, без фреймворков и внешних CDN.
-- **Доступность:** skip-link, aria-атрибуты, фокус-стили, поддержка клавиатуры в поиске и меню, `prefers-reduced-motion`.
+- **Доступность:** skip-link, aria-атрибуты, фокус-стили, подписи и `scope` у таблиц, `aria-pressed` у переключателя темы, закрытие меню по Escape с возвратом фокуса, `prefers-reduced-motion`.
 
 ## Лицензии
 

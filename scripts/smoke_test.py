@@ -405,7 +405,7 @@ def main() -> None:
         check("mediakit: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "mediakit-light", full=True)
         navigate(ws, BASE_URL + "/changelog.html")
-        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 4)
+        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 5)
         check("changelog: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "changelog-light", full=True)
 

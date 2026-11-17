@@ -1,0 +1,434 @@
+"""Validate Stacklight content and the generated static site.
+
+This is an offline integrity check: it does not need a browser or a network.
+It complements ``check_links.py`` (broken links, social cards, JSON-LD) by
+checking data consistency, page inventory and generated artifacts.
+
+Usage: python scripts/check_site.py [--content content] [--docs docs]
+Exit code 1 when problems are found.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import urlsplit
+
+TOOL_REQUIRED = (
+    "slug",
+    "name",
+    "mark",
+    "color",
+    "category",
+    "tagline",
+    "summary",
+    "pricing",
+    "pricingType",
+    "rating",
+    "scores",
+    "bestFor",
+    "review",
+    "pros",
+    "cons",
+    "verdict",
+    "useCases",
+    "alternatives",
+    "website",
+    "updated",
+    "russiaAccess",
+    "russianUI",
+    "ruCard",
+    "priceUsd",
+)
+ACCESS_VALUES = {"without_vpn", "vpn", "blocked"}
+PRICING_VALUES = {"free", "freemium", "paid", "trial"}
+SCORE_KEYS = {"value", "ease", "depth", "transparency"}
+ROOT_PAGES = {
+    "index.html",
+    "tools/index.html",
+    "categories/index.html",
+    "guides/index.html",
+    "compare.html",
+    "saved.html",
+    "quiz.html",
+    "calculator.html",
+    "glossary.html",
+    "free.html",
+    "implementation.html",
+    "mediakit.html",
+    "changelog.html",
+    "alternatives/index.html",
+    "comparisons/index.html",
+    "stacks/index.html",
+    "newsletter/index.html",
+    "partners.html",
+    "contact.html",
+    "about.html",
+    "methodology.html",
+    "privacy.html",
+    "terms.html",
+    "disclosure.html",
+    "404.html",
+}
+
+
+def load_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def parse_date(value: str) -> bool:
+    from datetime import date
+
+    try:
+        date.fromisoformat(str(value))
+        return True
+    except ValueError:
+        return False
+
+
+def unique_slugs(items: list[dict], label: str, errors: list[str]) -> set[str]:
+    seen: set[str] = set()
+    for item in items:
+        slug = str(item.get("slug", "")).strip()
+        if not slug:
+            errors.append(f"{label}: пустой slug")
+        elif slug in seen:
+            errors.append(f"{label}: повторяющийся slug «{slug}»")
+        seen.add(slug)
+    return seen
+
+
+def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
+    errors: list[str] = []
+    counts: dict[str, int] = {}
+
+    site = load_json(content / "site.json")
+    categories = load_json(content / "categories.json")
+    tools = load_json(content / "tools.json")
+    glossary = load_json(content / "glossary.json")
+    changelog = load_json(content / "changelog.json")
+    stacks = load_json(content / "stacks.json")
+    comparisons = load_json(content / "comparisons.json")
+    newsletters = load_json(content / "newsletter.json")
+
+    for key in ("url", "contactEmail", "description", "nav", "stats"):
+        if not site.get(key):
+            errors.append(f"site.json: не заполнено поле «{key}»")
+    if not str(site.get("url", "")).startswith("https://"):
+        errors.append("site.json: url должен начинаться с https://")
+
+    category_slugs = unique_slugs(categories, "categories.json", errors)
+    for cat in categories:
+        for key in ("name", "job", "short", "description", "icon", "accent"):
+            if not cat.get(key):
+                errors.append(f"categories.json [{cat.get('slug')}]: нет поля «{key}»")
+
+    tool_slugs = unique_slugs(tools, "tools.json", errors)
+    for tool in tools:
+        slug = tool.get("slug", "?")
+        for key in TOOL_REQUIRED:
+            if key not in tool or tool[key] in ("", [], None):
+                errors.append(f"tools.json [{slug}]: нет поля «{key}»")
+        if tool.get("category") not in category_slugs:
+            errors.append(f"tools.json [{slug}]: неизвестная категория «{tool.get('category')}»")
+        if tool.get("pricingType") not in PRICING_VALUES:
+            errors.append(f"tools.json [{slug}]: pricingType «{tool.get('pricingType')}»")
+        if tool.get("russiaAccess") not in ACCESS_VALUES:
+            errors.append(f"tools.json [{slug}]: russiaAccess «{tool.get('russiaAccess')}»")
+        try:
+            rating = float(tool.get("rating", 0))
+            if not 1 <= rating <= 5:
+                errors.append(f"tools.json [{slug}]: rating {rating} вне 1–5")
+        except (TypeError, ValueError):
+            errors.append(f"tools.json [{slug}]: rating не число")
+        try:
+            if float(tool.get("priceUsd", -1)) < 0:
+                errors.append(f"tools.json [{slug}]: priceUsd < 0")
+        except (TypeError, ValueError):
+            errors.append(f"tools.json [{slug}]: priceUsd не число")
+        scores = tool.get("scores") or {}
+        if set(scores) != SCORE_KEYS:
+            errors.append(f"tools.json [{slug}]: scores должны содержать {sorted(SCORE_KEYS)}")
+        for key, value in scores.items():
+            try:
+                if not 1 <= float(value) <= 10:
+                    errors.append(f"tools.json [{slug}]: scores.{key} вне 1–10")
+            except (TypeError, ValueError):
+                errors.append(f"tools.json [{slug}]: scores.{key} не число")
+        for key in ("website", "updated"):
+            if key == "website" and not str(tool.get(key, "")).startswith("https://"):
+                errors.append(f"tools.json [{slug}]: website должен начинаться с https://")
+        if not parse_date(tool.get("updated", "")):
+            errors.append(f"tools.json [{slug}]: updated не ISO-дата")
+        alts = tool.get("alternatives") or []
+        if not alts:
+            errors.append(f"tools.json [{slug}]: пустой alternatives")
+        for alt in alts:
+            if alt == slug:
+                errors.append(f"tools.json [{slug}]: alternative ссылается на себя")
+            elif alt not in tool_slugs:
+                errors.append(f"tools.json [{slug}]: неизвестная alternative «{alt}»")
+
+    guide_dir = content / "guides"
+    guides = []
+    for path in sorted(guide_dir.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        meta = {}
+        body = text
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) == 3:
+                body = parts[2]
+                for line in parts[1].splitlines():
+                    if ":" in line:
+                        key, value = line.split(":", 1)
+                        meta[key.strip()] = value.strip().strip('"').strip("'")
+        guides.append(meta)
+        for key in ("title", "slug", "description", "date", "tag", "reading"):
+            if not meta.get(key):
+                errors.append(f"guides/{path.name}: нет поля «{key}»")
+        if not parse_date(meta.get("date", "")):
+            errors.append(f"guides/{path.name}: date не ISO-дата")
+        try:
+            if int(meta.get("reading", 0)) < 1:
+                errors.append(f"guides/{path.name}: reading < 1")
+        except ValueError:
+            errors.append(f"guides/{path.name}: reading не число")
+        for tool_slug in [x.strip() for x in meta.get("tools", "").split(",") if x.strip()]:
+            if tool_slug not in tool_slugs:
+                errors.append(f"guides/{path.name}: неизвестный tool «{tool_slug}»")
+        if len(body.strip()) < 400:
+            errors.append(f"guides/{path.name}: слишком короткий текст")
+    unique_slugs(guides, "guides", errors)
+
+    page_dir = content / "pages"
+    pages = []
+    for path in sorted(page_dir.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        meta = {}
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) == 3:
+                for line in parts[1].splitlines():
+                    if ":" in line:
+                        key, value = line.split(":", 1)
+                        meta[key.strip()] = value.strip().strip('"').strip("'")
+        pages.append(meta)
+        for key in ("title", "slug", "description"):
+            if not meta.get(key):
+                errors.append(f"pages/{path.name}: нет поля «{key}»")
+    unique_slugs(pages, "pages", errors)
+
+    pair_keys: set[frozenset[str]] = set()
+    for pair in comparisons:
+        left, right = pair.get("left"), pair.get("right")
+        if left not in tool_slugs or right not in tool_slugs:
+            errors.append(f"comparisons.json: неизвестная пара «{left}» / «{right}»")
+        if left == right:
+            errors.append(f"comparisons.json: сравнение «{left}» с самим собой")
+        key = frozenset((left, right))
+        if key in pair_keys:
+            errors.append(f"comparisons.json: дубль пары «{left}» / «{right}»")
+        pair_keys.add(key)
+        if not pair.get("angle"):
+            errors.append(f"comparisons.json: у пары «{left}» / «{right}» нет angle")
+
+    stack_slugs = unique_slugs(stacks, "stacks.json", errors)
+    for stack in stacks:
+        slug = stack.get("slug", "?")
+        if not stack.get("steps"):
+            errors.append(f"stacks.json [{slug}]: нет steps")
+        for step in stack.get("steps", []):
+            if not step.get("title") or not step.get("text"):
+                errors.append(f"stacks.json [{slug}]: шаг без title/text")
+        for item in stack.get("tools", []):
+            tool_slug = item.get("slug") if isinstance(item, dict) else item
+            if tool_slug not in tool_slugs:
+                errors.append(f"stacks.json [{slug}]: неизвестный tool «{tool_slug}»")
+        for guide_slug in stack.get("guides", []):
+            guide_slug = guide_slug.get("slug") if isinstance(guide_slug, dict) else guide_slug
+            if guide_slug not in {g.get("slug") for g in guides}:
+                errors.append(f"stacks.json [{slug}]: неизвестный guide «{guide_slug}»")
+
+    newsletter_slugs = unique_slugs(newsletters, "newsletter.json", errors)
+    for issue in newsletters:
+        slug = issue.get("slug", "?")
+        if not parse_date(issue.get("date", "")):
+            errors.append(f"newsletter.json [{slug}]: date не ISO-дата")
+        for pick in issue.get("picks", []):
+            if pick not in tool_slugs:
+                errors.append(f"newsletter.json [{slug}]: неизвестный pick «{pick}»")
+        if issue.get("guide") not in {g.get("slug") for g in guides}:
+            errors.append(f"newsletter.json [{slug}]: неизвестный guide «{issue.get('guide')}»")
+        if not issue.get("sections"):
+            errors.append(f"newsletter.json [{slug}]: нет sections")
+
+    glossary_slugs = unique_slugs(glossary, "glossary.json", errors)
+    for term in glossary:
+        if not term.get("term") or not term.get("definition"):
+            errors.append(f"glossary.json [{term.get('slug')}]: пустой термин или определение")
+        for tool_slug in term.get("tools", []):
+            if tool_slug not in tool_slugs:
+                errors.append(f"glossary.json [{term.get('slug')}]: неизвестный tool «{tool_slug}»")
+
+    versions: set[str] = set()
+    for release in changelog:
+        version = str(release.get("version", ""))
+        if version in versions:
+            errors.append(f"changelog.json: повторяющаяся версия «{version}»")
+        versions.add(version)
+        if not parse_date(release.get("date", "")):
+            errors.append(f"changelog.json [{version}]: date не ISO-дата")
+        if not release.get("items"):
+            errors.append(f"changelog.json [{version}]: нет items")
+
+    counts.update(
+        tools=len(tools),
+        categories=len(categories),
+        guides=len(guides),
+        pages=len(pages),
+        stacks=len(stack_slugs),
+        comparisons=len(comparisons),
+        alternatives=len(tool_slugs),
+        newsletter=len(newsletter_slugs),
+        glossary=len(glossary_slugs),
+    )
+    return errors, counts
+
+
+def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
+    errors: list[str] = []
+    if not docs.is_dir():
+        return [f"нет папки docs: {docs}"]
+
+    html_files = sorted(docs.rglob("*.html"))
+    expected = (
+        len(ROOT_PAGES)
+        + counts["tools"] * 2
+        + counts["categories"]
+        + counts["guides"]
+        + counts["stacks"]
+        + counts["comparisons"]
+        + counts["newsletter"]
+    )
+    if len(html_files) != expected:
+        errors.append(f"docs: {len(html_files)} HTML-страниц, ожидалось {expected}")
+
+    relative = {str(path.relative_to(docs)).replace("\\", "/") for path in html_files}
+    missing_roots = sorted(ROOT_PAGES - relative)
+    if missing_roots:
+        errors.append("docs: нет страниц " + ", ".join(missing_roots))
+
+    required_files = (
+        "assets/styles.css",
+        "assets/app.js",
+        "assets/tools-data.js",
+        ".nojekyll",
+        "manifest.webmanifest",
+        "sitemap.xml",
+        "rss.xml",
+        "robots.txt",
+    )
+    for name in required_files:
+        if not (docs / name).is_file():
+            errors.append(f"docs: нет файла {name}")
+
+    manifest_path = docs / "manifest.webmanifest"
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("lang") != "ru":
+                errors.append("manifest.webmanifest: lang должен быть ru")
+            for icon in manifest.get("icons", []):
+                icon_path = (docs / icon.get("src", "").lstrip("./")).resolve()
+                if not icon_path.is_file():
+                    errors.append(f"manifest.webmanifest: нет иконки {icon.get('src')}")
+        except json.JSONDecodeError as exc:
+            errors.append(f"manifest.webmanifest: {exc.msg}")
+
+    sitemap_path = docs / "sitemap.xml"
+    if sitemap_path.is_file():
+        try:
+            tree = ET.parse(sitemap_path)
+            ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+            locs = [node.text or "" for node in tree.getroot().findall("s:url/s:loc", ns)]
+            if not locs:
+                errors.append("sitemap.xml: нет URL")
+            if len(locs) != len(set(locs)):
+                errors.append("sitemap.xml: повторяющиеся URL")
+            for loc in locs:
+                path = urlsplit(loc).path.lstrip("/")
+                if path.startswith("stacklight/"):
+                    path = path[len("stacklight/"):]
+                if not path or path.endswith("/"):
+                    path += "index.html"
+                if not (docs / path).is_file():
+                    errors.append(f"sitemap.xml: URL без файла {loc}")
+            for skipped in ("404.html", "saved.html"):
+                if any(loc.endswith("/" + skipped) for loc in locs):
+                    errors.append(f"sitemap.xml: {skipped} не должен индексироваться")
+        except ET.ParseError as exc:
+            errors.append(f"sitemap.xml: {exc}")
+
+    rss_path = docs / "rss.xml"
+    if rss_path.is_file():
+        try:
+            tree = ET.parse(rss_path)
+            items = tree.getroot().findall("./channel/item")
+            if not items:
+                errors.append("rss.xml: нет items")
+            for item in items:
+                if not item.findtext("title") or not item.findtext("link"):
+                    errors.append("rss.xml: item без title/link")
+        except ET.ParseError as exc:
+            errors.append(f"rss.xml: {exc}")
+
+    tools_data = docs / "assets/tools-data.js"
+    if tools_data.is_file():
+        text = tools_data.read_text(encoding="utf-8")
+        prefix = "window.STACKLIGHT="
+        if not text.startswith(prefix) or not text.strip().endswith(";"):
+            errors.append("assets/tools-data.js: неожиданный формат")
+        else:
+            try:
+                payload = json.loads(text[len(prefix):].strip().rstrip(";"))
+                if len(payload.get("tools", [])) != counts["tools"]:
+                    errors.append("assets/tools-data.js: число инструментов не совпадает")
+            except json.JSONDecodeError as exc:
+                errors.append(f"assets/tools-data.js: {exc.msg}")
+
+    robots = docs / "robots.txt"
+    if robots.is_file() and "Sitemap:" not in robots.read_text(encoding="utf-8"):
+        errors.append("robots.txt: нет строки Sitemap")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--content", default="content")
+    parser.add_argument("--docs", default="docs")
+    args = parser.parse_args()
+
+    content = Path(args.content).resolve()
+    docs = Path(args.docs).resolve()
+    errors, counts = check_content(content)
+    errors += check_docs(docs, counts)
+    html_count = len(list(docs.rglob("*.html"))) if docs.is_dir() else 0
+    print(
+        "content: "
+        f"{counts['tools']} tools | {counts['categories']} categories | {counts['guides']} guides | "
+        f"{counts['stacks']} stacks | {counts['comparisons']} comparisons | "
+        f"{counts['alternatives']} alternatives pages | {counts['newsletter']} newsletter issues"
+    )
+    print(f"site: {html_count} HTML pages | problems: {len(errors)}")
+    for error in errors[:60]:
+        print(f"  - {error}")
+    if len(errors) > 60:
+        print(f"  ... and {len(errors) - 60} more")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
