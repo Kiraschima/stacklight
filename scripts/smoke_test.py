@@ -22,6 +22,8 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 BASE_URL = "http://127.0.0.1:4173"
 SHOTS = Path(tempfile.gettempdir()) / "stacklight-shots"
 PORT = 9333 + random.randint(0, 200)
+ROOT = Path(__file__).resolve().parent.parent
+CHANGELOG_COUNT = len(json.loads((ROOT / "content" / "changelog.json").read_text(encoding="utf-8")))
 
 
 class WS:
@@ -412,7 +414,7 @@ def main() -> None:
         check("mediakit: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "mediakit-light", full=True)
         navigate(ws, BASE_URL + "/changelog.html")
-        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 6)
+        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == CHANGELOG_COUNT)
         check("changelog: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "changelog-light", full=True)
 

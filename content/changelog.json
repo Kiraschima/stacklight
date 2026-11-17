@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-11-17",
+    "title": "Собственный домен и переезд на hoster.by",
+    "summary": "Основной адрес — https://stacklight.by, зеркало stacklight.site с 301-редиректом. Добавлены Яндекс.Метрика, подтверждение Вебмастера и выгрузка на хостинг.",
+    "items": [
+      "Канонический домен stacklight.by и зеркало stacklight.site с 301-редиректом.",
+      "Контактная почта сменилась на hello@stacklight.by.",
+      "Поддержка Яндекс.Метрики с вебвизором и cookie-баннером.",
+      "Meta-коды подтверждения Яндекс.Вебмастера и Google Search Console.",
+      "Сборка docs/.htaccess: HTTPS, www, 404, gzip, кэш, MIME и security-заголовки.",
+      "Скрипт scripts/deploy.py для выгрузки docs/ по FTPS или SFTP.",
+      "Проверки домена, .htaccess, счётчика и старых адресов в check_site.py.",
+      "Инструкция по запуску на hoster.by в README."
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-11-17",
     "title": "Официальные логотипы инструментов",

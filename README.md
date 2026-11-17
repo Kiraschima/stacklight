@@ -2,7 +2,7 @@
 
 **AI-стек, в котором видно смысл.** Независимый каталог AI-инструментов для малого бизнеса, фрилансеров и небольших команд: обзоры, реальные цены, готовые стеки и гайды.
 
-**Сайт:** [https://kiraschima.github.io/stacklight/](https://kiraschima.github.io/stacklight/)
+**Сайт:** [https://stacklight.by/](https://stacklight.by/) · зеркало: [https://stacklight.site/](https://stacklight.site/)
 
 ![Stacklight](assets/og.png)
 
@@ -16,7 +16,7 @@
 - **Тёмная и светлая темы**, адаптивная вёрстка, доступность, `prefers-reduced-motion`.
 - **Своя OG-карточка у каждой из 156 страниц**, блоки о подготовке материала и расширенная Schema.org-разметка.
 - **Монетизация из коробки:** партнёрские ссылки, платные размещения, AdSense, аналитика, рассылка.
-- **Статический генератор без зависимостей** — Python 3.12, готовый сайт в `docs/` для GitHub Pages.
+- **Статический генератор без зависимостей** — Python 3.12, готовый сайт в `docs/` для любого статического хостинга.
 
 Сайт полностью статический: нет базы данных, личного кабинета и серверной части. Сохранённые инструменты, сравнение и тема хранятся в `localStorage`.
 
@@ -58,8 +58,9 @@ stacklight/
 │  ├─ build_og.py           # OG-карточки для всех страниц
 │  ├─ check_site.py         # проверка контента и артефактов
 │  ├─ check_links.py        # ссылки, OG-теги, JSON-LD
+│  ├─ deploy.py             # выгрузка docs/ на hoster.by по FTPS или SFTP
 │  └─ smoke_test.py         # браузерный смоук-тест через CDP
-└─ docs/                    # готовый сайт (коммитится, GitHub Pages)
+└─ docs/                    # готовый сайт (коммитится, выгружается на хостинг)
 ```
 
 `docs/` генерируется целиком. Не редактируйте файлы там вручную — изменения потеряются при следующей сборке. Исходники лежат в `content/`, `src/` и `assets/`.
@@ -135,11 +136,18 @@ tools: "chatgpt, claude, canva"
 
 Здесь меняются название, описание, URL, контактный email, навигация, статистика на главной, стеки, hero-блок и партнёрские форматы.
 
-Перед публикацией на своём домене:
+Основной адрес проекта — `https://stacklight.by`, зеркало `https://stacklight.site` уходит на него 301-редиректом. Проверьте поля:
 
-1. Измените `url` на реальный адрес без слэша в конце.
-2. При необходимости добавьте `"cname": "example.com"` — сборка создаст `docs/CNAME`.
-3. Пересоберите сайт: `python build.py`.
+| Поле | Значение |
+| --- | --- |
+| `url` | `https://stacklight.by` — без слэша в конце |
+| `contactEmail` | `hello@stacklight.by` |
+| `verification.yandex` | Код подтверждения Яндекс.Вебмастера. Попадёт в `<meta name="yandex-verification">`. |
+| `verification.google` | Код Google Search Console. Попадёт в `<meta name="google-site-verification">`. |
+| `monetization.yandexMetrikaId` | Номер счётчика Яндекс.Метрики. Только цифры. |
+| `cname` | Оставьте пустым: на Apache/hoster.by файл `CNAME` не нужен. |
+
+После изменений пересоберите сайт: `python build.py`. Сборка создаёт `docs/.htaccess` с HTTPS/www-редиректами, зеркалом `.site`, 404, gzip, кэшем и security-заголовками.
 
 ## Монетизация
 
@@ -151,9 +159,10 @@ tools: "chatgpt, claude, canva"
 | `adsenseSlot` | ID рекламного слота. |
 | `plausibleDomain` | Домен для Plausible Analytics. |
 | `ga4Id` | ID Google Analytics 4 (`G-...`). |
+| `yandexMetrikaId` | Номер счётчика Яндекс.Метрики. Включает сниппет, вебвизор и cookie-баннер. |
 | `newsletterEndpoint` | URL эндпоинта рассылки. Формы отправляют `POST JSON {"email": "..."}`. Если пусто — открывается `mailto:` с готовым письмом. |
 | `showHouseAds` | Показывать собственный блок «Партнёрское место», пока нет рекламной сети. |
-| `consentBanner` | Принудительно показать cookie-баннер (также включается автоматически при заданном AdSense). |
+| `consentBanner` | Принудительно показать cookie-баннер (также включается автоматически при заданных AdSense, Метрике, GA4 или Plausible). |
 
 **Партнёрские ссылки:** заполните `affiliateUrl` у инструмента. Пометка и `rel="sponsored"` появятся автоматически. Правила раскрытия — `content/pages/disclosure.md`.
 
@@ -198,39 +207,88 @@ python scripts/smoke_test.py
 
 Скриншоты сохраняются в `%TEMP%\stacklight-shots` (Windows) или `/tmp/stacklight-shots`. Путь к Chrome и адрес сайта заданы константами в начале `scripts/smoke_test.py`.
 
-## Деплой на GitHub Pages
+## Публикация на hoster.by
 
-Сайт уже собран в `docs/`. Деплой:
+Сайт рассчитан на тариф «Лайт»: 5 сайтов, 3 ГБ NVMe, почта на домене и бесплатный Let's Encrypt. Корень сайта на hoster.by — `public_html/` (симлинк `www/`).
 
-1. Закоммитьте изменения и запушьте в `main`.
-2. В репозитории: **Settings → Pages → Source: Deploy from a branch → Branch: `main`, folder: `/docs`**.
-3. Дождитесь публикации: `https://<user>.github.io/<repo>/`.
+### 1. Домены и площадка
 
-Через GitHub CLI:
+1. Зарегистрируйте `stacklight.by`. По акции к нему бесплатно прилагаются `stacklight.site`, `.online` и `.xyz` на первый год.
+2. Закажите хостинг «Лайт» и привяжите основной домен к сайту.
+3. Добавьте `stacklight.site` как алиас (зеркало) того же сайта в ispmanager.
+4. Включите Let's Encrypt для `stacklight.by`, `www.stacklight.by` и `stacklight.site`.
+5. DNS: оставьте серверы hoster.by или пропишите A-запись на IP хостинга.
+
+`docs/.htaccess` из сборки сам делает `http → https`, `www → без www` и `stacklight.site → stacklight.by` (301), а также отдаёт `404.html`, включает gzip, кэш и security-заголовки.
+
+### 2. Сборка и проверка
 
 ```bash
-gh api -X POST repos/<owner>/<repo>/pages \
-  -f source[branch]=main -f source[path]=/docs
+python build.py
+python scripts/check_site.py
+python scripts/check_links.py
 ```
 
-Файл `docs/.nojekyll` уже создаётся сборкой, поэтому GitHub Pages не обрабатывает сайт через Jekyll.
+### 3. Выгрузка
+
+FTPS (рекомендуется, только стандартная библиотека):
+
+```powershell
+$env:STACKLIGHT_HOST="ftp.stacklight.by"
+$env:STACKLIGHT_USER="ваш_логин"
+$env:STACKLIGHT_REMOTE_DIR="/public_html"
+python scripts/deploy.py --dry-run
+python scripts/deploy.py
+```
+
+Пароль скрипт спросит интерактивно. Его также можно передать через `STACKLIGHT_PASS`, но не храните пароль в репозитории. Если FTP-логин уже открывается внутри `public_html`, укажите `--remote-dir /`.
+
+SFTP (нужен `pip install paramiko`):
+
+```powershell
+python scripts/deploy.py --protocol sftp --port 22 --remote-dir /public_html
+```
+
+Скрипт не удаляет файлы на сервере. Если нужно убрать устаревшие страницы, очистите `public_html` в панели или через SSH перед первой выгрузкой.
+
+### 4. Проверка после выгрузки
+
+- `https://stacklight.by/` открывается по HTTPS;
+- `http://stacklight.by/` и `https://www.stacklight.by/` отдают 301 на основной адрес;
+- `https://stacklight.site/` отдаёт 301 на `https://stacklight.by/`;
+- `https://stacklight.by/no-such-page` показывает `404.html`;
+- `sitemap.xml` и `robots.txt` доступны, а `.htaccess` — нет.
+
+Если сайт отдаёт 500, временно уберите блок `Options -Indexes` из `.htaccess`: на некоторых конфигурациях `AllowOverride` запрещает `Options`.
+
+### 5. Индексация и аналитика
+
+1. **Яндекс.Вебмастер:** добавьте `https://stacklight.by`, подтвердите meta-тегом. Вставьте код в `site.json` → `verification.yandex`, пересоберите и выгрузите сайт.
+2. **Google Search Console:** то же самое, `verification.google`.
+3. Отправьте `https://stacklight.by/sitemap.xml` в обоих сервисах.
+4. **Яндекс.Метрика:** создайте счётчик, укажите номер в `monetization.yandexMetrikaId`, пересоберите и выгрузите. Настройте цели: клик по партнёрской ссылке, отправка формы, прохождение квиза.
+5. Заведите `hello@stacklight.by` в панели hoster.by и проверьте приём почты.
 
 ### Обновление сайта
 
 ```bash
 python build.py
+python scripts/check_site.py
+python scripts/check_links.py
 git add -A
 git commit -m "content: update catalog"
 git push
+python scripts/deploy.py
 ```
 
-GitHub Pages подхватит новый `docs/` автоматически.
+GitHub Pages не используется: репозиторий приватный, публикация идёт только на hoster.by.
 
 ## Технические детали
 
 - **Без зависимостей:** сборка использует только стандартную библиотеку Python.
 - **Безопасность:** весь пользовательский контент экранируется, HTML из markdown ограничен, внешние ссылки получают `noopener`.
-- **SEO:** canonical, Open Graph, Twitter Card, отдельная OG-карточка для каждой страницы, JSON-LD (`Organization`, `WebSite`, `CollectionPage`, `ItemList`, `Product`/`Review`, `Article`, `FAQPage`, `HowTo`, `BreadcrumbList`), `sitemap.xml`, `rss.xml`, `robots.txt`.
+- **SEO:** canonical, Open Graph, Twitter Card, отдельная OG-карточка для каждой страницы, JSON-LD (`Organization`, `WebSite`, `CollectionPage`, `ItemList`, `Product`/`Review`, `Article`, `FAQPage`, `HowTo`, `BreadcrumbList`), `sitemap.xml`, `rss.xml`, `robots.txt`, meta-подтверждения Яндекс.Вебмастера и Google.
+- **Хостинг:** `.htaccess` с HTTPS/www-редиректами, зеркалом `.site`, 404, gzip, кэшем и security-заголовками; выгрузка `docs/` по FTPS или SFTP.
 - **Производительность:** один CSS-файл, один JS-файл, self-hosted woff2, без фреймворков и внешних CDN.
 - **Доступность:** skip-link, aria-атрибуты, фокус-стили, подписи и `scope` у таблиц, `aria-pressed` у переключателя темы, закрытие меню по Escape с возвратом фокуса, `prefers-reduced-motion`.
 
@@ -242,4 +300,4 @@ GitHub Pages подхватит новый `docs/` автоматически.
 
 ---
 
-Вопросы и партнёрство: [hello@stacklight.site](mailto:hello@stacklight.site)
+Вопросы и партнёрство: [hello@stacklight.by](mailto:hello@stacklight.by)

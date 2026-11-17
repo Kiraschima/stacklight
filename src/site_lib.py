@@ -273,6 +273,28 @@ def analytics_head(ctx: Ctx) -> str:
             "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
             f"gtag('js',new Date());gtag('config','{esc(ga4)}');</script>"
         )
+    metrika = str(m.get("yandexMetrikaId", "")).strip()
+    if metrika.isdigit():
+        snippet = """<script>
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
+for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
+ym(%ID%,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/%ID%" style="position:absolute; left:-9999px;" alt=""></div></noscript>"""
+        out.append(snippet.replace("%ID%", metrika))
+    return "\n".join(out)
+
+
+def verification_head(ctx: Ctx) -> str:
+    verification = ctx.site.get("verification", {})
+    out = []
+    yandex = str(verification.get("yandex", "")).strip()
+    if yandex:
+        out.append(f'<meta name="yandex-verification" content="{esc(yandex)}">')
+    google = str(verification.get("google", "")).strip()
+    if google:
+        out.append(f'<meta name="google-site-verification" content="{esc(google)}">')
     return "\n".join(out)
 
 
@@ -490,7 +512,14 @@ def layout(
     schemas = schemas or []
     if not any(s.get("@type") == "Organization" for s in schemas):
         schemas = [organization_schema(ctx), website_schema(ctx)] + schemas
-    consent = ctx.site.get("monetization", {}).get("consentBanner") or ctx.site.get("monetization", {}).get("adsenseClient")
+    monetization = ctx.site.get("monetization", {})
+    consent = (
+        monetization.get("consentBanner")
+        or monetization.get("adsenseClient")
+        or monetization.get("yandexMetrikaId")
+        or monetization.get("ga4Id")
+        or monetization.get("plausibleDomain")
+    )
     cookie = ""
     if consent:
         cookie = f"""
@@ -507,6 +536,7 @@ def layout(
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(canonical)}">
 <meta name="robots" content="{esc(robots)}">
+{verification_head(ctx)}
 <meta name="theme-color" content="#f3efe6">
 <meta property="og:type" content="{esc(og_type)}">
 <meta property="og:site_name" content="Stacklight">

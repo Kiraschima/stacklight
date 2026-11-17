@@ -1,0 +1,261 @@
+"""Upload the generated site to hoster.by over FTPS or SFTP.
+
+The script never stores credentials: pass them through environment variables
+or enter them interactively. It does not delete remote files.
+
+Usage:
+    python scripts/deploy.py --dry-run
+    python scripts/deploy.py
+    python scripts/deploy.py --protocol sftp --remote-dir /public_html
+
+Environment:
+    STACKLIGHT_HOST        FTP/SFTP server, e.g. ftp.stacklight.by
+    STACKLIGHT_USER        hosting account login
+    STACKLIGHT_PASS        password (optional; otherwise asked interactively)
+    STACKLIGHT_PORT        21 for FTPS/FTP, 22 for SFTP
+    STACKLIGHT_REMOTE_DIR  site root; hoster.by uses /public_html by default
+    STACKLIGHT_PROTOCOL    ftps (default), ftp or sftp
+
+SFTP needs paramiko: ``pip install paramiko``. FTPS uses the standard library.
+"""
+from __future__ import annotations
+
+import argparse
+import ftplib
+import getpass
+import os
+import sys
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DOCS = ROOT / "docs"
+DEFAULT_REMOTE_DIR = "/public_html"
+
+
+def human_size(size: int) -> str:
+    value = float(size)
+    for unit in ("Б", "КБ", "МБ", "ГБ"):
+        if value < 1024 or unit == "ГБ":
+            return f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{value:.1f} ГБ"
+
+
+def collect_files(docs: Path) -> list[Path]:
+    if not docs.is_dir():
+        raise SystemExit(f"Нет папки {docs}. Сначала выполните: python build.py")
+    for required in ("index.html", ".htaccess", "404.html"):
+        if not (docs / required).is_file():
+            raise SystemExit(f"В {docs} нет {required}. Сначала выполните: python build.py")
+    files = sorted(path for path in docs.rglob("*") if path.is_file())
+    if not files:
+        raise SystemExit(f"В {docs} нет файлов.")
+    return files
+
+
+def env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+def ask(value: str, prompt: str, *, secret: bool = False) -> str:
+    if value:
+        return value
+    if not sys.stdin.isatty():
+        raise SystemExit(f"Не задано значение: {prompt.strip()}")
+    if secret:
+        return getpass.getpass(prompt)
+    return input(prompt).strip()
+
+
+def ensure_ftp_dir(ftp: ftplib.FTP, remote_dir: str) -> None:
+    parts = [part for part in remote_dir.strip("/").split("/") if part]
+    current = ""
+    for part in parts:
+        current += "/" + part
+        try:
+            ftp.mkd(current)
+        except ftplib.error_perm:
+            pass
+    try:
+        ftp.cwd(remote_dir)
+    except ftplib.error_perm as exc:
+        raise SystemExit(
+            f"Не удалось перейти в {remote_dir}: {exc}\n"
+            "Проверьте путь в панели hoster.by. Если FTP-логин уже открывается "
+            "в public_html, укажите --remote-dir /"
+        ) from exc
+
+
+def connect_ftp(host: str, port: int, user: str, password: str, *, tls: bool) -> ftplib.FTP:
+    ftp: ftplib.FTP = ftplib.FTP_TLS(timeout=45) if tls else ftplib.FTP(timeout=45)
+    ftp.encoding = "utf-8"
+    ftp.connect(host, port)
+    ftp.login(user, password)
+    if tls:
+        ftp.prot_p()  # type: ignore[attr-defined]
+    ftp.set_pasv(True)
+    return ftp
+
+
+def upload_ftp(
+    ftp: ftplib.FTP,
+    files: list[Path],
+    docs: Path,
+    remote_dir: str,
+    *,
+    verbose: bool,
+) -> tuple[int, int]:
+    parents = sorted(
+        {
+            str(PurePosixPath(remote_dir) / path.relative_to(docs).parent)
+            for path in files
+            if path.relative_to(docs).parent != Path(".")
+        }
+    )
+    for directory in parents:
+        ensure_ftp_dir(ftp, directory)
+    ftp.cwd(remote_dir)
+
+    uploaded = 0
+    total = 0
+    count = len(files)
+    for index, path in enumerate(files, start=1):
+        relative = path.relative_to(docs).as_posix()
+        remote = str(PurePosixPath(remote_dir) / relative)
+        with path.open("rb") as handle:
+            ftp.storbinary(f"STOR {remote}", handle)
+        size = path.stat().st_size
+        uploaded += 1
+        total += size
+        if verbose or index == count or index % 25 == 0:
+            print(f"[{index:>3}/{count}] {relative} — {human_size(size)}")
+    return uploaded, total
+
+
+def sftp_makedirs(sftp, remote_dir: str) -> None:
+    parts = [part for part in remote_dir.strip("/").split("/") if part]
+    current = ""
+    for part in parts:
+        current += "/" + part
+        try:
+            sftp.stat(current)
+        except IOError:
+            sftp.mkdir(current)
+    try:
+        sftp.chdir(remote_dir)
+    except IOError as exc:
+        raise SystemExit(f"Не удалось перейти в {remote_dir}: {exc}") from exc
+
+
+def upload_sftp(
+    host: str,
+    port: int,
+    user: str,
+    password: str,
+    files: list[Path],
+    docs: Path,
+    remote_dir: str,
+    *,
+    verbose: bool,
+) -> tuple[int, int]:
+    try:
+        import paramiko
+    except ImportError:
+        raise SystemExit("Для SFTP установите paramiko: pip install paramiko") from None
+
+    transport = paramiko.Transport((host, port))
+    transport.connect(username=user, password=password)
+    sftp = paramiko.SFTPClient.from_transport(transport)
+    if sftp is None:
+        raise SystemExit("Не удалось открыть SFTP-сессию.")
+    try:
+        parents = sorted(
+            {
+                str(PurePosixPath(remote_dir) / path.relative_to(docs).parent)
+                for path in files
+                if path.relative_to(docs).parent != Path(".")
+            },
+            key=lambda value: value.count("/"),
+        )
+        for directory in parents:
+            sftp_makedirs(sftp, directory)
+        sftp.chdir(remote_dir)
+
+        uploaded = 0
+        total = 0
+        count = len(files)
+        for index, path in enumerate(files, start=1):
+            relative = path.relative_to(docs).as_posix()
+            remote = str(PurePosixPath(remote_dir) / relative)
+            sftp.put(str(path), remote)
+            size = path.stat().st_size
+            uploaded += 1
+            total += size
+            if verbose or index == count or index % 25 == 0:
+                print(f"[{index:>3}/{count}] {relative} — {human_size(size)}")
+        return uploaded, total
+    finally:
+        sftp.close()
+        transport.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Выгрузка docs/ на hoster.by")
+    parser.add_argument("--protocol", choices=("ftps", "ftp", "sftp"), default=env("STACKLIGHT_PROTOCOL", "ftps"))
+    parser.add_argument("--host", default=env("STACKLIGHT_HOST"))
+    parser.add_argument("--user", default=env("STACKLIGHT_USER"))
+    parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--remote-dir", default=env("STACKLIGHT_REMOTE_DIR", DEFAULT_REMOTE_DIR))
+    parser.add_argument("--docs", default=str(DEFAULT_DOCS))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--verbose", action="store_true")
+    args = parser.parse_args()
+
+    docs = Path(args.docs).resolve()
+    files = collect_files(docs)
+    total_size = sum(path.stat().st_size for path in files)
+    port = args.port or int(env("STACKLIGHT_PORT", "22" if args.protocol == "sftp" else "21"))
+
+    print("Stacklight → hoster.by")
+    print(f"Протокол: {args.protocol.upper()}")
+    print(f"Каталог:  {args.remote_dir}")
+    print(f"Файлов:   {len(files)} ({human_size(total_size)})")
+
+    if args.dry_run:
+        for path in files:
+            print(f"  {path.relative_to(docs).as_posix()}")
+        print("Dry-run: соединение не открывалось.")
+        return 0
+
+    host = ask(args.host, "FTP/SFTP сервер: ")
+    user = ask(args.user, "Логин: ")
+    password = ask(env("STACKLIGHT_PASS"), "Пароль: ", secret=True)
+
+    print(f"Сервер:   {host}:{port}")
+    try:
+        if args.protocol == "sftp":
+            uploaded, uploaded_size = upload_sftp(
+                host, port, user, password, files, docs, args.remote_dir, verbose=args.verbose
+            )
+        else:
+            ftp = connect_ftp(host, port, user, password, tls=args.protocol == "ftps")
+            try:
+                uploaded, uploaded_size = upload_ftp(
+                    ftp, files, docs, args.remote_dir, verbose=args.verbose
+                )
+            finally:
+                try:
+                    ftp.quit()
+                except Exception:  # noqa: BLE001 - connection may already be closed
+                    ftp.close()
+    except Exception as exc:  # noqa: BLE001 - сеть и FTP/SFTP дают разные типы ошибок
+        print(f"Ошибка выгрузки: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"Готово: {uploaded} файлов, {human_size(uploaded_size)}.")
+    print("Проверьте https://stacklight.by/ и код ответа 301 для http/www.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

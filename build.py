@@ -254,6 +254,72 @@ def build_rss(ctx: Ctx) -> str:
     )
 
 
+def build_htaccess(ctx: Ctx) -> str:
+    host = str(ctx.site["url"]).replace("https://", "").replace("http://", "").rstrip("/")
+    template = """# Stacklight — конфигурация Apache для hoster.by.
+# Файл собирается build.py. Правьте шаблон в build.py, а не docs/.htaccess.
+
+AddDefaultCharset UTF-8
+DirectoryIndex index.html
+
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Зеркала .site/.online/.xyz ведут на основной домен.
+  RewriteCond %{HTTP_HOST} ^(?:www\\.)?(?:stacklight\\.site|stacklight\\.online|stacklight\\.xyz)$ [NC]
+  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
+
+  # www -> без www.
+  RewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+  # http -> https. Учитываем nginx перед Apache: он может отдавать X-Forwarded-Proto.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+ErrorDocument 404 /404.html
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/json application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml application/manifest+json
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/manifest+json "access plus 1 day"
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddType image/svg+xml .svg
+"""
+    return template.replace("__HOST__", host)
+
+
 def clean_output() -> None:
     """Best-effort clean. OneDrive can turn folders into cloud reparse points
     that refuse deletion; in that case we keep the folder and overwrite files."""
@@ -372,6 +438,7 @@ def main() -> None:
     write("manifest.webmanifest", build_manifest(ctx))
     write("sitemap.xml", build_sitemap(ctx))
     write("rss.xml", build_rss(ctx))
+    write(".htaccess", build_htaccess(ctx))
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     cname = str(site.get("cname", "")).strip()
     if cname:

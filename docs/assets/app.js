@@ -844,7 +844,7 @@
         var endpoint = form.getAttribute("data-endpoint") || "";
         track("newsletter_signup", { method: endpoint ? "api" : "mailto" });
         if (!endpoint) {
-          var mail = form.getAttribute("data-email") || "hello@stacklight.site";
+          var mail = form.getAttribute("data-email") || "hello@stacklight.by";
           var subject = encodeURIComponent("Подписка на рассылку Stacklight");
           var body = encodeURIComponent("Добавьте меня в рассылку Stacklight.\n\nEmail: " + email + "\n\nСпасибо.");
           window.location.href = "mailto:" + mail + "?subject=" + subject + "&body=" + body;
@@ -876,7 +876,7 @@
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var data = new FormData(form);
-        var mail = form.getAttribute("data-email") || "hello@stacklight.site";
+        var mail = form.getAttribute("data-email") || "hello@stacklight.by";
         var name = data.get("name") || "";
         var email = data.get("email") || "";
         var topic = data.get("topic") || "Сообщение";
@@ -1276,7 +1276,7 @@
         track("lead_submit", { task: payload.task, budget: payload.budget });
         var endpoint = form.getAttribute("data-endpoint") || "";
         if (!endpoint) {
-          var mail = form.getAttribute("data-email") || "hello@stacklight.site";
+          var mail = form.getAttribute("data-email") || "hello@stacklight.by";
           var subject = encodeURIComponent("[Внедрение AI] Заявка со Stacklight");
           var body = encodeURIComponent(
             "Имя: " + payload.name + "\nКонтакт: " + payload.contact +

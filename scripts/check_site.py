@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -130,6 +131,19 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
             errors.append(f"site.json: не заполнено поле «{key}»")
     if not str(site.get("url", "")).startswith("https://"):
         errors.append("site.json: url должен начинаться с https://")
+    parsed_url = urlsplit(str(site.get("url", "")))
+    if parsed_url.path not in ("", "/"):
+        errors.append("site.json: url должен указывать на корень домена, без пути")
+
+    verification = site.get("verification") or {}
+    for key, label in (("yandex", "Яндекс.Вебмастера"), ("google", "Google Search Console")):
+        value = str(verification.get(key, "")).strip()
+        if value and not re.fullmatch(r"[A-Za-z0-9_-]{8,128}", value):
+            errors.append(f"site.json: verification.{key} не похож на код подтверждения {label}")
+
+    metrika = str((site.get("monetization") or {}).get("yandexMetrikaId", "")).strip()
+    if metrika and not metrika.isdigit():
+        errors.append("site.json: yandexMetrikaId должен содержать только цифры")
 
     category_slugs = unique_slugs(categories, "categories.json", errors)
     for cat in categories:
@@ -325,8 +339,9 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     return errors, counts
 
 
-def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
+def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
     errors: list[str] = []
+    base = str(site.get("url", "")).rstrip("/")
     if not docs.is_dir():
         return [f"нет папки docs: {docs}"]
 
@@ -357,6 +372,7 @@ def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
         "sitemap.xml",
         "rss.xml",
         "robots.txt",
+        ".htaccess",
     )
     for name in required_files:
         if not (docs / name).is_file():
@@ -391,6 +407,9 @@ def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
             if len(locs) != len(set(locs)):
                 errors.append("sitemap.xml: повторяющиеся URL")
             for loc in locs:
+                if not loc.startswith(base + "/"):
+                    errors.append(f"sitemap.xml: URL вне основного домена {loc}")
+                    continue
                 path = urlsplit(loc).path.lstrip("/")
                 if path.startswith("stacklight/"):
                     path = path[len("stacklight/"):]
@@ -432,8 +451,61 @@ def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
                 errors.append(f"assets/tools-data.js: {exc.msg}")
 
     robots = docs / "robots.txt"
-    if robots.is_file() and "Sitemap:" not in robots.read_text(encoding="utf-8"):
-        errors.append("robots.txt: нет строки Sitemap")
+    if robots.is_file():
+        robots_text = robots.read_text(encoding="utf-8")
+        if "Sitemap:" not in robots_text:
+            errors.append("robots.txt: нет строки Sitemap")
+        elif f"Sitemap: {base}/sitemap.xml" not in robots_text:
+            errors.append("robots.txt: Sitemap указывает не на основной домен")
+
+    htaccess = docs / ".htaccess"
+    if htaccess.is_file():
+        text = htaccess.read_text(encoding="utf-8")
+        host = urlsplit(base).hostname or ""
+        for marker, message in (
+            ("RewriteEngine On", "нет RewriteEngine On"),
+            ("ErrorDocument 404 /404.html", "нет ErrorDocument 404 /404.html"),
+            (f"https://{host}", f"нет переадресации на https://{host}"),
+            ("application/manifest+json", "нет MIME для .webmanifest"),
+            ("X-Content-Type-Options", "нет security-заголовков"),
+        ):
+            if marker not in text:
+                errors.append(f".htaccess: {message}")
+    else:
+        errors.append("docs: нет .htaccess — сайт не получит HTTPS/www-редиректы и 404")
+
+    if (docs / "CNAME").exists():
+        errors.append("docs: CNAME не нужен на hoster.by")
+
+    index_path = docs / "index.html"
+    index_text = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
+    if index_text:
+        if f'<link rel="canonical" href="{base}/">' not in index_text:
+            errors.append("index.html: canonical не совпадает с site.json url")
+        metrika = str((site.get("monetization") or {}).get("yandexMetrikaId", "")).strip()
+        if metrika and f"ym({metrika}," not in index_text:
+            errors.append("index.html: не найден счётчик Яндекс.Метрики")
+        verification = site.get("verification") or {}
+        for key, meta in (
+            ("yandex", "yandex-verification"),
+            ("google", "google-site-verification"),
+        ):
+            value = str(verification.get(key, "")).strip()
+            if value and f'name="{meta}" content="{value}"' not in index_text:
+                errors.append(f"index.html: нет meta {meta}")
+
+    stale: list[str] = []
+    suffixes = {".html", ".xml", ".txt", ".json", ".js", ".css", ".webmanifest"}
+    for path in docs.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in suffixes:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if "kiraschima.github.io" in text or "hello@stacklight.site" in text:
+            stale.append(str(path.relative_to(docs)).replace("\\", "/"))
+    if stale:
+        errors.append(
+            f"docs: старые адрес или почта остались в {len(stale)} файлах, например {stale[0]}"
+        )
     return errors
 
 
@@ -445,8 +517,9 @@ def main() -> int:
 
     content = Path(args.content).resolve()
     docs = Path(args.docs).resolve()
+    site = load_json(content / "site.json")
     errors, counts = check_content(content)
-    errors += check_docs(docs, counts)
+    errors += check_docs(docs, counts, site)
     html_count = len(list(docs.rglob("*.html"))) if docs.is_dir() else 0
     print(
         "content: "

@@ -51,4 +51,4 @@ Stacklight — независимый информационный проект.
 
 ## Контакты
 
-Вопросы по условиям: [hello@stacklight.site](mailto:hello@stacklight.site).
+Вопросы по условиям: [hello@stacklight.by](mailto:hello@stacklight.by).
