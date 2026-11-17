@@ -4,6 +4,7 @@ import json
 from urllib.parse import quote
 
 from site_lib import (
+    ACCESS_LABELS,
     Ctx,
     access_fact_rows,
     access_pills,
@@ -410,7 +411,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   </div>
 
   <section class="section related-section">
-    <div class="section-head compact"><div><span class="eyebrow">Альтернативы</span><h2>Что ещё посмотреть</h2></div><a class="link-arrow" href="{ctx.u('compare.html?tools=' + tool['slug'])}">Сравнить {icon('arrow-right', 'icon icon-xs')}</a></div>
+    <div class="section-head compact"><div><span class="eyebrow">Альтернативы</span><h2>Что ещё посмотреть</h2></div><div class="section-links"><a class="link-arrow" href="{ctx.u('alternatives/' + tool['slug'] + '.html')}">Все альтернативы {icon('arrow-right', 'icon icon-xs')}</a><a class="link-arrow" href="{ctx.u('compare.html?tools=' + tool['slug'])}">Сравнить {icon('arrow-right', 'icon icon-xs')}</a></div></div>
     <div class="tools-grid">{alt_cards}</div>
   </section>
 
@@ -684,6 +685,10 @@ def compare_page(ctx: Ctx) -> str:
     <div class="compare-help">
       <div><span class="eyebrow">Как читать сравнение</span><h2>Цена — не единственная строка.</h2></div>
       <p>Смотрите на стоимость в пересчёте на задачу, а не на месяц. Инструмент за $20, который экономит 4 часа, часто выгоднее бесплатного, который требует двух часов настройки. И проверяйте лимиты: «free» не всегда значит «достаточно».</p>
+    </div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Готовые разборы</span><h2>Не хотите собирать таблицу вручную?</h2><p>24 готовых сравнения: ChatGPT или Claude, Zapier или Make, Canva или Midjourney — с ценой, доступом из РФ и коротким выводом.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('comparisons/index.html')}">Открыть сравнения {icon('arrow-right', 'icon icon-xs')}</a>
     </div>
   </div>
 </section>
@@ -1553,6 +1558,775 @@ def changelog_page(ctx: Ctx) -> str:
         content,
         body_class="page-changelog",
         schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Что нового", "changelog.html")])],
+    )
+
+
+def _access_class(tool: dict) -> str:
+    return {"without_vpn": "is-ok", "vpn": "is-warn", "blocked": "is-bad"}.get(tool.get("russiaAccess", ""), "")
+
+
+def _access_label(tool: dict) -> str:
+    return ACCESS_LABELS.get(tool.get("russiaAccess", ""), "Уточняйте")
+
+
+def _alt_tools(ctx: Ctx, tool: dict) -> list[dict]:
+    return [ctx.tool(slug) for slug in tool.get("alternatives", []) if slug in ctx.tool_map][:3]
+
+
+def _faq_schema(items: list[tuple[str, str]]) -> dict:
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items
+        ],
+    }
+
+
+def alternatives_index(ctx: Ctx) -> str:
+    groups = []
+    for cat in ctx.categories:
+        tools = sorted([t for t in ctx.tools if t["category"] == cat["slug"]], key=lambda t: t["name"].lower())
+        links = "".join(
+            f'<a class="alt-index-link" href="{ctx.u("alternatives/" + t["slug"] + ".html")}"><span>{esc(t["name"])}</span><span class="alt-index-arrow">{icon("arrow-right", "icon icon-xs")}</span></a>'
+            for t in tools
+        )
+        groups.append(
+            f"""
+      <section class="alt-index-group">
+        <div class="alt-index-head"><span class="eyebrow">{esc(cat["name"])}</span><span>{len(tools)} {plural(len(tools), ("инструмент", "инструмента", "инструментов"))}</span></div>
+        <div class="alt-index-links">{links}</div>
+      </section>"""
+        )
+    total = len(ctx.tools)
+    content = f"""
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Альтернативы</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Альтернативы · {total} инструментов</span>
+        <h1>Есть замена.<br><em>Не хуже.</em></h1>
+        <p class="page-deck">Если сервис не подходит по цене, доступу или задаче — не нужно терпеть. Для каждого инструмента каталога мы собрали три альтернативы с честным сравнением.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{total}</span><p>страниц с альтернативами. В каждой — цена, доступ из РФ, free-тариф и объяснение, кому подойдёт замена.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="alt-index-grid">{''.join(groups)}</div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Не знаете, что искать</span><h2>Пять вопросов — три инструмента.</h2><p>Квиз подберёт стек под задачу, бюджет и доступ из России. Без регистрации.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('quiz.html')}">Подобрать стек {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Альтернативы AI-инструментов",
+        f"Альтернативы {total} AI-инструментов: чем заменить сервис по цене, доступу из России или задаче. Сравнение тарифов и ограничений.",
+        content,
+        body_class="page-alternatives",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Альтернативы", "alternatives/index.html")])],
+    )
+
+
+def alternative_detail(ctx: Ctx, tool: dict) -> str:
+    cat = ctx.category(tool["category"])
+    alts = _alt_tools(ctx, tool)
+    if not alts:
+        return not_found(ctx)
+    alt_cards = []
+    for index, alt in enumerate(alts, start=1):
+        alt_cards.append(
+            f"""
+      <article class="alt-card">
+        <div class="alt-card-head">{tool_mark(alt)}<span class="alt-card-rank">0{index}</span></div>
+        <span class="eyebrow">{esc(ctx.category_name(alt['category']))}</span>
+        <h3><a href="{ctx.u('tools/' + alt['slug'] + '.html')}">{esc(alt['name'])}</a></h3>
+        <p>{esc(alt['tagline'])}</p>
+        <dl class="alt-card-facts">
+          <div><dt>Цена</dt><dd>{esc(alt['pricing'])}</dd></div>
+          <div><dt>Доступ</dt><dd><span class="access-pill {_access_class(alt)}">{esc(_access_label(alt))}</span></dd></div>
+          <div><dt>Лучше всего</dt><dd>{esc(alt['bestFor'])}</dd></div>
+        </dl>
+        <div class="alt-card-actions">
+          <a class="btn btn-outline btn-sm" href="{ctx.u('tools/' + alt['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a>
+          <a class="text-link" href="{ctx.u('compare.html?tools=' + tool['slug'] + ',' + alt['slug'])}">Сравнить с {esc(tool['name'])}</a>
+        </div>
+      </article>"""
+        )
+    header_cells = "".join(
+        f'<th><a href="{ctx.u("tools/" + t["slug"] + ".html")}">{esc(t["name"])}</a></th>' for t in [tool] + alts
+    )
+    rows = []
+    rows.append(("Оценка Stacklight", [f"<strong>{t['rating']}</strong> / 5" for t in [tool] + alts]))
+    rows.append(("Цена", [esc(t["pricing"]) for t in [tool] + alts]))
+    rows.append(("Бесплатный тариф", ["Да" if t.get("freePlan") else "Нет" for t in [tool] + alts]))
+    rows.append(
+        (
+            "Доступ из РФ",
+            [f'<span class="access-pill {_access_class(t)}">{esc(_access_label(t))}</span>' for t in [tool] + alts],
+        )
+    )
+    rows.append(("Русский интерфейс", ["Да" if t.get("russianUI") else "—" for t in [tool] + alts]))
+    rows.append(("Оплата картой РФ", ["Да" if t.get("ruCard") else "—" for t in [tool] + alts]))
+    rows.append(("Лучше всего", [esc(t["bestFor"]) for t in [tool] + alts]))
+    table_rows = "".join(
+        f"<tr><th>{label}</th>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>" for label, cells in rows
+    )
+    cons = "".join(f"<li>{inline_md(c)}</li>" for c in tool.get("cons", [])[:3])
+    free_alts = [a["name"] for a in alts if a.get("freePlan")]
+    ru_alts = [a["name"] for a in alts if a.get("russiaAccess") == "without_vpn"]
+    faq = [
+        (
+            f"Чем заменить {tool['name']} бесплатно?",
+            (
+                f"Начать можно с {', '.join(free_alts)}: у этих сервисов есть бесплатный тариф. "
+                if free_alts
+                else f"Среди альтернатив нет полностью бесплатных, но у {tool['name']} "
+                + ("есть free-тариф — его стоит проверить перед покупкой." if tool.get("freePlan") else "тоже нет бесплатного тарифа.")
+            )
+            + " Бесплатный тариф обычно ограничивает лимиты, экспорт или коммерческое использование.",
+        ),
+        (
+            f"Какая альтернатива {tool['name']} работает в России без VPN?",
+            (
+                f"Без VPN работают: {', '.join(ru_alts)}. Перед оплатой проверьте условия и доступность на официальном сайте."
+                if ru_alts
+                else f"Среди трёх альтернатив нет сервисов с подтверждённым доступом без VPN. Посмотрите российские GigaChat и YandexGPT или используйте VPN осознанно."
+            ),
+        ),
+        (
+            f"Что лучше: {tool['name']} или {alts[0]['name']}?",
+            f"Если коротко: {tool['name']} сильнее там, где {tool['bestFor'].lower()}. "
+            f"{alts[0]['name']} стоит выбрать, если важно: {alts[0]['bestFor'].lower()}. "
+            f"Сравните цену и доступ из РФ в таблице выше, а полное сравнение откройте на отдельной странице.",
+        ),
+    ]
+    faq_html = "".join(
+        f'<details class="faq-item"><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faq
+    )
+    content = f"""
+<div class="page-head alt-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('tools/index.html')}">Инструменты</a><span>/</span><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a><span>/</span><span>Альтернативы</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Альтернативы · {esc(cat['name'])}</span>
+        <h1>{esc(tool['name'])}:<br><em>чем заменить.</em></h1>
+        <p class="page-deck">Три инструмента для похожих задач — с ценой, доступом из РФ и объяснением, когда замена действительно лучше. Без рейтинга «просто потому что».</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(alts)}</span><p>альтернативы. Если ни одна не подходит, вернитесь в каталог или пройдите подбор по задаче.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="alt-summary">
+      <div class="alt-original">
+        <div class="alt-original-head">{tool_mark(tool)}<div><span class="eyebrow">Оригинал</span><h2>{esc(tool['name'])}</h2></div><span class="alt-original-score">{tool['rating']}</span></div>
+        <p>{esc(tool['tagline'])}</p>
+        <div class="alt-original-meta"><span>{esc(tool['pricing'])}</span><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span></div>
+        <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Полный обзор {icon('arrow-right', 'icon icon-xs')}</a>
+      </div>
+      <div class="alt-reasons">
+        <span class="eyebrow">Почему ищут замену</span>
+        <ul class="alt-reasons-list">{cons}</ul>
+        <p class="alt-reasons-note">{icon('alert', 'icon icon-xs')} Это не приговор инструменту. Иногда замена нужна из-за цены или доступа, а не из-за качества.</p>
+      </div>
+    </div>
+    <div class="section-head compact"><div><span class="eyebrow">Замены</span><h2>Три альтернативы {esc(tool['name'])}</h2></div><a class="link-arrow" href="{ctx.u('tools/index.html')}">Весь каталог {icon('arrow-right', 'icon icon-xs')}</a></div>
+    <div class="alt-cards">{''.join(alt_cards)}</div>
+    <div class="alt-table-wrap">
+      <div class="section-head compact"><div><span class="eyebrow">Сравнение</span><h2>Цена и доступ в одной таблице</h2></div></div>
+      <div class="alt-table-scroll">
+        <table class="alt-table">
+          <thead><tr><th>Критерий</th>{header_cells}</tr></thead>
+          <tbody>{table_rows}</tbody>
+        </table>
+      </div>
+      <p class="scroll-hint">Таблица прокручивается вбок {icon('arrow-right', 'icon icon-xs')}</p>
+      <p class="table-note">{esc(ctx.site.get('pricing', {}).get('note', ''))}</p>
+    </div>
+    <div class="alt-choose">
+      <div class="alt-choose-col">
+        <span class="eyebrow">Остаться</span>
+        <h2>Когда {esc(tool['name'])} всё ещё лучший выбор</h2>
+        <p>Если вы уже платите и процесс работает, замена ради замены съест больше времени, чем сэкономит. Оставайтесь, если цена не критична, доступ есть, а команда привыкла к интерфейсу.</p>
+      </div>
+      <div class="alt-choose-col is-accent">
+        <span class="eyebrow">Перейти</span>
+        <h2>Когда альтернатива объективно лучше</h2>
+        <p>Если нужен доступ без VPN, русский интерфейс, бесплатный тариф или более узкая задача — начните с одной замены. Не переносите весь рабочий процесс в новый сервис в первый же день.</p>
+      </div>
+    </div>
+    <div class="alt-faq">
+      <div class="section-head compact"><div><span class="eyebrow">Вопросы</span><h2>Коротко о замене</h2></div></div>
+      {faq_html}
+    </div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Не нашли подходящую</span><h2>Подберём по вашей задаче.</h2><p>Пять вопросов о задаче, бюджете и доступе — три инструмента на выходе.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('quiz.html')}">Подобрать стек {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        f"Альтернативы {tool['name']}: чем заменить сервис",
+        f"Чем заменить {tool['name']}: три альтернативы с ценой, доступом из России и бесплатным тарифом. Сравнение и объяснение, кому подойдёт замена.",
+        content,
+        body_class="page-alternative",
+        schemas=[
+            breadcrumb_schema(
+                ctx,
+                [
+                    ("Главная", "index.html"),
+                    ("Инструменты", "tools/index.html"),
+                    (tool["name"], f"tools/{tool['slug']}.html"),
+                    ("Альтернативы", f"alternatives/{tool['slug']}.html"),
+                ],
+            ),
+            _faq_schema(faq),
+            {
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                "name": f"Альтернативы {tool['name']}",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "url": f"{str(ctx.site['url']).rstrip('/')}/tools/{a['slug']}.html", "name": a["name"]}
+                    for i, a in enumerate(alts, start=1)
+                ],
+            },
+        ],
+    )
+
+
+def comparisons_index(ctx: Ctx) -> str:
+    groups = {}
+    for pair in ctx.comparisons:
+        left = ctx.tool(pair["left"])
+        groups.setdefault(left["category"], []).append(pair)
+    group_html = []
+    for cat in ctx.categories:
+        pairs = groups.get(cat["slug"], [])
+        if not pairs:
+            continue
+        cards = []
+        for pair in pairs:
+            left, right = ctx.tool(pair["left"]), ctx.tool(pair["right"])
+            cards.append(
+                f"""
+        <a class="vs-index-card" href="{ctx.u('comparisons/' + pair['left'] + '-vs-' + pair['right'] + '.html')}">
+          <div class="vs-index-marks">{tool_mark(left, 'xs')}<span>vs</span>{tool_mark(right, 'xs')}</div>
+          <h3>{esc(left['name'])} <em>или</em> {esc(right['name'])}</h3>
+          <p>{esc(pair['angle'])}</p>
+          <span class="vs-index-more">Сравнить {icon('arrow-right', 'icon icon-xs')}</span>
+        </a>"""
+            )
+        group_html.append(
+            f"""
+      <section class="vs-index-group">
+        <div class="section-head compact"><div><span class="eyebrow">{esc(cat['name'])}</span><h2>{esc(cat['job'])}</h2></div></div>
+        <div class="vs-index-grid">{''.join(cards)}</div>
+      </section>"""
+        )
+    content = f"""
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Сравнения</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Сравнения · {len(ctx.comparisons)} пар</span>
+        <h1>Выбрать одного.<br><em>Без таблицы в Notion.</em></h1>
+        <p class="page-deck">Готовые сравнения инструментов из одной категории: цена, доступ из РФ, ограничения и короткий ответ, кому какой подойдёт.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(ctx.comparisons)}</span><p>пар с редакционным выводом. Можно открыть интерактивное сравнение и добавить третий инструмент.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="vs-index-list">{''.join(group_html)}</div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Нужно больше двух</span><h2>Сравните до трёх инструментов.</h2><p>Интерактивная таблица: цена, free-тариф, оценки и доступ из России. Ссылку можно сохранить.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('compare.html')}">Открыть сравнение {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Сравнения AI-инструментов",
+        "Готовые сравнения AI-инструментов: ChatGPT или Claude, Zapier или Make, Canva или Midjourney. Цена, доступ из России и короткий вывод.",
+        content,
+        body_class="page-comparisons",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Сравнения", "comparisons/index.html")])],
+    )
+
+
+def comparison_detail(ctx: Ctx, pair: dict) -> str:
+    left, right = ctx.tool(pair["left"]), ctx.tool(pair["right"])
+    slug = f"{pair['left']}-vs-{pair['right']}"
+    rows = []
+    rows.append(("Оценка Stacklight", f"<strong>{left['rating']}</strong> / 5", f"<strong>{right['rating']}</strong> / 5"))
+    rows.append(("Цена", esc(left["pricing"]), esc(right["pricing"])))
+    rows.append(("Ориентир в рублях", esc(rub_price(ctx, left) or "—"), esc(rub_price(ctx, right) or "—")))
+    rows.append(("Бесплатный тариф", "Да" if left.get("freePlan") else "Нет", "Да" if right.get("freePlan") else "Нет"))
+    rows.append(
+        (
+            "Доступ из РФ",
+            f'<span class="access-pill {_access_class(left)}">{esc(_access_label(left))}</span>',
+            f'<span class="access-pill {_access_class(right)}">{esc(_access_label(right))}</span>',
+        )
+    )
+    rows.append(("Русский интерфейс", "Да" if left.get("russianUI") else "—", "Да" if right.get("russianUI") else "—"))
+    rows.append(("Оплата картой РФ", "Да" if left.get("ruCard") else "—", "Да" if right.get("ruCard") else "—"))
+    rows.append(("Категория", esc(ctx.category_name(left["category"])), esc(ctx.category_name(right["category"]))))
+    rows.append(("Лучше всего", esc(left["bestFor"]), esc(right["bestFor"])))
+    table_rows = "".join(
+        f"<tr><th>{label}</th><td>{a}</td><td>{b}</td></tr>" for label, a, b in rows
+    )
+    pros_cons = ""
+    for tool, side in ((left, "left"), (right, "right")):
+        pros = "".join(f"<li>{inline_md(p)}</li>" for p in tool.get("pros", [])[:3])
+        cons = "".join(f"<li>{inline_md(c)}</li>" for c in tool.get("cons", [])[:2])
+        pros_cons += f"""
+      <div class="vs-deep-col">
+        <div class="vs-deep-head">{tool_mark(tool, 'xs')}<h2>{esc(tool['name'])}</h2><span>{tool['rating']}</span></div>
+        <h3>Что хорошо</h3><ul>{pros}</ul>
+        <h3>Где осторожно</h3><ul>{cons}</ul>
+        <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Полный обзор {icon('arrow-right', 'icon icon-xs')}</a>
+      </div>"""
+    free_both = left.get("freePlan") and right.get("freePlan")
+    cheaper = left if (float(left.get("priceUsd") or 0) < float(right.get("priceUsd") or 0)) else right
+    access_rank = {"without_vpn": 0, "vpn": 1, "blocked": 2}
+    better_access = left if access_rank.get(left.get("russiaAccess"), 3) <= access_rank.get(right.get("russiaAccess"), 3) else right
+    faq = [
+        (
+            f"Что лучше — {left['name']} или {right['name']}?",
+            f"Зависит от задачи. {left['name']} сильнее, если {left['bestFor'].lower()}. "
+            f"{right['name']} стоит выбрать, если {right['bestFor'].lower()}. "
+            f"Ниже — цена, доступ из России и ограничения, чтобы решение не было вкусовым.",
+        ),
+        (
+            f"Что дешевле: {left['name']} или {right['name']}?",
+            f"По ориентировочной стоимости {cheaper['name']} выглядит дешевле ({cheaper['pricing']}), "
+            + ("но у обоих есть бесплатный тариф — начните с него." if free_both else "но сравнивайте не подписку, а стоимость решённой задачи."),
+        ),
+        (
+            f"Есть ли бесплатные тарифы у {left['name']} и {right['name']}?",
+            (
+                "Да, у обоих есть free-тариф. Проверьте лимиты: бесплатные версии часто ограничивают экспорт, скорость или коммерческое использование."
+                if free_both
+                else f"Не у обоих: {'у ' + left['name'] + ' есть бесплатный тариф' if left.get('freePlan') else 'у ' + left['name'] + ' нет бесплатного тарифа'}, "
+                f"{'у ' + right['name'] + ' есть бесплатный тариф' if right.get('freePlan') else 'у ' + right['name'] + ' нет бесплатного тарифа'}."
+            ),
+        ),
+        (
+            f"Что выбрать для работы из России?",
+            f"По нашей оценке, удобнее с доступом: {better_access['name']} — {_access_label(better_access)}. "
+            f"У {left['name']} — {_access_label(left)}, у {right['name']} — {_access_label(right)}. "
+            "Доступ и оплата меняются; проверяйте условия перед покупкой.",
+        ),
+    ]
+    faq_html = "".join(
+        f'<details class="faq-item"><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faq
+    )
+    content = f"""
+<div class="page-head vs-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('comparisons/index.html')}">Сравнения</a><span>/</span><span>{esc(left['name'])} или {esc(right['name'])}</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Сравнение · {esc(ctx.category_name(left['category']))}</span>
+        <h1>{esc(left['name'])}<br><em>или {esc(right['name'])}.</em></h1>
+        <p class="page-deck">{esc(pair['angle'])}. Сравнили цену, доступ из России, сильные стороны и ограничения — без «оба хороши по-своему».</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">2</span><p>инструмента, один вывод. Если нужен третий вариант — откройте интерактивное сравнение.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="vs-answer">
+      <div class="vs-answer-side">
+        <span class="eyebrow">Выбирайте {esc(left['name'])}</span>
+        <h2>{esc(left['bestFor'])}</h2>
+        <p>{esc(left['tagline'])}</p>
+        <a class="text-link" href="{ctx.u('tools/' + left['slug'] + '.html')}">Обзор {esc(left['name'])} {icon('arrow-right', 'icon icon-xs')}</a>
+      </div>
+      <div class="vs-answer-mid">vs</div>
+      <div class="vs-answer-side">
+        <span class="eyebrow">Выбирайте {esc(right['name'])}</span>
+        <h2>{esc(right['bestFor'])}</h2>
+        <p>{esc(right['tagline'])}</p>
+        <a class="text-link" href="{ctx.u('tools/' + right['slug'] + '.html')}">Обзор {esc(right['name'])} {icon('arrow-right', 'icon icon-xs')}</a>
+      </div>
+    </div>
+    <div class="vs-table-scroll">
+      <table class="vs-table">
+        <thead><tr><th>Критерий</th><th>{tool_mark(left, 'xs')}<span>{esc(left['name'])}</span></th><th>{tool_mark(right, 'xs')}<span>{esc(right['name'])}</span></th></tr></thead>
+        <tbody>{table_rows}</tbody>
+      </table>
+    </div>
+    <p class="scroll-hint">Таблица прокручивается вбок {icon('arrow-right', 'icon icon-xs')}</p>
+    <p class="table-note">{esc(ctx.site.get('pricing', {}).get('note', ''))}</p>
+    <div class="vs-deep">{pros_cons}</div>
+    <div class="vs-access">
+      <div><span class="eyebrow">Доступ из России</span><h2>Что работает без обходных путей</h2><p>{esc(left['accessNote'])}</p><p>{esc(right['accessNote'])}</p></div>
+      <div class="vs-access-facts">
+        <div><span class="access-pill {_access_class(left)}">{esc(_access_label(left))}</span><strong>{esc(left['name'])}</strong><span>{'Оплата картой РФ' if left.get('ruCard') else 'Карта РФ не заявлена'}</span></div>
+        <div><span class="access-pill {_access_class(right)}">{esc(_access_label(right))}</span><strong>{esc(right['name'])}</strong><span>{'Оплата картой РФ' if right.get('ruCard') else 'Карта РФ не заявлена'}</span></div>
+      </div>
+    </div>
+    <div class="vs-faq">
+      <div class="section-head compact"><div><span class="eyebrow">Вопросы</span><h2>Коротко о выборе</h2></div></div>
+      {faq_html}
+    </div>
+    <div class="vs-next">
+      <a class="vs-next-card" href="{ctx.u('alternatives/' + left['slug'] + '.html')}"><span class="eyebrow">Альтернативы</span><h3>Чем заменить {esc(left['name'])}</h3><span>Три варианта и таблица {icon('arrow-right', 'icon icon-xs')}</span></a>
+      <a class="vs-next-card" href="{ctx.u('alternatives/' + right['slug'] + '.html')}"><span class="eyebrow">Альтернативы</span><h3>Чем заменить {esc(right['name'])}</h3><span>Три варианта и таблица {icon('arrow-right', 'icon icon-xs')}</span></a>
+      <a class="vs-next-card is-dark" href="{ctx.u('compare.html?tools=' + left['slug'] + ',' + right['slug'])}"><span class="eyebrow">Интерактив</span><h3>Сравнить в таблице</h3><span>Добавить третий инструмент {icon('arrow-right', 'icon icon-xs')}</span></a>
+    </div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Сомневаетесь</span><h2>Подбор по задаче, а не по названию.</h2><p>Пять вопросов о задаче, бюджете и доступе из России.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('quiz.html')}">Пройти подбор {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        f"{left['name']} или {right['name']}: сравнение",
+        f"{left['name']} или {right['name']}: цена, бесплатный тариф, доступ из России и ограничения. Короткий вывод, кому какой инструмент подойдёт.",
+        content,
+        body_class="page-comparison",
+        schemas=[
+            breadcrumb_schema(
+                ctx,
+                [
+                    ("Главная", "index.html"),
+                    ("Сравнения", "comparisons/index.html"),
+                    (f"{left['name']} или {right['name']}", f"comparisons/{slug}.html"),
+                ],
+            ),
+            _faq_schema(faq),
+        ],
+    )
+
+
+def stacks_index(ctx: Ctx) -> str:
+    cards = []
+    for index, stack in enumerate(ctx.stacks, start=1):
+        marks = "".join(
+            tool_mark(ctx.tool(item["slug"]), "xs") for item in stack["tools"][:5] if item["slug"] in ctx.tool_map
+        )
+        cards.append(
+            f"""
+      <a class="stack-card" href="{ctx.u('stacks/' + stack['slug'] + '.html')}">
+        <div class="stack-card-top"><span class="stack-card-number">{index:02d}</span><span class="eyebrow">{esc(stack['eyebrow'])}</span></div>
+        <h2>{esc(stack['title'])}</h2>
+        <p>{esc(stack['deck'])}</p>
+        <div class="stack-card-marks">{marks}<span class="stack-card-count">{len(stack['tools'])} инструментов</span></div>
+        <div class="stack-card-foot"><span>{esc(stack['budget'])}</span><span>Окупаемость: {esc(stack['payback'])}</span></div>
+        <span class="stack-card-more">Смотреть стек {icon('arrow-right', 'icon icon-xs')}</span>
+      </a>"""
+        )
+    content = f"""
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Стеки</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Готовые стеки · {len(ctx.stacks)} сценариев</span>
+        <h1>Не набор сервисов.<br><em>Рабочий стек.</em></h1>
+        <p class="page-deck">Подборки инструментов под роль и задачу: что взять, зачем, сколько стоит и с чего начать. Без «просто попробуйте всё».</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(ctx.stacks)}</span><p>сценариев для фрилансеров, студий, магазинов, школ и локального бизнеса. Цены — ориентировочные.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="stack-grid">{''.join(cards)}</div>
+    <div class="utility-cta">
+      <div><span class="eyebrow">Свой сценарий</span><h2>Соберите стек под свою задачу.</h2><p>Пять вопросов — три инструмента с ценой и доступом из России.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('quiz.html')}">Подобрать стек {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Готовые AI-стеки по задачам",
+        "Готовые AI-стеки для фрилансера, контент-студии, интернет-магазина, онлайн-школы, агентства и локального бизнеса. Инструменты, цены и план запуска.",
+        content,
+        body_class="page-stacks",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Стеки", "stacks/index.html")])],
+    )
+
+
+def stack_detail(ctx: Ctx, stack: dict) -> str:
+    tools = [(item, ctx.tool(item["slug"])) for item in stack["tools"] if item["slug"] in ctx.tool_map]
+    tool_rows = []
+    for item, tool in tools:
+        tool_rows.append(
+            f"""
+      <div class="stack-tool">
+        <div class="stack-tool-mark">{tool_mark(tool)}</div>
+        <div class="stack-tool-body"><span class="eyebrow">{esc(item['role'])}</span><h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a></h3><p>{esc(item['why'])}</p></div>
+        <div class="stack-tool-side"><strong>{esc(rub_price(ctx, tool) or tool['pricing'])}</strong><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span><a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a></div>
+      </div>"""
+        )
+    steps = []
+    for index, step in enumerate(stack["steps"], start=1):
+        steps.append(
+            f"""
+      <div class="stack-step"><span>{index:02d}</span><h3>{esc(step['title'])}</h3><p>{esc(step['text'])}</p><small>{esc(step['time'])}</small></div>"""
+        )
+    metrics = "".join(
+        f'<div><strong>{esc(m["value"])}</strong><span>{esc(m["label"])}</span></div>' for m in stack["metrics"]
+    )
+    pitfalls = "".join(f"<li>{esc(item)}</li>" for item in stack["pitfalls"])
+    guide_cards = "".join(
+        f'<a class="related-guide" href="{ctx.u("guides/" + slug + ".html")}"><span class="guide-tag">{esc(ctx.guide(slug).get("tag", "Гайд"))}</span><h3>{esc(ctx.guide(slug)["title"])}</h3><span class="guide-meta">{reading_label(ctx.guide(slug)["reading"])}</span></a>'
+        for slug in stack.get("guides", [])
+        if slug in ctx.guide_map
+    )
+    marks = "".join(tool_mark(tool, "xs") for _, tool in tools)
+    content = f"""
+<div class="page-head stack-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('stacks/index.html')}">Стеки</a><span>/</span><span>{esc(stack['title'])}</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">{esc(stack['eyebrow'])}</span>
+        <h1>{esc(stack['title'])}</h1>
+        <p class="page-deck">{esc(stack['deck'])}</p>
+        <div class="hero-actions"><a class="btn btn-accent" href="#stack-tools">Смотреть инструменты {icon('arrow-right', 'icon icon-xs')}</a><a class="btn btn-ghost" href="{ctx.u('quiz.html')}">Собрать свой</a></div>
+      </div>
+      <div class="stack-head-note">
+        <div class="stack-head-facts"><div><span>Бюджет</span><strong>{esc(stack['budget'])}</strong></div><div><span>Окупаемость</span><strong>{esc(stack['payback'])}</strong></div></div>
+        <div class="stack-head-marks">{marks}</div>
+        <p>{esc(stack['audience'])}</p>
+      </div>
+    </div>
+  </div>
+</div>
+<section class="section" id="stack-tools">
+  <div class="container">
+    <div class="section-head"><div><span class="eyebrow">Состав стека</span><h2>{len(tools)} инструментов под задачу</h2></div><a class="link-arrow" href="{ctx.u('tools/index.html')}">Весь каталог {icon('arrow-right', 'icon icon-xs')}</a></div>
+    <div class="stack-tools">{''.join(tool_rows)}</div>
+    <div class="stack-metrics">{metrics}</div>
+    <div class="stack-process">
+      <div class="section-head compact"><div><span class="eyebrow">План запуска</span><h2>Четыре шага без героизма</h2></div></div>
+      <div class="stack-steps">{''.join(steps)}</div>
+    </div>
+    <div class="stack-pitfalls">
+      <div><span class="eyebrow">Грабли</span><h2>Что чаще всего идёт не так</h2><p>Это не теория, а ограничения, которые мы видим в обзорах и гайдах. Проверьте их до покупки подписок.</p></div>
+      <ul>{pitfalls}</ul>
+    </div>
+    {f'<div class="related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>Гайды по теме</h2></div></div><div class="related-guides">{guide_cards}</div></div>' if guide_cards else ''}
+    <div class="utility-cta">
+      <div><span class="eyebrow">Следующий шаг</span><h2>Посчитайте эффект до покупки.</h2><p>Калькулятор покажет, сколько времени и денег может освободить стек при ваших вводных.</p></div>
+      <div class="utility-cta-actions"><a class="btn btn-accent" href="{ctx.u('calculator.html')}">Открыть калькулятор {icon('arrow-right', 'icon icon-xs')}</a><a class="btn btn-ghost" href="{ctx.u('stacks/index.html')}">Другие стеки</a></div>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        f"{stack['title']}: инструменты и план запуска",
+        stack["description"],
+        content,
+        body_class="page-stack",
+        schemas=[
+            breadcrumb_schema(
+                ctx,
+                [("Главная", "index.html"), ("Стеки", "stacks/index.html"), (stack["title"], f"stacks/{stack['slug']}.html")],
+            ),
+            {
+                "@context": "https://schema.org",
+                "@type": "HowTo",
+                "name": stack["title"],
+                "description": stack["description"],
+                "step": [
+                    {"@type": "HowToStep", "position": i, "name": step["title"], "text": step["text"]}
+                    for i, step in enumerate(stack["steps"], start=1)
+                ],
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                "name": f"Инструменты: {stack['title']}",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "url": f"{str(ctx.site['url']).rstrip('/')}/tools/{tool['slug']}.html", "name": tool["name"]}
+                    for i, (_, tool) in enumerate(tools, start=1)
+                ],
+            },
+        ],
+    )
+
+
+def newsletter_index(ctx: Ctx) -> str:
+    issues = ctx.newsletters
+    cards = []
+    for issue in issues:
+        cards.append(
+            f"""
+      <a class="issue-card" href="{ctx.u('newsletter/' + issue['slug'] + '.html')}">
+        <div class="issue-card-top"><span class="issue-number">№ {esc(issue['number'])}</span><time datetime="{esc(issue['date'])}">{date_ru(issue['date'])}</time></div>
+        <h2>{esc(issue['title'])}</h2>
+        <p>{esc(issue['deck'])}</p>
+        <span class="issue-card-foot">{issue['readTime']} мин чтения {icon('arrow-right', 'icon icon-xs')}</span>
+      </a>"""
+        )
+    latest = issues[0] if issues else None
+    content = f"""
+<div class="page-head newsletter-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Рассылка</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Письмо по понедельникам</span>
+        <h1>Один стек.<br><em>Ноль шума.</em></h1>
+        <p class="page-deck">Короткий дайджест для тех, кто внедряет AI, а не коллекционирует подписки. Архив выпусков открыт — можно читать без подписки.</p>
+        <div class="newsletter-page-form">{newsletter_form(ctx)}</div>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(issues)}</span><p>выпуска в архиве. Один разбор, три инструмента и один совет — без «10 сервисов, которые изменят всё».</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="newsletter-what">
+      <div><span class="eyebrow">Что внутри</span><h2>Письмо, которое можно прочитать за кофе.</h2></div>
+      <div class="newsletter-what-grid">
+        <div><span>01</span><h3>Один разбор</h3><p>Почему инструмент работает или нет — на конкретном сценарии, а не в вакууме.</p></div>
+        <div><span>02</span><h3>Три инструмента</h3><p>С ценой, доступом из РФ и честным ограничением. Без партнёрских вставок без пометки.</p></div>
+        <div><span>03</span><h3>Один совет</h3><p>Маленькое действие, которое можно сделать на этой неделе. Или не делать, если не нужно.</p></div>
+      </div>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">Архив</span><h2>Выпуски</h2></div>{f'<a class="link-arrow" href="{ctx.u("newsletter/" + latest["slug"] + ".html")}">Свежий выпуск {icon("arrow-right", "icon icon-xs")}</a>' if latest else ''}</div>
+    <div class="issue-grid">{''.join(cards)}</div>
+    <div class="newsletter-archive-note">{icon('alert', 'icon icon-xs')} Мы не публикуем выдуманные охваты и не обещаем «тысячи подписчиков». Если рассылка ещё не отправлялась, архив — это её публичная версия на сайте.</div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Рассылка Stacklight: архив выпусков",
+        "Архив рассылки Stacklight: один стек, один разбор и три инструмента без шума. Читайте выпуски без подписки.",
+        content,
+        body_class="page-newsletter",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Рассылка", "newsletter/index.html")])],
+    )
+
+
+def newsletter_issue(ctx: Ctx, issue: dict) -> str:
+    sections = []
+    for index, section in enumerate(issue.get("sections", []), start=1):
+        paragraphs = "".join(f"<p>{esc(p)}</p>" for p in section.get("paragraphs", []))
+        links = "".join(
+            f'<a class="text-link" href="{ctx.u(link["href"])}">{esc(link["label"])} {icon("arrow-right", "icon icon-xs")}</a>'
+            for link in section.get("links", [])
+        )
+        sections.append(
+            f"""
+      <section class="issue-section">
+        <span class="eyebrow">{index:02d}</span>
+        <h2>{esc(section['title'])}</h2>
+        {paragraphs}
+        {f'<div class="issue-links">{links}</div>' if links else ''}
+      </section>"""
+        )
+    picks = []
+    for slug in issue.get("picks", []):
+        if slug not in ctx.tool_map:
+            continue
+        tool = ctx.tool(slug)
+        picks.append(
+            f"""
+      <a class="issue-pick" href="{ctx.u('tools/' + tool['slug'] + '.html')}">
+        {tool_mark(tool, 'xs')}
+        <span><strong>{esc(tool['name'])}</strong><small>{esc(rub_price(ctx, tool) or tool['pricing'])} · {esc(_access_label(tool))}</small></span>
+        {icon('arrow-right', 'icon icon-xs')}
+      </a>"""
+        )
+    guide = ctx.guide(issue["guide"]) if issue.get("guide") in ctx.guide_map else None
+    guide_html = (
+        f'<a class="issue-guide" href="{ctx.u("guides/" + guide["slug"] + ".html")}"><span class="eyebrow">Гайд выпуска</span><h3>{esc(guide["title"])}</h3><span>{reading_label(guide["reading"])} {icon("arrow-right", "icon icon-xs")}</span></a>'
+        if guide
+        else ""
+    )
+    tip = issue.get("tip", {})
+    content = f"""
+<div class="page-head issue-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('newsletter/index.html')}">Рассылка</a><span>/</span><span>Выпуск {esc(issue['number'])}</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Выпуск {esc(issue['number'])} · {date_ru(issue['date'])} · {issue['readTime']} мин</span>
+        <h1>{esc(issue['title'])}</h1>
+        <p class="page-deck">{esc(issue['deck'])}</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{esc(issue['number'])}</span><p>выпуск рассылки. Один разбор, три инструмента и один совет — в текстовом виде, без вебинара.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container issue-layout">
+    <article class="issue-body prose">
+      <p class="issue-lead">{esc(issue['lead'])}</p>
+      {''.join(sections)}
+      {f'<div class="issue-tip"><span class="eyebrow">Совет</span><h2>{esc(tip.get("title", ""))}</h2><p>{esc(tip.get("text", ""))}</p></div>' if tip else ''}
+      <div class="issue-footer-nav"><a class="text-link" href="{ctx.u('newsletter/index.html')}">{icon('arrow-left', 'icon icon-xs')} Все выпуски</a><a class="text-link" href="{ctx.u('quiz.html')}">Подобрать стек {icon('arrow-right', 'icon icon-xs')}</a></div>
+    </article>
+    <aside class="issue-aside">
+      <div class="issue-subscribe"><span class="eyebrow">Подписка</span><h3>Следующий выпуск — в понедельник.</h3><p>Один разбор и три инструмента. Без спама.</p>{newsletter_form(ctx, compact=True)}</div>
+      <div class="issue-picks"><span class="eyebrow">Инструменты выпуска</span>{''.join(picks)}</div>
+      {guide_html}
+      <a class="issue-archive-link" href="{ctx.u('newsletter/index.html')}">{icon('layers', 'icon icon-xs')} Архив рассылки <span>{len(ctx.newsletters)} выпуска</span></a>
+    </aside>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        f"Выпуск {issue['number']}: {issue['title']}",
+        issue["deck"],
+        content,
+        body_class="page-issue",
+        og_type="article",
+        schemas=[
+            breadcrumb_schema(
+                ctx,
+                [
+                    ("Главная", "index.html"),
+                    ("Рассылка", "newsletter/index.html"),
+                    (f"Выпуск {issue['number']}", f"newsletter/{issue['slug']}.html"),
+                ],
+            ),
+            {
+                "@context": "https://schema.org",
+                "@type": "Article",
+                "headline": issue["title"],
+                "description": issue["deck"],
+                "datePublished": issue["date"],
+                "dateModified": issue["date"],
+                "author": {"@type": "Organization", "name": "Stacklight", "url": str(ctx.site["url"]).rstrip("/") + "/"},
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "Stacklight",
+                    "logo": {"@type": "ImageObject", "url": str(ctx.site["url"]).rstrip("/") + "/assets/icon-512.png"},
+                },
+                "mainEntityOfPage": f"{str(ctx.site['url']).rstrip('/')}/newsletter/{issue['slug']}.html",
+                "inLanguage": "ru-RU",
+            },
+        ],
     )
 
 

@@ -180,6 +180,9 @@ class Ctx:
         pages: list[dict],
         glossary: list[dict] | None = None,
         changelog: list[dict] | None = None,
+        stacks: list[dict] | None = None,
+        comparisons: list[dict] | None = None,
+        newsletters: list[dict] | None = None,
     ):
         self.root = root
         self.out = out
@@ -190,11 +193,16 @@ class Ctx:
         self.pages = pages
         self.glossary = glossary or []
         self.changelog = changelog or []
+        self.stacks = stacks or []
+        self.comparisons = comparisons or []
+        self.newsletters = newsletters or []
         self.tool_map = {t["slug"]: t for t in tools}
         self.category_map = {c["slug"]: c for c in categories}
         self.guide_map = {g["slug"]: g for g in guides}
         self.page_map = {p["slug"]: p for p in pages}
         self.glossary_map = {g["slug"]: g for g in (glossary or [])}
+        self.stack_map = {s["slug"]: s for s in (stacks or [])}
+        self.newsletter_map = {n["slug"]: n for n in (newsletters or [])}
         self.prefix = ""
         self.page_path = "index.html"
         self.active = ""
@@ -221,6 +229,9 @@ class Ctx:
 
     def category(self, slug: str) -> dict:
         return self.category_map[slug]
+
+    def guide(self, slug: str) -> dict:
+        return self.guide_map[slug]
 
     def category_name(self, slug: str) -> str:
         return self.category_map.get(slug, {}).get("name", "Категория")
@@ -518,6 +529,7 @@ def footer(ctx: Ctx) -> str:
         </div>
         <nav class="footer-services" aria-label="Сервисы Stacklight">
           <a href="{ctx.u('quiz.html')}">Подбор стека</a>
+          <a href="{ctx.u('stacks/index.html')}">Готовые стеки</a>
           <a href="{ctx.u('calculator.html')}">Калькулятор</a>
           <a href="{ctx.u('free.html')}">Бесплатные</a>
           <a href="{ctx.u('glossary.html')}">Словарь</a>
@@ -527,12 +539,15 @@ def footer(ctx: Ctx) -> str:
         <h3>Каталог</h3>
         <a href="{ctx.u('tools/index.html')}">Все инструменты</a>
         <a href="{ctx.u('categories/index.html')}">Категории</a>
+        <a href="{ctx.u('alternatives/index.html')}">Альтернативы</a>
+        <a href="{ctx.u('comparisons/index.html')}">Сравнения</a>
         {cats}
       </div>
       <div class="footer-col">
         <h3>Читать</h3>
         {guides}
         <a href="{ctx.u('guides/index.html')}">Все гайды</a>
+        <a href="{ctx.u('newsletter/index.html')}">Рассылка</a>
       </div>
       <div class="footer-col">
         <h3>Проект</h3>
@@ -551,6 +566,7 @@ def footer(ctx: Ctx) -> str:
         <span class="eyebrow">Письмо по понедельникам</span>
         <h2>Один стек, один разбор, ноль шума.</h2>
         <p>Короткий дайджест для тех, кто внедряет AI, а не коллекционирует подписки.</p>
+        <a class="footer-newsletter-archive" href="{ctx.u('newsletter/index.html')}">Читать архив выпусков {icon('arrow-right', 'icon icon-xs')}</a>
       </div>
       {newsletter_form(ctx, compact=True)}
     </div>

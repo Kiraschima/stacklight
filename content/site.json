@@ -14,18 +14,54 @@
   "telegram": "",
   "twitter": "",
   "nav": [
-    { "label": "Инструменты", "href": "tools/", "match": "tools" },
-    { "label": "Категории", "href": "categories/", "match": "categories" },
-    { "label": "Гайды", "href": "guides/", "match": "guides" },
-    { "label": "Подбор", "href": "quiz.html", "match": "quiz" },
-    { "label": "Методика", "href": "methodology.html", "match": "methodology" },
-    { "label": "Партнёрам", "href": "partners.html", "match": "partners" }
+    {
+      "label": "Инструменты",
+      "href": "tools/",
+      "match": "tools"
+    },
+    {
+      "label": "Категории",
+      "href": "categories/",
+      "match": "categories"
+    },
+    {
+      "label": "Стеки",
+      "href": "stacks/",
+      "match": "stacks"
+    },
+    {
+      "label": "Гайды",
+      "href": "guides/",
+      "match": "guides"
+    },
+    {
+      "label": "Подбор",
+      "href": "quiz.html",
+      "match": "quiz"
+    },
+    {
+      "label": "Партнёрам",
+      "href": "partners.html",
+      "match": "partners"
+    }
   ],
   "stats": [
-    { "value": "40", "label": "инструментов в каталоге" },
-    { "value": "8", "label": "категорий по задачам" },
-    { "value": "8", "label": "практических разборов" },
-    { "value": "0", "label": "мест в рейтинге за деньги" }
+    {
+      "value": "40",
+      "label": "инструментов в каталоге"
+    },
+    {
+      "value": "8",
+      "label": "категорий по задачам"
+    },
+    {
+      "value": "8",
+      "label": "практических разборов"
+    },
+    {
+      "value": "0",
+      "label": "мест в рейтинге за деньги"
+    }
   ],
   "stacks": [
     {
@@ -34,7 +70,12 @@
       "name": "Соло-старт",
       "tagline": "Проверить AI на своих задачах, не потратив ни доллара.",
       "price": "0 $ / мес",
-      "tools": ["chatgpt", "canva", "zapier", "grammarly"],
+      "tools": [
+        "chatgpt",
+        "canva",
+        "zapier",
+        "grammarly"
+      ],
       "note": "Бесплатных лимитов хватает на 1–2 часа работы в день.",
       "href": "guides/ai-stek-frilansera.html"
     },
@@ -44,7 +85,12 @@
       "name": "Контент-машина",
       "tagline": "Идея → текст → визуал → короткое видео. Один понятный контур.",
       "price": "≈ 44 $ / мес",
-      "tools": ["chatgpt", "canva", "opusclip", "buffer"],
+      "tools": [
+        "chatgpt",
+        "canva",
+        "opusclip",
+        "buffer"
+      ],
       "note": "Оптимально для эксперта, который ведёт соцсети сам.",
       "href": "guides/ai-stek-do-50-dollarov.html"
     },
@@ -54,7 +100,12 @@
       "name": "Клиентский контур",
       "tagline": "Разговоры, встречи и поддержка без потерянных договорённостей.",
       "price": "≈ 83 $ / мес",
-      "tools": ["claude", "fathom", "tidio", "hubspot"],
+      "tools": [
+        "claude",
+        "fathom",
+        "tidio",
+        "hubspot"
+      ],
       "note": "Для небольшой студии или команды из 2–5 человек.",
       "href": "guides/ai-v-podderzhke-klientov.html"
     }
@@ -75,10 +126,22 @@
     "subtitle": "Четыре инструмента, которые закрывают путь от идеи до публикации.",
     "price": "≈ 44 $ / мес",
     "items": [
-      { "slug": "chatgpt", "role": "Идеи и черновики" },
-      { "slug": "canva", "role": "Визуал и обложки" },
-      { "slug": "opusclip", "role": "Короткие видео" },
-      { "slug": "buffer", "role": "Публикация и очередь" }
+      {
+        "slug": "chatgpt",
+        "role": "Идеи и черновики"
+      },
+      {
+        "slug": "canva",
+        "role": "Визуал и обложки"
+      },
+      {
+        "slug": "opusclip",
+        "role": "Короткие видео"
+      },
+      {
+        "slug": "buffer",
+        "role": "Публикация и очередь"
+      }
     ],
     "score": "8.6",
     "score_label": "оценка контура"
@@ -110,19 +173,34 @@
       "name": "Featured placement",
       "price": "от 149 $ / мес",
       "description": "Карточка в блоке «Короткий список» и в верхней части категории. Пометка «Партнёр» обязательна.",
-      "details": ["1 категория", "до 30 дней", "нативный дизайн", "без изменения оценки"]
+      "details": [
+        "1 категория",
+        "до 30 дней",
+        "нативный дизайн",
+        "без изменения оценки"
+      ]
     },
     {
       "name": "Category takeover",
       "price": "от 399 $ / мес",
       "description": "Первый экран категории, упоминание в подборке и в дайджесте. Только для релевантных продуктов.",
-      "details": ["1 категория", "30 дней", "блок в гайде", "1 пост в Telegram"]
+      "details": [
+        "1 категория",
+        "30 дней",
+        "блок в гайде",
+        "1 пост в Telegram"
+      ]
     },
     {
       "name": "Newsletter sponsor",
       "price": "от 299 $ / выпуск",
       "description": "Один спонсор в еженедельном письме: короткий блок с честной пометкой и ссылкой.",
-      "details": ["до 120 слов", "1 ссылка", "пометка «Спонсор»", "отчёт по клику"]
+      "details": [
+        "до 120 слов",
+        "1 ссылка",
+        "пометка «Спонсор»",
+        "отчёт по клику"
+      ]
     }
   ]
 }

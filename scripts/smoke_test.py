@@ -157,6 +157,31 @@ def shot(ws: WS, name: str, width: int = 1440, height: int = 900, full: bool = F
     return str(target)
 
 
+def shot_section(ws: WS, name: str, selector: str, width: int = 390) -> str:
+    """Capture one element at full width, even below the viewport."""
+    rect = ws.eval(
+        "(() => { const el = document.querySelector(" + json.dumps(selector) + ");"
+        " if (!el) return null; const r = el.getBoundingClientRect();"
+        " return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height }; })()"
+    )
+    if not rect:
+        raise RuntimeError(f"section not found: {selector}")
+    x = max(0, rect["x"] - 12)
+    y = max(0, rect["y"] - 12)
+    clip_width = min(width, rect["w"] + 24)
+    params = {
+        "format": "png",
+        "fromSurface": True,
+        "captureBeyondViewport": True,
+        "clip": {"x": x, "y": y, "width": clip_width, "height": min(rect["h"] + 24, 6000), "scale": 1},
+    }
+    data = ws.cmd("Page.captureScreenshot", params)["data"]
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    target = SHOTS / f"{name}.png"
+    target.write_bytes(base64.b64decode(data))
+    return str(target)
+
+
 def main() -> None:
     profile = Path(tempfile.mkdtemp(prefix="stacklight-cdp-"))
     proc = subprocess.Popen(
@@ -222,6 +247,10 @@ def main() -> None:
         navigate(ws, BASE_URL + "/tools/chatgpt.html")
         shot(ws, "tool-light", full=True)
         check("tool: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        check(
+            "tool: alternatives link",
+            ws.eval("document.querySelector('a[href$=\"alternatives/chatgpt.html\"]') !== null"),
+        )
 
         # Save from detail page
         ws.eval("document.querySelector('.sidebar-actions [data-save]').click()")
@@ -267,6 +296,7 @@ def main() -> None:
         ws.eval("document.querySelector('.compare-th-tool .compare-remove').click()")
         time.sleep(0.3)
         check("compare: remove", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 2)
+        ws.eval("localStorage.removeItem('stacklight:compare')")
 
         # Quiz: five steps and three recommendations
         navigate(ws, BASE_URL + "/quiz.html")
@@ -369,6 +399,61 @@ def main() -> None:
         check("404: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "404-light", full=True)
 
+        # Alternatives index and detail
+        navigate(ws, BASE_URL + "/alternatives/index.html")
+        check("alternatives: groups", ws.eval("document.querySelectorAll('.alt-index-group').length") == 8)
+        check("alternatives: links", ws.eval("document.querySelectorAll('.alt-index-link').length") == 40)
+        check("alternatives: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "alternatives-light", full=True)
+        navigate(ws, BASE_URL + "/alternatives/chatgpt.html")
+        check("alternative detail: cards", ws.eval("document.querySelectorAll('.alt-card').length") == 3)
+        check("alternative detail: table rows", ws.eval("document.querySelectorAll('.alt-table tbody tr').length") == 7)
+        check("alternative detail: faq", ws.eval("document.querySelectorAll('.faq-item').length") == 3)
+        check(
+            "alternative detail: compare link",
+            ws.eval("document.querySelector('a[href*=\"compare.html?tools=chatgpt\"]') !== null"),
+        )
+        check("alternative detail: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "alternative-light", full=True)
+
+        # Comparisons index and detail
+        navigate(ws, BASE_URL + "/comparisons/index.html")
+        check("comparisons: cards", ws.eval("document.querySelectorAll('.vs-index-card').length") == 24)
+        check("comparisons: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "comparisons-light", full=True)
+        navigate(ws, BASE_URL + "/comparisons/chatgpt-vs-claude.html")
+        check("comparison detail: sides", ws.eval("document.querySelectorAll('.vs-answer-side').length") == 2)
+        check("comparison detail: table rows", ws.eval("document.querySelectorAll('.vs-table tbody tr').length") == 9)
+        check("comparison detail: pros/cons", ws.eval("document.querySelectorAll('.vs-deep-col').length") == 2)
+        check("comparison detail: faq", ws.eval("document.querySelectorAll('.faq-item').length") == 4)
+        check("comparison detail: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "comparison-light", full=True)
+
+        # Stacks index and detail
+        navigate(ws, BASE_URL + "/stacks/index.html")
+        check("stacks: cards", ws.eval("document.querySelectorAll('.stack-card').length") == 8)
+        check("stacks: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "stacks-light", full=True)
+        navigate(ws, BASE_URL + "/stacks/freelancer.html")
+        check("stack detail: tools", ws.eval("document.querySelectorAll('.stack-tool').length") == 6)
+        check("stack detail: steps", ws.eval("document.querySelectorAll('.stack-step').length") == 4)
+        check("stack detail: metrics", ws.eval("document.querySelectorAll('.stack-metrics > div').length") == 3)
+        check("stack detail: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "stack-light", full=True)
+
+        # Newsletter archive and issue
+        navigate(ws, BASE_URL + "/newsletter/index.html")
+        check("newsletter: issues", ws.eval("document.querySelectorAll('.issue-card').length") == 3)
+        check("newsletter: form", ws.eval("document.querySelector('.newsletter-page-form .newsletter-form') !== null"))
+        check("newsletter: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "newsletter-light", full=True)
+        navigate(ws, BASE_URL + "/newsletter/vypusk-03.html")
+        check("issue: sections", ws.eval("document.querySelectorAll('.issue-section').length") == 2)
+        check("issue: picks", ws.eval("document.querySelectorAll('.issue-pick').length") == 3)
+        check("issue: guide", ws.eval("document.querySelector('.issue-guide') !== null"))
+        check("issue: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "issue-light", full=True)
+
         # Search dialog
         navigate(ws, BASE_URL + "/")
         ws.eval("document.querySelector('[data-search-open]').click()")
@@ -380,6 +465,14 @@ def main() -> None:
         time.sleep(0.3)
         check("search: finds", ws.eval("document.querySelectorAll('.search-result').length") >= 1)
         check("search: name", "Claude" in (ws.eval("document.querySelector('.search-result').textContent") or ""))
+        ws.eval(
+            "var i=document.querySelector('[data-search-input]');i.value='фрилансер';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.3)
+        check(
+            "search: finds stack",
+            "фрилансер" in (ws.eval("document.querySelector('[data-search-results]').textContent") or "").lower(),
+        )
         shot(ws, "search-light", full=False)
         ws.eval("document.querySelector('[data-search-close]').click()")
 
@@ -425,6 +518,39 @@ def main() -> None:
             check(f"mobile: {page} no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
             if page in ("quiz", "calculator", "glossary", "implementation"):
                 shot(ws, f"{page}-mobile", width=390, height=844, full=False)
+
+        for path in (
+            "alternatives/index.html",
+            "alternatives/chatgpt.html",
+            "comparisons/index.html",
+            "comparisons/chatgpt-vs-claude.html",
+            "stacks/index.html",
+            "stacks/freelancer.html",
+            "newsletter/index.html",
+            "newsletter/vypusk-03.html",
+        ):
+            navigate(ws, f"{BASE_URL}/{path}")
+            check(
+                f"mobile: {path} no horizontal overflow",
+                ws.eval("document.documentElement.scrollWidth <= (window.visualViewport ? window.visualViewport.width : window.innerWidth) + 1"),
+                str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
+            )
+            check(f"mobile: {path} no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+            shot(ws, "mobile-" + path.replace("/", "-").replace(".html", ""), width=390, height=844, full=False)
+
+        # Mobile section captures for visual QA
+        ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
+        navigate(ws, BASE_URL + "/alternatives/chatgpt.html")
+        shot_section(ws, "mobile-alt-cards", ".alt-cards")
+        shot_section(ws, "mobile-alt-table", ".alt-table-wrap")
+        navigate(ws, BASE_URL + "/comparisons/chatgpt-vs-claude.html")
+        shot_section(ws, "mobile-vs-answer", ".vs-answer")
+        shot_section(ws, "mobile-vs-table", ".vs-table-scroll")
+        navigate(ws, BASE_URL + "/stacks/freelancer.html")
+        shot_section(ws, "mobile-stack-tools", ".stack-tools")
+        shot_section(ws, "mobile-stack-metrics", ".stack-metrics")
+        navigate(ws, BASE_URL + "/newsletter/vypusk-03.html")
+        shot_section(ws, "mobile-issue-layout", ".issue-layout")
 
         # Wide screenshots
         ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})

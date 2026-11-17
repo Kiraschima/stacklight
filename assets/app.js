@@ -418,6 +418,10 @@
     { title: "Контакты", desc: "Написать редакции", href: "contact.html", type: "Страница" },
     { title: "Раскрытие партнёрских ссылок", desc: "Как мы монетизируем сайт", href: "disclosure.html", type: "Страница" },
     { title: "Сравнение инструментов", desc: "Собрать стек из трёх сервисов", href: "compare.html", type: "Сервис" },
+    { title: "Готовые сравнения", desc: "24 пары с ценой, доступом из РФ и выводом", href: "comparisons/index.html", type: "Сравнения" },
+    { title: "Альтернативы AI-инструментов", desc: "Чем заменить сервис по цене, доступу или задаче", href: "alternatives/index.html", type: "Подборка" },
+    { title: "Готовые AI-стеки", desc: "Инструменты и план запуска под роль и задачу", href: "stacks/index.html", type: "Стеки" },
+    { title: "Рассылка Stacklight", desc: "Архив выпусков: один стек, один разбор", href: "newsletter/index.html", type: "Рассылка" },
     { title: "Сохранённые инструменты", desc: "Ваш локальный список", href: "saved.html", type: "Сервис" },
     { title: "Подобрать AI-стек", desc: "Квиз на пять вопросов", href: "quiz.html", type: "Сервис" },
     { title: "Калькулятор экономии", desc: "Посчитать эффект от внедрения AI", href: "calculator.html", type: "Сервис" },
@@ -500,6 +504,15 @@
         href: "glossary.html#" + g.slug,
         type: "Словарь",
         haystack: (g.term + " " + g.definition).toLowerCase()
+      });
+    });
+    (DATA.stacks || []).forEach(function (s) {
+      items.push({
+        title: s.title,
+        desc: s.description,
+        href: "stacks/" + s.slug + ".html",
+        type: "Стек · " + s.budget,
+        haystack: (s.title + " " + s.description + " " + (s.audience || "") + " " + (s.budget || "")).toLowerCase()
       });
     });
     STATIC_PAGES.forEach(function (p) {

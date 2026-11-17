@@ -13,10 +13,14 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from pages import (  # noqa: E402
+    alternative_detail,
+    alternatives_index,
     calculator_page,
     categories_index,
     category_detail,
     changelog_page,
+    comparison_detail,
+    comparisons_index,
     compare_page,
     contact_page,
     free_tools_page,
@@ -26,11 +30,15 @@ from pages import (  # noqa: E402
     home,
     implementation_page,
     mediakit_page,
+    newsletter_index,
+    newsletter_issue,
     not_found,
     partners_page,
     quiz_page,
     saved_page,
     simple_page,
+    stack_detail,
+    stacks_index,
     tool_detail,
     tools_index,
 )
@@ -127,6 +135,16 @@ def build_tools_data(ctx: Ctx) -> str:
             }
             for g in ctx.glossary
         ],
+        "stacks": [
+            {
+                "title": s["title"],
+                "slug": s["slug"],
+                "description": s["description"],
+                "audience": s["audience"],
+                "budget": s["budget"],
+            }
+            for s in ctx.stacks
+        ],
     }
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     data = data.replace("</", "<\\/")
@@ -176,8 +194,16 @@ def build_sitemap(ctx: Ctx) -> str:
         "privacy.html",
         "terms.html",
         "disclosure.html",
+        "alternatives/index.html",
+        "comparisons/index.html",
+        "stacks/index.html",
+        "newsletter/index.html",
     ]
     paths += [f"tools/{t['slug']}.html" for t in ctx.tools]
+    paths += [f"alternatives/{t['slug']}.html" for t in ctx.tools]
+    paths += [f"comparisons/{p['left']}-vs-{p['right']}.html" for p in ctx.comparisons]
+    paths += [f"stacks/{s['slug']}.html" for s in ctx.stacks]
+    paths += [f"newsletter/{n['slug']}.html" for n in ctx.newsletters]
     paths += [f"categories/{c['slug']}.html" for c in ctx.categories]
     paths += [f"guides/{g['slug']}.html" for g in ctx.guides]
     seen = set()
@@ -252,6 +278,9 @@ def main() -> None:
     tools = load_json("tools.json")
     glossary = load_json("glossary.json")
     changelog = load_json("changelog.json")
+    stacks = load_json("stacks.json")
+    comparisons = load_json("comparisons.json")
+    newsletters = load_json("newsletter.json")
     guides = load_markdown_dir(
         CONTENT / "guides",
         required=["title", "slug", "description", "date", "tag", "reading"],
@@ -261,7 +290,7 @@ def main() -> None:
         required=["title", "slug", "description"],
     )
 
-    ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages, glossary, changelog)
+    ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages, glossary, changelog, stacks, comparisons, newsletters)
 
     # root pages
     ctx.set_page("index.html")
@@ -303,6 +332,26 @@ def main() -> None:
     write("mediakit.html", mediakit_page(ctx))
     ctx.set_page("changelog.html")
     write("changelog.html", changelog_page(ctx))
+    ctx.set_page("alternatives/index.html", "tools")
+    write("alternatives/index.html", alternatives_index(ctx))
+    for tool in tools:
+        ctx.set_page(f"alternatives/{tool['slug']}.html", "tools")
+        write(f"alternatives/{tool['slug']}.html", alternative_detail(ctx, tool))
+    ctx.set_page("comparisons/index.html")
+    write("comparisons/index.html", comparisons_index(ctx))
+    for pair in comparisons:
+        ctx.set_page(f"comparisons/{pair['left']}-vs-{pair['right']}.html")
+        write(f"comparisons/{pair['left']}-vs-{pair['right']}.html", comparison_detail(ctx, pair))
+    ctx.set_page("stacks/index.html", "stacks")
+    write("stacks/index.html", stacks_index(ctx))
+    for stack in stacks:
+        ctx.set_page(f"stacks/{stack['slug']}.html", "stacks")
+        write(f"stacks/{stack['slug']}.html", stack_detail(ctx, stack))
+    ctx.set_page("newsletter/index.html")
+    write("newsletter/index.html", newsletter_index(ctx))
+    for issue in newsletters:
+        ctx.set_page(f"newsletter/{issue['slug']}.html")
+        write(f"newsletter/{issue['slug']}.html", newsletter_issue(ctx, issue))
     ctx.set_page("partners.html", "partners")
     write("partners.html", partners_page(ctx))
     ctx.set_page("contact.html")
