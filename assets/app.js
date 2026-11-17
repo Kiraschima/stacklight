@@ -97,6 +97,12 @@
 
   var themeToggle = $("[data-theme-toggle]");
   if (themeToggle) {
+    var syncThemeToggle = function () {
+      var dark = document.documentElement.dataset.theme === "dark";
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      themeToggle.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+    };
+    syncThemeToggle();
     themeToggle.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
@@ -105,7 +111,7 @@
       } catch (e) {
         /* ignore */
       }
-      themeToggle.setAttribute("aria-label", next === "dark" ? "Включить светлую тему" : "Включить тёмную тему");
+      syncThemeToggle();
     });
   }
 
@@ -114,11 +120,21 @@
   var menuToggle = $("[data-menu-toggle]");
   var mobileMenu = $("[data-mobile-menu]");
   if (menuToggle && mobileMenu) {
+    var closeMenu = function (returnFocus) {
+      if (mobileMenu.hasAttribute("hidden")) return;
+      mobileMenu.setAttribute("hidden", "");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Открыть меню");
+      if (returnFocus) menuToggle.focus();
+    };
     menuToggle.addEventListener("click", function () {
       var open = mobileMenu.hasAttribute("hidden");
       mobileMenu.toggleAttribute("hidden", !open);
       menuToggle.setAttribute("aria-expanded", String(open));
       menuToggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeMenu(true);
     });
   }
 
@@ -351,7 +367,7 @@
         .map(function (slug) {
           var t = BY_SLUG[slug];
           return (
-            "<th><div class=\"compare-th-tool\">" +
+            "<th scope=\"col\"><div class=\"compare-th-tool\">" +
             '<span class="tool-mark tool-mark-sm" style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '" aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>" +
             '<a href="' + url("tools/" + t.slug + ".html") + '">' + esc(t.name) + "</a>" +
             "<span>" + esc(t.pricing) + "</span>" +
@@ -379,10 +395,10 @@
       ];
       var body = rows
         .map(function (row) {
-          return "<tr><td class=\"row-label\">" + row.label + "</td>" + chosen.map(function (slug) { return "<td>" + row.value(BY_SLUG[slug]) + "</td>"; }).join("") + "</tr>";
+          return "<tr><th scope=\"row\" class=\"row-label\">" + row.label + "</th>" + chosen.map(function (slug) { return "<td>" + row.value(BY_SLUG[slug]) + "</td>"; }).join("") + "</tr>";
         })
         .join("");
-      tableWrap.innerHTML = '<table class="compare-table"><thead><tr><th class="row-label">Критерий</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>";
+      tableWrap.innerHTML = '<table class="compare-table"><caption class="sr-only">Сравнение выбранных AI-инструментов</caption><thead><tr><th scope="col" class="row-label">Критерий</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>";
     }
 
     if (search) {

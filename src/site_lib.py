@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import quote
 
 MONTHS = {
     1: "января",
@@ -310,6 +311,83 @@ def website_schema(ctx: Ctx) -> dict:
     }
 
 
+def webpage_schema(ctx: Ctx, name: str, description: str, page_type: str = "WebPage") -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": page_type,
+        "name": name,
+        "description": description,
+        "url": ctx.canonical(),
+        "isPartOf": {"@type": "WebSite", "name": "Stacklight", "url": base + "/"},
+        "inLanguage": "ru-RU",
+        "dateModified": ctx.site.get("pricing", {}).get("updated", "2026-11-16"),
+    }
+
+
+def item_list_schema(ctx: Ctx, name: str, items: list[tuple[str, str]], description: str = "") -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    elements = []
+    for i, (item_name, path) in enumerate(items, start=1):
+        url = base + "/" if path == "index.html" else f"{base}/{path}"
+        elements.append({"@type": "ListItem", "position": i, "name": item_name, "url": url})
+    payload = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": name,
+        "url": ctx.canonical(),
+        "numberOfItems": len(elements),
+        "itemListElement": elements,
+    }
+    if description:
+        payload["description"] = description
+    return payload
+
+
+def faq_schema(items: list[tuple[str, str]]) -> dict:
+    plain = lambda text: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", text)).strip()
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": plain(question),
+                "acceptedAnswer": {"@type": "Answer", "text": plain(answer)},
+            }
+            for question, answer in items
+        ],
+    }
+
+
+def application_schema(ctx: Ctx, tool: dict) -> dict:
+    base = str(ctx.site["url"]).rstrip("/")
+    payload = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": tool["name"],
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": ctx.category_name(tool["category"]),
+        "operatingSystem": "Web",
+        "description": tool.get("summary", tool.get("tagline", "")),
+        "url": f"{base}/tools/{tool['slug']}.html",
+        "sameAs": tool.get("website", ""),
+        "inLanguage": "ru-RU",
+        "featureList": tool.get("useCases", []),
+        "author": {"@type": "Organization", "name": "Stacklight", "url": base + "/"},
+    }
+    price = tool.get("priceUsd")
+    if price:
+        payload["offers"] = {
+            "@type": "Offer",
+            "price": price,
+            "priceCurrency": "USD",
+            "category": "subscription",
+            "url": tool.get("website", ""),
+        }
+    return payload
+
+
 def breadcrumb_schema(ctx: Ctx, items: list[tuple[str, str]]) -> dict:
     base = str(ctx.site["url"]).rstrip("/")
     elements = []
@@ -365,8 +443,26 @@ def article_schema(ctx: Ctx, guide: dict) -> dict:
         },
         "mainEntityOfPage": f"{base}/guides/{guide['slug']}.html",
         "image": f"{base}/assets/og/guides/{guide['slug']}.png",
+        "articleSection": guide.get("tag", "Гайд"),
+        "keywords": ", ".join([guide.get("tag", "AI")] + [t.replace("-", " ") for t in guide.get("tools", [])]),
+        "wordCount": len(str(guide.get("content", "")).split()),
         "inLanguage": "ru-RU",
     }
+
+
+def og_image_for(page_path: str) -> str:
+    """Return the generated social card for a page path."""
+    if page_path in ("index.html", "404.html"):
+        return "assets/og.png"
+    if page_path.endswith("/index.html"):
+        section = page_path.split("/")[0]
+        return f"assets/og/pages/{section}.png"
+    if "/" in page_path:
+        section, name = page_path.split("/", 1)
+        if section in {"tools", "categories", "guides", "stacks", "comparisons", "alternatives", "newsletter"}:
+            return f"assets/og/{section}/{name.removesuffix('.html')}.png"
+    stem = page_path.removesuffix(".html")
+    return f"assets/og/pages/{stem}.png"
 
 
 def layout(
@@ -386,7 +482,7 @@ def layout(
     full_title = f"{title} — Stacklight" if append_brand and "Stacklight" not in title else title
     canonical = ctx.canonical()
     base = str(ctx.site["url"]).rstrip("/")
-    og_image = f"{base}/{og_image_path.lstrip('/')}" if og_image_path else f"{base}/assets/og.png"
+    og_image = f"{base}/{(og_image_path or og_image_for(ctx.page_path)).lstrip('/')}"
     fonts = (
         f'<link rel="preload" href="{ctx.u("assets/fonts/onest-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
         f'<link rel="preload" href="{ctx.u("assets/fonts/lora-cyr.woff2")}" as="font" type="font/woff2" crossorigin>'
@@ -418,13 +514,16 @@ def layout(
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{esc(canonical)}">
 <meta property="og:image" content="{esc(og_image)}">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(full_title)}">
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(full_title)}">
 <meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{esc(og_image)}">
+<meta name="twitter:image:alt" content="{esc(full_title)}">
 <link rel="icon" href="{ctx.u('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{ctx.u('assets/favicon.ico')}" sizes="any">
 <link rel="apple-touch-icon" href="{ctx.u('assets/icon-180.png')}">
@@ -483,7 +582,7 @@ def header(ctx: Ctx) -> str:
       <a class="icon-btn saved-link" href="{ctx.u('saved.html')}" aria-label="Сохранённые инструменты">
         {icon('bookmark')}<span class="saved-count" data-saved-count hidden>0</span>
       </a>
-      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему">
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Включить тёмную тему" aria-pressed="false">
         <span class="theme-icon theme-icon-sun">{icon('sun')}</span>
         <span class="theme-icon theme-icon-moon">{icon('moon')}</span>
       </button>
@@ -606,6 +705,39 @@ def newsletter_inline(ctx: Ctx) -> str:
   </div>
   {newsletter_form(ctx)}
 </div>"""
+
+
+TRUST_COPY = {
+    "tool": "Проверили цену, бесплатный тариф, доступ из России и сценарии использования. Оценка редакционная: партнёрство не влияет на баллы и место в каталоге.",
+    "guide": "Материал подготовила редакция Stacklight. Перед публикацией проверяем ссылки, цены и доступность сервисов. Партнёрские ссылки помечаем, но они не меняют выводы.",
+    "comparison": "Сравнение собрано по публичным тарифам, документации и нашей методике. Мы не продаём места в сравнениях и не скрываем ограничения инструментов.",
+    "stack": "Стек собран под рабочую роль, а не под рекламный бюджет. Для каждого инструмента указаны цена, доступ из России и причина, зачем он нужен в наборе.",
+}
+
+
+def trust_panel(ctx: Ctx, kind: str = "guide", updated: str = "2026-11-16") -> str:
+    copy = TRUST_COPY.get(kind, TRUST_COPY["guide"])
+    subject = quote("Сообщить об ошибке на Stacklight")
+    return f"""
+<aside class="trust-panel" aria-label="Редакционная информация">
+  <div class="trust-head">
+    <span class="trust-avatar" aria-hidden="true">SL</span>
+    <div class="trust-who"><strong>Редакция Stacklight</strong><span>Независимый AI-каталог</span></div>
+    <span class="trust-badge">{icon('check', 'icon icon-xs')} Проверено вручную</span>
+  </div>
+  <div class="trust-body">
+    <p>{esc(copy)}</p>
+    <dl class="trust-facts">
+      <div><dt>Обновлено</dt><dd><time datetime="{esc(updated)}">{date_ru(updated)}</time></dd></div>
+      <div><dt>Что проверяем</dt><dd>Цену, доступ, функции</dd></div>
+    </dl>
+  </div>
+  <div class="trust-links">
+    <a class="text-link" href="{ctx.u('methodology.html')}">Методика оценок {icon('arrow-right', 'icon icon-xs')}</a>
+    <a class="text-link" href="{ctx.u('disclosure.html')}">Как мы зарабатываем {icon('arrow-right', 'icon icon-xs')}</a>
+    <a class="text-link" href="mailto:{esc(ctx.site['contactEmail'])}?subject={subject}">Сообщить об ошибке {icon('arrow-right', 'icon icon-xs')}</a>
+  </div>
+</aside>"""
 
 
 def search_dialog(ctx: Ctx) -> str:

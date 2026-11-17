@@ -238,6 +238,15 @@ def main() -> None:
         stored = ws.eval("localStorage.getItem('stacklight:theme')")
         check("theme: toggles", theme_after in ("dark", "light"), str(theme_after))
         check("theme: stores raw value", stored in ("dark", "light"), str(stored))
+        check(
+            "theme: aria-pressed sync",
+            ws.eval("document.querySelector('[data-theme-toggle]').getAttribute('aria-pressed')") == ("true" if theme_after == "dark" else "false"),
+        )
+        check(
+            "theme: label sync",
+            ("светлую" if theme_after == "dark" else "тёмную")
+            in (ws.eval("document.querySelector('[data-theme-toggle]').getAttribute('aria-label')") or ""),
+        )
         navigate(ws, BASE_URL + "/about.html")
         check("theme: persists after reload", ws.eval("document.documentElement.dataset.theme") == theme_after)
         ws.eval("localStorage.removeItem('stacklight:theme')")
@@ -247,10 +256,17 @@ def main() -> None:
         navigate(ws, BASE_URL + "/tools/chatgpt.html")
         shot(ws, "tool-light", full=True)
         check("tool: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        check("tool: alternatives link", ws.eval("document.querySelector('a[href$=\"alternatives/chatgpt.html\"]') !== null"))
+        check("tool: trust panel", ws.eval("document.querySelector('.trust-panel') !== null"))
         check(
-            "tool: alternatives link",
-            ws.eval("document.querySelector('a[href$=\"alternatives/chatgpt.html\"]') !== null"),
+            "tool: og image",
+            (ws.eval("(document.querySelector('meta[property=\"og:image\"]') || {}).content") or "").endswith("/assets/og/tools/chatgpt.png"),
         )
+        check(
+            "tool: twitter card",
+            ws.eval("(document.querySelector('meta[name=\"twitter:card\"]') || {}).content") == "summary_large_image",
+        )
+        check("tool: json-ld", (ws.eval("document.querySelectorAll('script[type=\"application/ld+json\"]').length") or 0) >= 3)
 
         # Save from detail page
         ws.eval("document.querySelector('.sidebar-actions [data-save]').click()")
@@ -291,6 +307,9 @@ def main() -> None:
         navigate(ws, BASE_URL + "/compare.html?tools=chatgpt,claude")
         check("compare: columns", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 3)
         check("compare: rows", ws.eval("document.querySelectorAll('.compare-table tbody tr').length") == 9)
+        check("compare: caption", ws.eval("document.querySelectorAll('.compare-table caption').length") == 1)
+        check("compare: column scope", ws.eval("document.querySelectorAll('.compare-table thead th[scope=\"col\"]').length") == 3)
+        check("compare: row scope", ws.eval("document.querySelectorAll('.compare-table tbody th[scope=\"row\"]').length") == 9)
         check("compare: tray hidden", ws.eval("document.querySelector('[data-compare-tray]').hidden") is True)
         shot(ws, "compare-light", full=False)
         ws.eval("document.querySelector('.compare-th-tool .compare-remove').click()")
@@ -361,6 +380,8 @@ def main() -> None:
         # Free tools page
         navigate(ws, BASE_URL + "/free.html")
         check("free: table rows", ws.eval("document.querySelectorAll('.free-table tbody tr').length") == 35)
+        check("free: table caption", ws.eval("document.querySelectorAll('.free-table caption').length") == 1)
+        check("free: column scope", ws.eval("document.querySelectorAll('.free-table thead th[scope=\"col\"]').length") == 5)
         check("free: top cards", ws.eval("document.querySelectorAll('.tools-grid .tool-card').length") == 6)
         check("free: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "free-light", full=True)
@@ -408,6 +429,8 @@ def main() -> None:
         navigate(ws, BASE_URL + "/alternatives/chatgpt.html")
         check("alternative detail: cards", ws.eval("document.querySelectorAll('.alt-card').length") == 3)
         check("alternative detail: table rows", ws.eval("document.querySelectorAll('.alt-table tbody tr').length") == 7)
+        check("alternative detail: table caption", ws.eval("document.querySelectorAll('.alt-table caption').length") == 1)
+        check("alternative detail: row scope", ws.eval("document.querySelectorAll('.alt-table tbody th[scope=\"row\"]').length") == 7)
         check("alternative detail: faq", ws.eval("document.querySelectorAll('.faq-item').length") == 3)
         check(
             "alternative detail: compare link",
@@ -425,6 +448,9 @@ def main() -> None:
         check("comparison detail: sides", ws.eval("document.querySelectorAll('.vs-answer-side').length") == 2)
         check("comparison detail: table rows", ws.eval("document.querySelectorAll('.vs-table tbody tr').length") == 9)
         check("comparison detail: pros/cons", ws.eval("document.querySelectorAll('.vs-deep-col').length") == 2)
+        check("comparison detail: table caption", ws.eval("document.querySelectorAll('.vs-table caption').length") == 1)
+        check("comparison detail: row scope", ws.eval("document.querySelectorAll('.vs-table tbody th[scope=\"row\"]').length") == 9)
+        check("comparison detail: trust panel", ws.eval("document.querySelector('.trust-panel') !== null"))
         check("comparison detail: faq", ws.eval("document.querySelectorAll('.faq-item').length") == 4)
         check("comparison detail: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "comparison-light", full=True)
@@ -438,6 +464,11 @@ def main() -> None:
         check("stack detail: tools", ws.eval("document.querySelectorAll('.stack-tool').length") == 6)
         check("stack detail: steps", ws.eval("document.querySelectorAll('.stack-step').length") == 4)
         check("stack detail: metrics", ws.eval("document.querySelectorAll('.stack-metrics > div').length") == 3)
+        check("stack detail: trust panel", ws.eval("document.querySelector('.trust-panel') !== null"))
+        check(
+            "stack detail: og image",
+            (ws.eval("(document.querySelector('meta[property=\"og:image\"]') || {}).content") or "").endswith("/assets/og/stacks/freelancer.png"),
+        )
         check("stack detail: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "stack-light", full=True)
 
@@ -490,8 +521,17 @@ def main() -> None:
         time.sleep(0.2)
         check("mobile: menu opens", ws.eval("!document.querySelector('[data-mobile-menu]').hidden"))
         shot(ws, "home-mobile", width=390, height=844, full=False)
-        ws.eval("document.querySelector('[data-menu-toggle]').click()")
+        ws.eval("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
         time.sleep(0.2)
+        check("mobile: escape closes menu", ws.eval("document.querySelector('[data-mobile-menu]').hidden") is True)
+        check(
+            "mobile: escape returns focus",
+            ws.eval("document.activeElement === document.querySelector('[data-menu-toggle]')") is True,
+        )
+        check(
+            "mobile: aria-expanded reset",
+            ws.eval("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')") == "false",
+        )
         shot(ws, "home-mobile-closed", width=390, height=844, full=False)
         navigate(ws, BASE_URL + "/tools/index.html")
         check(
@@ -556,6 +596,13 @@ def main() -> None:
         ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
         navigate(ws, BASE_URL + "/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html")
         check("article: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        check("article: trust panel", ws.eval("document.querySelector('.trust-panel') !== null"))
+        check(
+            "article: og image",
+            (ws.eval("(document.querySelector('meta[property=\"og:image\"]') || {}).content") or "").endswith(
+                "/assets/og/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.png"
+            ),
+        )
         shot(ws, "article-light", full=True)
 
         print("SHOTS:", SHOTS)

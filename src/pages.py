@@ -9,6 +9,7 @@ from site_lib import (
     access_fact_rows,
     access_pills,
     ad_slot,
+    application_schema,
     article_schema,
     breadcrumb_schema,
     category_card,
@@ -16,6 +17,7 @@ from site_lib import (
     esc,
     icon,
     inline_md,
+    item_list_schema,
     layout,
     logo_mark,
     md_to_html,
@@ -29,6 +31,8 @@ from site_lib import (
     tool_card,
     tool_mark,
     tool_review_schema,
+    trust_panel,
+    webpage_schema,
     website_schema,
 )
 
@@ -298,6 +302,12 @@ def tools_index(ctx: Ctx) -> str:
         body_class="page-tools",
         schemas=[
             breadcrumb_schema(ctx, [("Главная", "index.html"), ("Инструменты", "tools/index.html")]),
+            webpage_schema(
+                ctx,
+                "Каталог AI-инструментов",
+                f"Независимый каталог AI-инструментов для малого бизнеса: {total} сервисов, честные оценки, цены и альтернативы.",
+                "CollectionPage",
+            ),
             {
                 "@context": "https://schema.org",
                 "@type": "ItemList",
@@ -380,6 +390,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
         <div class="use-tags">{''.join(f'<span class="tag">{esc(u)}</span>' for u in tool.get('useCases', []))}</div>
       </div>
       <div class="tool-disclosure">{icon('alert', 'icon icon-xs')} <span>{esc(disclosure)} <a href="{ctx.u('disclosure.html')}">Как это работает</a>.</span></div>
+      {trust_panel(ctx, 'tool', tool.get('checked') or tool.get('updated') or '2026-11-16')}
     </article>
 
     <aside class="tool-sidebar">
@@ -441,6 +452,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
                 ],
             ),
             tool_review_schema(ctx, tool),
+            application_schema(ctx, tool),
         ],
     )
 
@@ -477,7 +489,20 @@ def categories_index(ctx: Ctx) -> str:
         "AI-инструменты по задачам: ассистенты, текст, дизайн, видео, автоматизация, маркетинг, поддержка и продуктивность.",
         content,
         body_class="page-categories",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Категории", "categories/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Категории", "categories/index.html")]),
+            webpage_schema(
+                ctx,
+                "Категории AI-инструментов",
+                "AI-инструменты по задачам: ассистенты, текст, дизайн, видео, автоматизация, маркетинг, поддержка и продуктивность.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Категории AI-инструментов",
+                [(c["name"], f"categories/{c['slug']}.html") for c in ctx.categories],
+            ),
+        ],
     )
 
 
@@ -523,7 +548,14 @@ def category_detail(ctx: Ctx, cat: dict) -> str:
             breadcrumb_schema(
                 ctx,
                 [("Главная", "index.html"), ("Категории", "categories/index.html"), (cat["name"], f"categories/{cat['slug']}.html")],
-            )
+            ),
+            webpage_schema(ctx, f"{cat['name']}: обзоры AI-инструментов", cat["description"], "CollectionPage"),
+            item_list_schema(
+                ctx,
+                cat["name"],
+                [(t["name"], f"tools/{t['slug']}.html") for t in tools],
+                cat["short"],
+            ),
         ],
     )
 
@@ -578,7 +610,20 @@ def guides_index(ctx: Ctx) -> str:
         "Практические гайды по AI-инструментам: бюджеты, сравнения, автоматизация, безопасность и внедрение в малом бизнесе.",
         content,
         body_class="page-guides",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Гайды", "guides/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Гайды", "guides/index.html")]),
+            webpage_schema(
+                ctx,
+                "Гайды по AI для малого бизнеса",
+                "Практические гайды по AI-инструментам: бюджеты, сравнения, автоматизация, безопасность и внедрение в малом бизнесе.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Гайды Stacklight",
+                [(g["title"], f"guides/{g['slug']}.html") for g in guides],
+            ),
+        ],
     )
 
 
@@ -615,6 +660,7 @@ def guide_detail(ctx: Ctx, guide: dict) -> str:
     </aside>
     <article class="prose article-body">
       {body}
+      {trust_panel(ctx, 'guide', guide.get('updated') or guide['date'])}
       <div class="article-end">
         <div class="article-end-cta">
           <span class="eyebrow">Продолжить</span>
@@ -699,7 +745,15 @@ def compare_page(ctx: Ctx) -> str:
         "Сравните AI-инструменты по цене, бесплатному тарифу, оценке и ограничениям. До трёх сервисов в одной таблице.",
         content,
         body_class="page-compare",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Сравнение", "compare.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Сравнение", "compare.html")]),
+            webpage_schema(
+                ctx,
+                "Сравнение AI-инструментов",
+                "Сравните AI-инструменты по цене, бесплатному тарифу, оценке и ограничениям. До трёх сервисов в одной таблице.",
+                "WebApplication",
+            ),
+        ],
     )
 
 
@@ -733,6 +787,7 @@ def saved_page(ctx: Ctx) -> str:
         "Ваш список AI-инструментов, сохранённый локально в браузере.",
         content,
         body_class="page-saved",
+        robots="noindex, follow",
     )
 
 
@@ -771,6 +826,7 @@ def simple_page(ctx: Ctx, page: dict) -> str:
         body_class="page-static",
         schemas=[
             breadcrumb_schema(ctx, [("Главная", "index.html"), (page["title"], f"{page['slug']}.html")]),
+            webpage_schema(ctx, page["title"], page["description"]),
         ],
     )
 
@@ -1270,10 +1326,12 @@ def free_tools_page(ctx: Ctx) -> str:
       <div class="section-head compact"><div><span class="eyebrow">Полный список</span><h2>Все free-тарифы каталога</h2></div></div>
       <div class="free-table-scroll">
         <table class="free-table">
-          <thead><tr><th>Инструмент</th><th>Тарифы</th><th>Доступ из РФ</th><th>RU</th><th></th></tr></thead>
+          <caption class="sr-only">Бесплатные AI-инструменты: тарифы, доступ из России и русский интерфейс</caption>
+          <thead><tr><th scope="col">Инструмент</th><th scope="col">Тарифы</th><th scope="col">Доступ из РФ</th><th scope="col">RU</th><th scope="col"><span class="sr-only">Обзор</span></th></tr></thead>
           <tbody>{''.join(rows)}</tbody>
         </table>
       </div>
+      <p class="scroll-hint">Таблица прокручивается вбок {icon('arrow-right', 'icon icon-xs')}</p>
     </div>
     <div class="free-caveats">
       <div><span class="eyebrow">01</span><h3>Free — не «навсегда»</h3><p>Бесплатный тариф может ограничивать функции, скорость, экспорт или коммерческое использование. Проверьте условия перед работой с клиентом.</p></div>
@@ -1293,7 +1351,20 @@ def free_tools_page(ctx: Ctx) -> str:
         f"{len(free)} AI-инструментов с бесплатным тарифом: ассистенты, дизайн, видео, автоматизация и поддержка. С ограничениями и доступом из РФ.",
         content,
         body_class="page-free",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Бесплатные инструменты", "free.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Бесплатные инструменты", "free.html")]),
+            webpage_schema(
+                ctx,
+                "Бесплатные AI-инструменты",
+                f"{len(free)} AI-инструментов с бесплатным тарифом: ассистенты, дизайн, видео, автоматизация и поддержка. С ограничениями и доступом из РФ.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "AI-инструменты с бесплатным тарифом",
+                [(t["name"], f"tools/{t['slug']}.html") for t in free],
+            ),
+        ],
     )
 
 
@@ -1629,7 +1700,20 @@ def alternatives_index(ctx: Ctx) -> str:
         f"Альтернативы {total} AI-инструментов: чем заменить сервис по цене, доступу из России или задаче. Сравнение тарифов и ограничений.",
         content,
         body_class="page-alternatives",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Альтернативы", "alternatives/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Альтернативы", "alternatives/index.html")]),
+            webpage_schema(
+                ctx,
+                "Альтернативы AI-инструментов",
+                f"Альтернативы {total} AI-инструментов: чем заменить сервис по цене, доступу из России или задаче. Сравнение тарифов и ограничений.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Альтернативы AI-инструментов",
+                [(t["name"], f"alternatives/{t['slug']}.html") for t in ctx.tools],
+            ),
+        ],
     )
 
 
@@ -1659,7 +1743,7 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
       </article>"""
         )
     header_cells = "".join(
-        f'<th><a href="{ctx.u("tools/" + t["slug"] + ".html")}">{esc(t["name"])}</a></th>' for t in [tool] + alts
+        f'<th scope="col"><a href="{ctx.u("tools/" + t["slug"] + ".html")}">{esc(t["name"])}</a></th>' for t in [tool] + alts
     )
     rows = []
     rows.append(("Оценка Stacklight", [f"<strong>{t['rating']}</strong> / 5" for t in [tool] + alts]))
@@ -1675,7 +1759,8 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
     rows.append(("Оплата картой РФ", ["Да" if t.get("ruCard") else "—" for t in [tool] + alts]))
     rows.append(("Лучше всего", [esc(t["bestFor"]) for t in [tool] + alts]))
     table_rows = "".join(
-        f"<tr><th>{label}</th>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>" for label, cells in rows
+        f'<tr><th scope="row">{label}</th>' + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
+        for label, cells in rows
     )
     cons = "".join(f"<li>{inline_md(c)}</li>" for c in tool.get("cons", [])[:3])
     free_alts = [a["name"] for a in alts if a.get("freePlan")]
@@ -1744,7 +1829,8 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
       <div class="section-head compact"><div><span class="eyebrow">Сравнение</span><h2>Цена и доступ в одной таблице</h2></div></div>
       <div class="alt-table-scroll">
         <table class="alt-table">
-          <thead><tr><th>Критерий</th>{header_cells}</tr></thead>
+          <caption class="sr-only">Сравнение {esc(tool['name'])} с альтернативами по цене и доступу</caption>
+          <thead><tr><th scope="col">Критерий</th>{header_cells}</tr></thead>
           <tbody>{table_rows}</tbody>
         </table>
       </div>
@@ -1790,16 +1876,18 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
                     ("Альтернативы", f"alternatives/{tool['slug']}.html"),
                 ],
             ),
+            webpage_schema(
+                ctx,
+                f"Альтернативы {tool['name']}: чем заменить сервис",
+                f"Чем заменить {tool['name']}: три альтернативы с ценой, доступом из России и бесплатным тарифом.",
+                "CollectionPage",
+            ),
             _faq_schema(faq),
-            {
-                "@context": "https://schema.org",
-                "@type": "ItemList",
-                "name": f"Альтернативы {tool['name']}",
-                "itemListElement": [
-                    {"@type": "ListItem", "position": i, "url": f"{str(ctx.site['url']).rstrip('/')}/tools/{a['slug']}.html", "name": a["name"]}
-                    for i, a in enumerate(alts, start=1)
-                ],
-            },
+            item_list_schema(
+                ctx,
+                f"Альтернативы {tool['name']}",
+                [(a["name"], f"tools/{a['slug']}.html") for a in alts],
+            ),
         ],
     )
 
@@ -1863,7 +1951,26 @@ def comparisons_index(ctx: Ctx) -> str:
         "Готовые сравнения AI-инструментов: ChatGPT или Claude, Zapier или Make, Canva или Midjourney. Цена, доступ из России и короткий вывод.",
         content,
         body_class="page-comparisons",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Сравнения", "comparisons/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Сравнения", "comparisons/index.html")]),
+            webpage_schema(
+                ctx,
+                "Сравнения AI-инструментов",
+                "Готовые сравнения AI-инструментов: ChatGPT или Claude, Zapier или Make, Canva или Midjourney. Цена, доступ из России и короткий вывод.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Сравнения AI-инструментов",
+                [
+                    (
+                        f"{ctx.tool(p['left'])['name']} или {ctx.tool(p['right'])['name']}",
+                        f"comparisons/{p['left']}-vs-{p['right']}.html",
+                    )
+                    for p in ctx.comparisons
+                ],
+            ),
+        ],
     )
 
 
@@ -1887,7 +1994,7 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
     rows.append(("Категория", esc(ctx.category_name(left["category"])), esc(ctx.category_name(right["category"]))))
     rows.append(("Лучше всего", esc(left["bestFor"]), esc(right["bestFor"])))
     table_rows = "".join(
-        f"<tr><th>{label}</th><td>{a}</td><td>{b}</td></tr>" for label, a, b in rows
+        f'<tr><th scope="row">{label}</th><td>{a}</td><td>{b}</td></tr>' for label, a, b in rows
     )
     pros_cons = ""
     for tool, side in ((left, "left"), (right, "right")):
@@ -1968,7 +2075,8 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
     </div>
     <div class="vs-table-scroll">
       <table class="vs-table">
-        <thead><tr><th>Критерий</th><th>{tool_mark(left, 'xs')}<span>{esc(left['name'])}</span></th><th>{tool_mark(right, 'xs')}<span>{esc(right['name'])}</span></th></tr></thead>
+        <caption class="sr-only">Сравнение {esc(left['name'])} и {esc(right['name'])}</caption>
+        <thead><tr><th scope="col">Критерий</th><th scope="col">{tool_mark(left, 'xs')}<span>{esc(left['name'])}</span></th><th scope="col">{tool_mark(right, 'xs')}<span>{esc(right['name'])}</span></th></tr></thead>
         <tbody>{table_rows}</tbody>
       </table>
     </div>
@@ -1986,6 +2094,7 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
       <div class="section-head compact"><div><span class="eyebrow">Вопросы</span><h2>Коротко о выборе</h2></div></div>
       {faq_html}
     </div>
+    {trust_panel(ctx, 'comparison', '2026-11-16')}
     <div class="vs-next">
       <a class="vs-next-card" href="{ctx.u('alternatives/' + left['slug'] + '.html')}"><span class="eyebrow">Альтернативы</span><h3>Чем заменить {esc(left['name'])}</h3><span>Три варианта и таблица {icon('arrow-right', 'icon icon-xs')}</span></a>
       <a class="vs-next-card" href="{ctx.u('alternatives/' + right['slug'] + '.html')}"><span class="eyebrow">Альтернативы</span><h3>Чем заменить {esc(right['name'])}</h3><span>Три варианта и таблица {icon('arrow-right', 'icon icon-xs')}</span></a>
@@ -2014,6 +2123,17 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
                 ],
             ),
             _faq_schema(faq),
+            webpage_schema(
+                ctx,
+                f"{left['name']} или {right['name']}: сравнение",
+                f"{left['name']} или {right['name']}: цена, бесплатный тариф, доступ из России и ограничения.",
+                "WebPage",
+            ),
+            item_list_schema(
+                ctx,
+                f"{left['name']} и {right['name']}",
+                [(left["name"], f"tools/{left['slug']}.html"), (right["name"], f"tools/{right['slug']}.html")],
+            ),
         ],
     )
 
@@ -2065,7 +2185,20 @@ def stacks_index(ctx: Ctx) -> str:
         "Готовые AI-стеки для фрилансера, контент-студии, интернет-магазина, онлайн-школы, агентства и локального бизнеса. Инструменты, цены и план запуска.",
         content,
         body_class="page-stacks",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Стеки", "stacks/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Стеки", "stacks/index.html")]),
+            webpage_schema(
+                ctx,
+                "Готовые AI-стеки по задачам",
+                "Готовые AI-стеки для фрилансера, контент-студии, интернет-магазина, онлайн-школы, агентства и локального бизнеса. Инструменты, цены и план запуска.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Готовые AI-стеки",
+                [(s["title"], f"stacks/{s['slug']}.html") for s in ctx.stacks],
+            ),
+        ],
     )
 
 
@@ -2129,6 +2262,7 @@ def stack_detail(ctx: Ctx, stack: dict) -> str:
       <div><span class="eyebrow">Грабли</span><h2>Что чаще всего идёт не так</h2><p>Это не теория, а ограничения, которые мы видим в обзорах и гайдах. Проверьте их до покупки подписок.</p></div>
       <ul>{pitfalls}</ul>
     </div>
+    {trust_panel(ctx, 'stack', '2026-11-16')}
     {f'<div class="related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>Гайды по теме</h2></div></div><div class="related-guides">{guide_cards}</div></div>' if guide_cards else ''}
     <div class="utility-cta">
       <div><span class="eyebrow">Следующий шаг</span><h2>Посчитайте эффект до покупки.</h2><p>Калькулятор покажет, сколько времени и денег может освободить стек при ваших вводных.</p></div>
@@ -2148,6 +2282,7 @@ def stack_detail(ctx: Ctx, stack: dict) -> str:
                 ctx,
                 [("Главная", "index.html"), ("Стеки", "stacks/index.html"), (stack["title"], f"stacks/{stack['slug']}.html")],
             ),
+            webpage_schema(ctx, stack["title"], stack["description"]),
             {
                 "@context": "https://schema.org",
                 "@type": "HowTo",
@@ -2222,7 +2357,20 @@ def newsletter_index(ctx: Ctx) -> str:
         "Архив рассылки Stacklight: один стек, один разбор и три инструмента без шума. Читайте выпуски без подписки.",
         content,
         body_class="page-newsletter",
-        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Рассылка", "newsletter/index.html")])],
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Рассылка", "newsletter/index.html")]),
+            webpage_schema(
+                ctx,
+                "Рассылка Stacklight: архив выпусков",
+                "Архив рассылки Stacklight: один стек, один разбор и три инструмента без шума. Читайте выпуски без подписки.",
+                "CollectionPage",
+            ),
+            item_list_schema(
+                ctx,
+                "Архив рассылки Stacklight",
+                [(f"Выпуск {i['number']}: {i['title']}", f"newsletter/{i['slug']}.html") for i in issues],
+            ),
+        ],
     )
 
 
@@ -2310,6 +2458,7 @@ def newsletter_issue(ctx: Ctx, issue: dict) -> str:
                     (f"Выпуск {issue['number']}", f"newsletter/{issue['slug']}.html"),
                 ],
             ),
+            webpage_schema(ctx, f"Выпуск {issue['number']}: {issue['title']}", issue["deck"], "WebPage"),
             {
                 "@context": "https://schema.org",
                 "@type": "Article",
