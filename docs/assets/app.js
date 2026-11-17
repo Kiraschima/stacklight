@@ -206,7 +206,7 @@
         return (
           '<article class="saved-card">' +
           '<div class="saved-card-head">' +
-          '<span class="tool-mark tool-mark-sm" style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '" aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>" +
+          toolMark(t, "sm") +
           "<div><a href=\"" + url("tools/" + t.slug + ".html") + '">' + esc(t.name) + "</a><span>" + esc(categoryName(t.category)) + "</span></div>" +
           "</div>" +
           "<p>" + esc(t.tagline) + "</p>" +
@@ -228,6 +228,15 @@
     var g = parseInt(value.slice(2, 4), 16) || 0;
     var b = parseInt(value.slice(4, 6), 16) || 0;
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.68;
+  }
+
+  function toolMark(t, size) {
+    size = size || "sm";
+    var style = ' style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '"';
+    if (t.logo) {
+      return '<span class="tool-mark tool-mark-' + size + ' tool-mark-logo"' + style + ' aria-hidden="true"><img src="' + url(t.logo) + '" alt="" loading="lazy" decoding="async"></span>';
+    }
+    return '<span class="tool-mark tool-mark-' + size + '"' + style + ' aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>";
   }
 
   function categoryName(slug) {
@@ -266,7 +275,7 @@
   }
 
   function trayToolMark(t) {
-    return '<span class="tool-mark tool-mark-xs" style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '" aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>";
+    return toolMark(t, "xs");
   }
 
   function renderTray() {
@@ -368,7 +377,7 @@
           var t = BY_SLUG[slug];
           return (
             "<th scope=\"col\"><div class=\"compare-th-tool\">" +
-            '<span class="tool-mark tool-mark-sm" style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '" aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>" +
+            toolMark(t, "sm") +
             '<a href="' + url("tools/" + t.slug + ".html") + '">' + esc(t.name) + "</a>" +
             "<span>" + esc(t.pricing) + "</span>" +
             '<button class="compare-remove" type="button" data-compare-remove="' + esc(t.slug) + '">Убрать</button>' +
@@ -546,8 +555,7 @@
 
   function resultMark(item) {
     if (item.mark) {
-      var t = item.mark;
-      return '<span class="tool-mark tool-mark-xs" style="--brand:' + esc(t.color) + ";--brand-ink:" + (isLight(t.color) ? "#11130f" : "#fff") + '" aria-hidden="true">' + esc(t.mark || t.name.slice(0, 2)) + "</span>";
+      return toolMark(item.mark, "xs");
     }
     return '<span class="tool-mark tool-mark-xs" style="--brand:var(--olive);--brand-ink:#fff" aria-hidden="true">#</span>';
   }
@@ -993,7 +1001,7 @@
       var ink = isLight(color) ? "#11130f" : "#ffffff";
       return (
         '<a class="quiz-result-card" href="' + url("tools/" + tool.slug + ".html") + '">' +
-        '<span class="quiz-result-mark" style="--brand:' + esc(color) + ";--brand-ink:" + ink + '">' + esc(tool.mark || tool.name.slice(0, 2)) + "</span>" +
+        '<span class="quiz-result-mark' + (tool.logo ? " tool-mark-logo" : "") + '" style="--brand:' + esc(color) + ";--brand-ink:" + ink + '">' + (tool.logo ? '<img src="' + url(tool.logo) + '" alt="" loading="lazy" decoding="async">' : esc(tool.mark || tool.name.slice(0, 2))) + "</span>" +
         '<span class="quiz-result-copy"><span class="quiz-result-cat">' + esc(categoryName(tool.category)) + "</span>" +
         "<strong>" + esc(tool.name) + "</strong><span>" + esc(tool.tagline) + "</span>" +
         '<span class="quiz-result-meta">' + esc(toolPrice(tool)) + " · " + esc(accessLabel(tool)) + "</span></span>" +

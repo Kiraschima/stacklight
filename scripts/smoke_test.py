@@ -259,6 +259,10 @@ def main() -> None:
         check("tool: alternatives link", ws.eval("document.querySelector('a[href$=\"alternatives/chatgpt.html\"]') !== null"))
         check("tool: trust panel", ws.eval("document.querySelector('.trust-panel') !== null"))
         check(
+            "tool: logo",
+            (ws.eval("(document.querySelector('.tool-detail-title img') || {}).getAttribute('src')") or "").endswith("/assets/logos/chatgpt.png"),
+        )
+        check(
             "tool: og image",
             (ws.eval("(document.querySelector('meta[property=\"og:image\"]') || {}).content") or "").endswith("/assets/og/tools/chatgpt.png"),
         )
@@ -287,6 +291,7 @@ def main() -> None:
         time.sleep(0.3)
         total = ws.eval("document.querySelectorAll('[data-tool-card]').length")
         check("catalog: reset", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == total)
+        check("catalog: logos", ws.eval("document.querySelectorAll('.tool-card .tool-mark-logo img').length") == total)
         ws.eval("document.querySelector('[data-price-filter]').value='paid';document.querySelector('[data-price-filter]').dispatchEvent(new Event('change',{bubbles:true}));")
         time.sleep(0.3)
         paid = ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length")
@@ -297,6 +302,7 @@ def main() -> None:
         ws.eval("localStorage.setItem('stacklight:saved', JSON.stringify(['chatgpt','canva']))")
         navigate(ws, BASE_URL + "/saved.html")
         check("saved: cards", ws.eval("document.querySelectorAll('.saved-card').length") == 2)
+        check("saved: logos", ws.eval("document.querySelectorAll('.saved-card .tool-mark-logo img').length") == 2)
         check("saved: empty hidden", ws.eval("document.querySelector('[data-saved-empty]').hidden") is True)
         ws.eval("document.querySelector('.saved-card [data-save]').click()")
         time.sleep(0.3)
@@ -306,6 +312,7 @@ def main() -> None:
         # Compare page from query
         navigate(ws, BASE_URL + "/compare.html?tools=chatgpt,claude")
         check("compare: columns", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 3)
+        check("compare: logos", ws.eval("document.querySelectorAll('.compare-table .tool-mark-logo img').length") == 2)
         check("compare: rows", ws.eval("document.querySelectorAll('.compare-table tbody tr').length") == 9)
         check("compare: caption", ws.eval("document.querySelectorAll('.compare-table caption').length") == 1)
         check("compare: column scope", ws.eval("document.querySelectorAll('.compare-table thead th[scope=\"col\"]').length") == 3)
@@ -405,7 +412,7 @@ def main() -> None:
         check("mediakit: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "mediakit-light", full=True)
         navigate(ws, BASE_URL + "/changelog.html")
-        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 5)
+        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 6)
         check("changelog: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "changelog-light", full=True)
 

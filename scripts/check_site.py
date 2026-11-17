@@ -20,6 +20,7 @@ TOOL_REQUIRED = (
     "slug",
     "name",
     "mark",
+    "logo",
     "color",
     "category",
     "tagline",
@@ -86,6 +87,17 @@ def parse_date(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def png_size(path: Path) -> tuple[int, int] | None:
+    """Return PNG dimensions from the IHDR chunk, or None for a non-PNG file."""
+    try:
+        header = path.read_bytes()[:24]
+    except OSError:
+        return None
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
 
 
 def unique_slugs(items: list[dict], label: str, errors: list[str]) -> set[str]:
@@ -170,6 +182,20 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
                 errors.append(f"tools.json [{slug}]: alternative ссылается на себя")
             elif alt not in tool_slugs:
                 errors.append(f"tools.json [{slug}]: неизвестная alternative «{alt}»")
+        logo = str(tool.get("logo") or "")
+        expected_logo = f"assets/logos/{slug}.png"
+        if logo != expected_logo:
+            errors.append(f"tools.json [{slug}]: logo должен быть «{expected_logo}»")
+        else:
+            logo_path = content.parent / logo
+            if not logo_path.is_file():
+                errors.append(f"tools.json [{slug}]: нет файла логотипа {logo}")
+            else:
+                size = png_size(logo_path)
+                if size is None:
+                    errors.append(f"tools.json [{slug}]: логотип {logo} не PNG")
+                elif min(size) < 48:
+                    errors.append(f"tools.json [{slug}]: логотип {logo} меньше 48 px ({size[0]}x{size[1]})")
 
     guide_dir = content / "guides"
     guides = []
@@ -286,6 +312,7 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
 
     counts.update(
         tools=len(tools),
+        logos=sum(1 for tool in tools if tool.get("logo")),
         categories=len(categories),
         guides=len(guides),
         pages=len(pages),
@@ -334,6 +361,11 @@ def check_docs(docs: Path, counts: dict[str, int]) -> list[str]:
     for name in required_files:
         if not (docs / name).is_file():
             errors.append(f"docs: нет файла {name}")
+
+    logo_dir = docs / "assets" / "logos"
+    logo_files = list(logo_dir.glob("*.png")) if logo_dir.is_dir() else []
+    if len(logo_files) < counts.get("logos", 0):
+        errors.append(f"docs: {len(logo_files)} PNG-логотипов, ожидалось {counts.get('logos', 0)}")
 
     manifest_path = docs / "manifest.webmanifest"
     if manifest_path.is_file():
@@ -418,7 +450,7 @@ def main() -> int:
     html_count = len(list(docs.rglob("*.html"))) if docs.is_dir() else 0
     print(
         "content: "
-        f"{counts['tools']} tools | {counts['categories']} categories | {counts['guides']} guides | "
+        f"{counts['tools']} tools | {counts['logos']} logos | {counts['categories']} categories | {counts['guides']} guides | "
         f"{counts['stacks']} stacks | {counts['comparisons']} comparisons | "
         f"{counts['alternatives']} alternatives pages | {counts['newsletter']} newsletter issues"
     )

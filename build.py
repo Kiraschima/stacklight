@@ -208,7 +208,7 @@ def build_sitemap(ctx: Ctx) -> str:
     paths += [f"guides/{g['slug']}.html" for g in ctx.guides]
     seen = set()
     rows = []
-    today = "2026-11-16"
+    today = "2026-11-17"
     for path in paths:
         if path in seen:
             continue
@@ -229,7 +229,7 @@ def build_rss(ctx: Ctx) -> str:
             d = dt.datetime.fromisoformat(g.get("date", "2026-11-01")).replace(tzinfo=dt.timezone(dt.timedelta(hours=3)))
             pub = email.utils.format_datetime(d)
         except Exception:
-            pub = "Mon, 16 Nov 2026 00:00:00 +0300"
+            pub = "Tue, 17 Nov 2026 00:00:00 +0300"
         link = f"{base}/guides/{g['slug']}.html"
         items.append(
             "    <item>\n"
@@ -248,7 +248,7 @@ def build_rss(ctx: Ctx) -> str:
         f"    <link>{xml_escape(base)}/</link>\n"
         f"    <description>{xml_escape(ctx.site['description'])}</description>\n"
         "    <language>ru</language>\n"
-        f"    <lastBuildDate>Mon, 16 Nov 2026 12:00:00 +0300</lastBuildDate>\n"
+        f"    <lastBuildDate>Tue, 17 Nov 2026 12:00:00 +0300</lastBuildDate>\n"
         + "\n".join(items)
         + "\n  </channel>\n</rss>\n"
     )

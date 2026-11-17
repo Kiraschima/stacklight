@@ -797,9 +797,15 @@ def ad_slot(ctx: Ctx, label: str = "Реклама") -> str:
 </aside>"""
 
 
-def tool_mark(tool: dict, size: str = "md") -> str:
+def tool_mark(ctx: Ctx, tool: dict, size: str = "md") -> str:
     color = tool.get("color", "#11130f")
     ink = contrast_ink(color)
+    logo = str(tool.get("logo") or "").strip()
+    if logo:
+        return (
+            f'<span class="tool-mark tool-mark-{size} tool-mark-logo" style="--brand:{esc(color)};--brand-ink:{ink}" aria-hidden="true">'
+            f'<img src="{esc(ctx.u(logo))}" alt="" loading="lazy" decoding="async"></span>'
+        )
     return (
         f'<span class="tool-mark tool-mark-{size}" style="--brand:{esc(color)};--brand-ink:{ink}" aria-hidden="true">'
         f'{esc(tool.get("mark", tool["name"][:2]))}</span>'
@@ -821,7 +827,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     return f"""
 <article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-free="{str(bool(tool.get("freePlan"))).lower()}" data-access="{esc(tool.get("russiaAccess", ""))}" data-ru-ui="{str(bool(tool.get("russianUI"))).lower()}" data-ru-card="{str(bool(tool.get("ruCard"))).lower()}" data-price-usd="{esc(tool.get("priceUsd", ""))}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
   <div class="tool-card-head">
-    {tool_mark(tool)}
+    {tool_mark(ctx, tool)}
     <div class="tool-score"><span>{tool["rating"]}</span><small>/5</small></div>
   </div>
   <div class="tool-card-body">
@@ -848,7 +854,7 @@ def inline_tool_card(ctx: Ctx, tool: dict) -> str:
     return f"""
 <div class="inline-tool">
   <div class="inline-tool-main">
-    {tool_mark(tool, "sm")}
+    {tool_mark(ctx, tool, "sm")}
     <div>
       <div class="inline-tool-kicker">{esc(cat)} · {tool["rating"]}/5</div>
       <a class="inline-tool-name" href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a>

@@ -211,9 +211,34 @@ def content_header(draw: ImageDraw.ImageDraw, eyebrow: str, title: str, subtitle
     return y
 
 
-def tool_tile(draw: ImageDraw.ImageDraw, tool: dict, x: int = 944, y: int = 172, size: int = 164) -> None:
+LOGO_CACHE: dict[str, Image.Image | None] = {}
+
+
+def load_logo(tool: dict) -> Image.Image | None:
+    rel = str(tool.get("logo") or "").strip()
+    if not rel:
+        return None
+    path = ROOT / rel
+    key = str(path)
+    if key not in LOGO_CACHE:
+        try:
+            LOGO_CACHE[key] = Image.open(path).convert("RGBA")
+        except Exception:  # noqa: BLE001 - fall back to the letter mark
+            LOGO_CACHE[key] = None
+    return LOGO_CACHE[key]
+
+
+def tool_tile(img: Image.Image, draw: ImageDraw.ImageDraw, tool: dict, x: int = 944, y: int = 172, size: int = 164) -> None:
     color = tool.get("color") or DARK
     draw.rounded_rectangle((x + 9, y + 9, x + size + 9, y + size + 9), radius=38, fill=DARK)
+    logo = load_logo(tool)
+    if logo is not None:
+        draw.rounded_rectangle((x, y, x + size, y + size), radius=38, fill=CARD, outline=color, width=3)
+        inner = int(size * 0.62)
+        tile = logo.copy()
+        tile.thumbnail((inner, inner), Image.LANCZOS)
+        img.paste(tile, (x + (size - tile.width) // 2, y + (size - tile.height) // 2), tile)
+        return
     draw.rounded_rectangle((x, y, x + size, y + size), radius=38, fill=color)
     mark = str(tool.get("mark") or tool["name"][:2])
     mark_size = 66 if len(mark) <= 2 else 56 if len(mark) == 3 else 44
@@ -337,7 +362,7 @@ def main() -> int:
                 pill="Обзор · 2026",
                 meta=["Цена в рублях", "Доступ из РФ", "Проверено вручную"],
             )
-            tool_tile(draw, tool)
+            tool_tile(img, draw, tool)
             draw.text((1026, 390), str(tool["rating"]), font=font("serif_italic", 62), fill=ACCENT, anchor="mm")
             draw.text((1096, 402), "/ 5", font=font("sans", 24), fill=MUTED, anchor="lm")
             draw.text((1026, 440), "ОЦЕНКА STACKLIGHT", font=font("sans_bold", 15), fill=MUTED, anchor="mm")
@@ -412,8 +437,8 @@ def main() -> int:
                 meta=["Цена", "Доступ из РФ", "Короткий вывод"],
             )
             size = 104
-            tool_tile(draw, left, x=892, y=178, size=size)
-            tool_tile(draw, right, x=1020, y=178, size=size)
+            tool_tile(img, draw, left, x=892, y=178, size=size)
+            tool_tile(img, draw, right, x=1020, y=178, size=size)
             draw.text((1008, 380), "vs", font=font("serif_italic", 66), fill=ACCENT, anchor="mm")
             draw.text((1008, 440), "цена · доступ · задача", font=font("sans_bold", 15), fill=MUTED, anchor="mm")
             save(img, path)
@@ -431,7 +456,7 @@ def main() -> int:
                 pill="Подборка · 2026",
                 meta=["3 замены", "Цена и доступ", "Без воды"],
             )
-            tool_tile(draw, tool)
+            tool_tile(img, draw, tool)
             draw.text((1026, 390), "3", font=font("serif_italic", 66), fill=ACCENT, anchor="mm")
             draw.text((1026, 448), "АЛЬТЕРНАТИВЫ", font=font("sans_bold", 15), fill=MUTED, anchor="mm")
             draw.text((1026, 482), "с ценой и доступом", font=font("sans", 15), fill=FAINT, anchor="mm")

@@ -47,7 +47,7 @@ def home(ctx: Ctx) -> str:
         weekly_items.append(
             f"""
 <div class="stack-item">
-  <div class="stack-item-left">{tool_mark(tool, "sm")}<div><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a><span>{esc(item['role'])}</span></div></div>
+  <div class="stack-item-left">{tool_mark(ctx, tool, "sm")}<div><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a><span>{esc(item['role'])}</span></div></div>
   <span class="stack-item-price">{esc(tool['pricing'].split('·')[0].strip())}</span>
 </div>"""
         )
@@ -61,7 +61,7 @@ def home(ctx: Ctx) -> str:
 
     stack_cards = []
     for stack in site["stacks"]:
-        marks = "".join(tool_mark(ctx.tool(s), "xs") for s in stack["tools"])
+        marks = "".join(tool_mark(ctx, ctx.tool(s), "xs") for s in stack["tools"])
         stack_cards.append(
             f"""
 <a class="stack-card" href="{ctx.u(stack['href'])}">
@@ -359,7 +359,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('tools/index.html')}">Инструменты</a><span>/</span><span>{esc(tool['name'])}</span></nav>
   <header class="tool-detail-head">
     <div class="tool-detail-title">
-      {tool_mark(tool, "lg")}
+      {tool_mark(ctx, tool, "lg")}
       <div>
         <div class="tool-kicker"><a href="{ctx.u('categories/' + cat['slug'] + '.html')}">{esc(cat['name'])}</a></div>
         <h1>{esc(tool['name'])}</h1>
@@ -1297,7 +1297,7 @@ def free_tools_page(ctx: Ctx) -> str:
         rows.append(
             f"""
         <tr>
-          <td><a class="free-table-name" href="{ctx.u('tools/' + tool['slug'] + '.html')}">{tool_mark(tool, 'xs')}<span><strong>{esc(tool['name'])}</strong><small>{esc(ctx.category_name(tool['category']))}</small></span></a></td>
+          <td><a class="free-table-name" href="{ctx.u('tools/' + tool['slug'] + '.html')}">{tool_mark(ctx, tool, 'xs')}<span><strong>{esc(tool['name'])}</strong><small>{esc(ctx.category_name(tool['category']))}</small></span></a></td>
           <td>{esc(tool['pricing'])}</td>
           <td><span class="access-pill {access_class}">{esc(access_label)}</span></td>
           <td>{'Да' if tool.get('russianUI') else '—'}</td>
@@ -1727,7 +1727,7 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
         alt_cards.append(
             f"""
       <article class="alt-card">
-        <div class="alt-card-head">{tool_mark(alt)}<span class="alt-card-rank">0{index}</span></div>
+        <div class="alt-card-head">{tool_mark(ctx, alt)}<span class="alt-card-rank">0{index}</span></div>
         <span class="eyebrow">{esc(ctx.category_name(alt['category']))}</span>
         <h3><a href="{ctx.u('tools/' + alt['slug'] + '.html')}">{esc(alt['name'])}</a></h3>
         <p>{esc(alt['tagline'])}</p>
@@ -1812,7 +1812,7 @@ def alternative_detail(ctx: Ctx, tool: dict) -> str:
   <div class="container">
     <div class="alt-summary">
       <div class="alt-original">
-        <div class="alt-original-head">{tool_mark(tool)}<div><span class="eyebrow">Оригинал</span><h2>{esc(tool['name'])}</h2></div><span class="alt-original-score">{tool['rating']}</span></div>
+        <div class="alt-original-head">{tool_mark(ctx, tool)}<div><span class="eyebrow">Оригинал</span><h2>{esc(tool['name'])}</h2></div><span class="alt-original-score">{tool['rating']}</span></div>
         <p>{esc(tool['tagline'])}</p>
         <div class="alt-original-meta"><span>{esc(tool['pricing'])}</span><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span></div>
         <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Полный обзор {icon('arrow-right', 'icon icon-xs')}</a>
@@ -1908,7 +1908,7 @@ def comparisons_index(ctx: Ctx) -> str:
             cards.append(
                 f"""
         <a class="vs-index-card" href="{ctx.u('comparisons/' + pair['left'] + '-vs-' + pair['right'] + '.html')}">
-          <div class="vs-index-marks">{tool_mark(left, 'xs')}<span>vs</span>{tool_mark(right, 'xs')}</div>
+          <div class="vs-index-marks">{tool_mark(ctx, left, 'xs')}<span>vs</span>{tool_mark(ctx, right, 'xs')}</div>
           <h3>{esc(left['name'])} <em>или</em> {esc(right['name'])}</h3>
           <p>{esc(pair['angle'])}</p>
           <span class="vs-index-more">Сравнить {icon('arrow-right', 'icon icon-xs')}</span>
@@ -2002,7 +2002,7 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
         cons = "".join(f"<li>{inline_md(c)}</li>" for c in tool.get("cons", [])[:2])
         pros_cons += f"""
       <div class="vs-deep-col">
-        <div class="vs-deep-head">{tool_mark(tool, 'xs')}<h2>{esc(tool['name'])}</h2><span>{tool['rating']}</span></div>
+        <div class="vs-deep-head">{tool_mark(ctx, tool, 'xs')}<h2>{esc(tool['name'])}</h2><span>{tool['rating']}</span></div>
         <h3>Что хорошо</h3><ul>{pros}</ul>
         <h3>Где осторожно</h3><ul>{cons}</ul>
         <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Полный обзор {icon('arrow-right', 'icon icon-xs')}</a>
@@ -2076,7 +2076,7 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
     <div class="vs-table-scroll">
       <table class="vs-table">
         <caption class="sr-only">Сравнение {esc(left['name'])} и {esc(right['name'])}</caption>
-        <thead><tr><th scope="col">Критерий</th><th scope="col">{tool_mark(left, 'xs')}<span>{esc(left['name'])}</span></th><th scope="col">{tool_mark(right, 'xs')}<span>{esc(right['name'])}</span></th></tr></thead>
+        <thead><tr><th scope="col">Критерий</th><th scope="col">{tool_mark(ctx, left, 'xs')}<span>{esc(left['name'])}</span></th><th scope="col">{tool_mark(ctx, right, 'xs')}<span>{esc(right['name'])}</span></th></tr></thead>
         <tbody>{table_rows}</tbody>
       </table>
     </div>
@@ -2142,7 +2142,7 @@ def stacks_index(ctx: Ctx) -> str:
     cards = []
     for index, stack in enumerate(ctx.stacks, start=1):
         marks = "".join(
-            tool_mark(ctx.tool(item["slug"]), "xs") for item in stack["tools"][:5] if item["slug"] in ctx.tool_map
+            tool_mark(ctx, ctx.tool(item["slug"]), "xs") for item in stack["tools"][:5] if item["slug"] in ctx.tool_map
         )
         cards.append(
             f"""
@@ -2209,7 +2209,7 @@ def stack_detail(ctx: Ctx, stack: dict) -> str:
         tool_rows.append(
             f"""
       <div class="stack-tool">
-        <div class="stack-tool-mark">{tool_mark(tool)}</div>
+        <div class="stack-tool-mark">{tool_mark(ctx, tool)}</div>
         <div class="stack-tool-body"><span class="eyebrow">{esc(item['role'])}</span><h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a></h3><p>{esc(item['why'])}</p></div>
         <div class="stack-tool-side"><strong>{esc(rub_price(ctx, tool) or tool['pricing'])}</strong><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span><a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a></div>
       </div>"""
@@ -2229,7 +2229,7 @@ def stack_detail(ctx: Ctx, stack: dict) -> str:
         for slug in stack.get("guides", [])
         if slug in ctx.guide_map
     )
-    marks = "".join(tool_mark(tool, "xs") for _, tool in tools)
+    marks = "".join(tool_mark(ctx, tool, "xs") for _, tool in tools)
     content = f"""
 <div class="page-head stack-head">
   <div class="container">
@@ -2399,7 +2399,7 @@ def newsletter_issue(ctx: Ctx, issue: dict) -> str:
         picks.append(
             f"""
       <a class="issue-pick" href="{ctx.u('tools/' + tool['slug'] + '.html')}">
-        {tool_mark(tool, 'xs')}
+        {tool_mark(ctx, tool, 'xs')}
         <span><strong>{esc(tool['name'])}</strong><small>{esc(rub_price(ctx, tool) or tool['pricing'])} · {esc(_access_label(tool))}</small></span>
         {icon('arrow-right', 'icon icon-xs')}
       </a>"""
