@@ -279,6 +279,7 @@ def analytics_head(ctx: Ctx) -> str:
 (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
 for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
 k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
+window.__stacklightMetrika=%ID%;
 ym(%ID%,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/%ID%" style="position:absolute; left:-9999px;" alt=""></div></noscript>"""
@@ -644,6 +645,14 @@ def footer(ctx: Ctx) -> str:
         f'<a href="{ctx.u("guides/" + g["slug"] + ".html")}">{esc(g["title"])}</a>' for g in ctx.latest_guides()[:3]
     )
     year = 2026
+    social = ctx.site.get("social") or {}
+    telegram = str(ctx.site.get("telegram") or social.get("telegram") or "").strip()
+    telegram_link = (
+        f'\n          <a href="{esc(telegram)}" rel="noopener">'
+        f'{icon("telegram", "icon icon-xs")} Telegram</a>'
+        if telegram.startswith("https://")
+        else ""
+    )
     return f"""
 <footer class="site-footer">
   <div class="container">
@@ -661,7 +670,7 @@ def footer(ctx: Ctx) -> str:
           <a href="{ctx.u('stacks/index.html')}">Готовые стеки</a>
           <a href="{ctx.u('calculator.html')}">Калькулятор</a>
           <a href="{ctx.u('free.html')}">Бесплатные</a>
-          <a href="{ctx.u('glossary.html')}">Словарь</a>
+          <a href="{ctx.u('glossary.html')}">Словарь</a>{telegram_link}
         </nav>
       </div>
       <div class="footer-col">

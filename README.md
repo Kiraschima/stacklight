@@ -145,6 +145,7 @@ tools: "chatgpt, claude, canva"
 | `verification.yandex` | Код подтверждения Яндекс.Вебмастера. Попадёт в `<meta name="yandex-verification">`. |
 | `verification.google` | Код Google Search Console. Попадёт в `<meta name="google-site-verification">`. |
 | `monetization.yandexMetrikaId` | Номер счётчика Яндекс.Метрики. Только цифры. |
+| `telegram` | Ссылка на Telegram-канал вида `https://t.me/name`. Выводится в подвале сайта. |
 | `cname` | Оставьте пустым: на Apache/hoster.by файл `CNAME` не нужен. |
 
 После изменений пересоберите сайт: `python build.py`. Сборка создаёт `docs/.htaccess` с HTTPS/www-редиректами, зеркалом `.site`, 404, gzip, кэшем и security-заголовками.
@@ -282,6 +283,18 @@ python scripts/deploy.py
 ```
 
 GitHub Pages не используется: репозиторий приватный, публикация идёт только на hoster.by.
+
+## Маркетинг и запуск
+
+Папка `marketing/` не участвует в сборке сайта. Это рабочие материалы для запуска:
+
+| Файл | Что внутри |
+| --- | --- |
+| [`marketing/launch-plan.md`](marketing/launch-plan.md) | План на 14 дней: чек-лист до публикации, день 0, первая и вторая недели, UTM, цели Метрики, чего не делать. |
+| [`marketing/where-to-list.md`](marketing/where-to-list.md) | Площадки для размещения, ограничения, единая карточка продукта и дневник размещений. |
+| [`marketing/announcements.md`](marketing/announcements.md) | Готовые тексты: Telegram, vc.ru, Habr, Product Radar, TenChat, письма партнёрам и площадкам. |
+
+События `affiliate_click`, `newsletter_signup`, `quiz_complete`, `lead_submit` и `contact_form` уходят в Метрику через `reachGoal`, а также в Plausible, GA4 и `dataLayer`. Создайте в Метрике цели типа «JavaScript-событие» с этими же идентификаторами.
 
 ## Технические детали
 

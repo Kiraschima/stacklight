@@ -74,6 +74,9 @@
     try {
       if (window.plausible) window.plausible(event, { props: props || {} });
       if (window.gtag) window.gtag("event", event, props || {});
+      if (window.ym && window.__stacklightMetrika) {
+        window.ym(window.__stacklightMetrika, "reachGoal", event, props || {});
+      }
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push(Object.assign({ event: event }, props || {}));
     } catch (e) {

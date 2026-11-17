@@ -135,6 +135,10 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     if parsed_url.path not in ("", "/"):
         errors.append("site.json: url должен указывать на корень домена, без пути")
 
+    telegram = str(site.get("telegram", "")).strip()
+    if telegram and not re.fullmatch(r"https://t\.me/[A-Za-z0-9_]{4,64}", telegram):
+        errors.append("site.json: telegram должен быть ссылкой вида https://t.me/name")
+
     verification = site.get("verification") or {}
     for key, label in (("yandex", "Яндекс.Вебмастера"), ("google", "Google Search Console")):
         value = str(verification.get(key, "")).strip()
