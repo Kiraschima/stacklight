@@ -35,6 +35,14 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
+  function rub(value) {
+    var n = Math.round(Number(value) || 0);
+    try {
+      return new Intl.NumberFormat("ru-RU").format(n) + " ₽";
+    } catch (e) {
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " ₽";
+    }
+  }
   function read(key, fallback) {
     try {
       var raw = localStorage.getItem(key);
@@ -485,6 +493,15 @@
         haystack: (c.name + " " + c.job + " " + c.description).toLowerCase()
       });
     });
+    (DATA.glossary || []).forEach(function (g) {
+      items.push({
+        title: g.term,
+        desc: g.definition,
+        href: "glossary.html#" + g.slug,
+        type: "Словарь",
+        haystack: (g.term + " " + g.definition).toLowerCase()
+      });
+    });
     STATIC_PAGES.forEach(function (p) {
       items.push({
         title: p.title,
@@ -836,6 +853,434 @@
     });
   }
 
+  /* ------------------------------- Glossary ---------------------------- */
+
+  function initGlossary() {
+    var input = $("[data-glossary-search]");
+    var list = $("[data-glossary-list]");
+    if (!list) return;
+    var terms = $$("[data-glossary-term]", list);
+    var groups = $$("[data-glossary-group]", list);
+    var count = $("[data-glossary-count]");
+    var empty = $("[data-glossary-empty]");
+
+    function apply() {
+      var q = (input && input.value ? input.value : "").trim().toLowerCase();
+      var visible = 0;
+      terms.forEach(function (term) {
+        var match = !q || (term.getAttribute("data-search") || "").indexOf(q) > -1;
+        term.hidden = !match;
+        if (match) visible++;
+      });
+      groups.forEach(function (group) {
+        group.hidden = !group.querySelector("[data-glossary-term]:not([hidden])");
+      });
+      if (count) {
+        var word = visible % 10 === 1 && visible % 100 !== 11
+          ? "термин"
+          : visible % 10 >= 2 && visible % 10 <= 4 && !(visible % 100 >= 12 && visible % 100 <= 14)
+            ? "термина"
+            : "терминов";
+        count.textContent = visible + " " + word;
+      }
+      if (empty) empty.hidden = visible > 0;
+      list.hidden = visible === 0;
+    }
+
+    if (input) input.addEventListener("input", debounce(apply, 80));
+    apply();
+  }
+
+  /* --------------------------------- Quiz ------------------------------ */
+
+  function initQuiz() {
+    var root = $("[data-quiz]");
+    if (!root) return;
+    var form = $("[data-quiz-form]", root);
+    var steps = $$("[data-quiz-step]", root);
+    var result = $("[data-quiz-result]", root);
+    var back = $("[data-quiz-back]", root);
+    var next = $("[data-quiz-next]", root);
+    var note = $("[data-quiz-note]", root);
+    var progress = $("[data-quiz-progress]", root);
+    if (!form || !steps.length || !result) return;
+    var current = 0;
+    var answers = {};
+
+    function readInput(input) {
+      var cats = {};
+      try {
+        cats = JSON.parse(input.getAttribute("data-cats") || "{}");
+      } catch (e) {
+        cats = {};
+      }
+      return {
+        label: input.getAttribute("data-label") || input.value,
+        cats: cats,
+        ease: input.getAttribute("data-ease") || "",
+        budget: input.getAttribute("data-budget") || "",
+        access: input.getAttribute("data-access") || "",
+        team: input.getAttribute("data-team") || ""
+      };
+    }
+
+    function currentAnswer() {
+      var input = form.querySelector("[data-quiz-step='" + current + "'] input:checked");
+      return input ? readInput(input) : null;
+    }
+
+    function drawStep() {
+      steps.forEach(function (step, index) {
+        step.classList.toggle("is-active", index === current);
+      });
+      var answer = currentAnswer();
+      if (back) back.disabled = current === 0;
+      if (next) {
+        next.disabled = !answer;
+        next.innerHTML = (current === steps.length - 1 ? "Показать стек" : "Далее") +
+          ' <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+      }
+      if (note) note.textContent = answer ? "Можно изменить ответ и вернуться" : "Выберите вариант, чтобы продолжить";
+      if (progress) progress.style.width = Math.round(((current + 1) / steps.length) * 100) + "%";
+    }
+
+    function accessLabel(tool) {
+      if (tool.russiaAccess === "without_vpn") return "Без VPN";
+      if (tool.russiaAccess === "vpn") return "Нужен VPN";
+      if (tool.russiaAccess === "blocked") return "Недоступен из РФ";
+      return "Уточняйте доступ";
+    }
+
+    function toolPrice(tool) {
+      if (tool.priceRub) return tool.priceRub;
+      var usd = Number(tool.priceUsd);
+      if (!isNaN(usd) && usd > 0) return "≈ " + rub(usd * RUB_RATE) + "/" + (tool.priceUnit || "мес");
+      if (tool.freePlan) return "Есть free-тариф";
+      return "Цена на сайте";
+    }
+
+    function card(tool) {
+      var color = tool.color || "#191811";
+      var ink = isLight(color) ? "#11130f" : "#ffffff";
+      return (
+        '<a class="quiz-result-card" href="' + url("tools/" + tool.slug + ".html") + '">' +
+        '<span class="quiz-result-mark" style="--brand:' + esc(color) + ";--brand-ink:" + ink + '">' + esc(tool.mark || tool.name.slice(0, 2)) + "</span>" +
+        '<span class="quiz-result-copy"><span class="quiz-result-cat">' + esc(categoryName(tool.category)) + "</span>" +
+        "<strong>" + esc(tool.name) + "</strong><span>" + esc(tool.tagline) + "</span>" +
+        '<span class="quiz-result-meta">' + esc(toolPrice(tool)) + " · " + esc(accessLabel(tool)) + "</span></span>" +
+        '<span class="quiz-result-rating">' + tool.rating + "</span></a>"
+      );
+    }
+
+    function recommend() {
+      var task = answers.task || { cats: {}, label: "" };
+      var ease = answers.ease || {};
+      var budget = answers.budget || {};
+      var access = answers.access || {};
+      var team = answers.team || {};
+      var pool = TOOLS.slice();
+      var accessFiltered = false;
+
+      if (access.access === "strict") {
+        var strict = TOOLS.filter(function (t) { return t.russiaAccess === "without_vpn" && t.ruCard; });
+        if (strict.length >= 3) {
+          pool = strict;
+          accessFiltered = true;
+        }
+      }
+
+      if (budget.budget === "free") {
+        pool = pool.filter(function (t) { return t.freePlan; });
+      } else if (budget.budget && budget.budget !== "any") {
+        var max = Number(budget.budget);
+        pool = pool.filter(function (t) {
+          var usd = Number(t.priceUsd) || 0;
+          return t.freePlan || usd === 0 || usd * RUB_RATE <= max;
+        });
+      }
+
+      if (pool.length < 3) pool = TOOLS.slice();
+
+      var scored = pool.map(function (tool) {
+        var score = 0;
+        Object.keys(task.cats || {}).forEach(function (slug) {
+          if (tool.category === slug) score += task.cats[slug] * 10;
+        });
+        score += (Number(tool.rating) - 4) * 6;
+        if (tool.featured) score += 1;
+
+        if (ease.ease === "high") score += (Number(tool.scores && tool.scores.ease) || 0) * 1.3;
+        if (ease.ease === "low") score += (Number(tool.scores && tool.scores.depth) || 0) * 1.3;
+
+        var usd = Number(tool.priceUsd) || 0;
+        if (budget.budget === "free") score += 8;
+        else if (budget.budget && budget.budget !== "any") {
+          if (usd === 0 || usd * RUB_RATE <= Number(budget.budget)) score += 8;
+          else score -= 20;
+        }
+
+        if (access.access === "strict") {
+          score += tool.russiaAccess === "without_vpn" ? 10 : -40;
+          if (tool.ruCard) score += 6;
+        } else if (access.access === "prefer") {
+          if (tool.russiaAccess === "without_vpn") score += 7;
+          if (tool.russianUI) score += 3;
+          if (tool.ruCard) score += 3;
+          if (tool.russiaAccess === "blocked") score -= 12;
+        }
+
+        if (team.team === "team" || team.team === "company") {
+          if (["sales-support", "automation", "productivity"].indexOf(tool.category) > -1) score += 4;
+        }
+        if (team.team === "clients" && tool.category === "sales-support") score += 5;
+        if (team.team === "solo") {
+          if ((Number(tool.scores && tool.scores.ease) || 0) >= 9) score += 3;
+          if (usd > 30) score -= 4;
+        }
+        return { tool: tool, score: score };
+      });
+
+      scored.sort(function (a, b) { return b.score - a.score; });
+      var picked = [];
+      scored.forEach(function (item) {
+        if (picked.length >= 3) return;
+        if (picked.length < 2 && picked.some(function (p) { return p.tool.category === item.tool.category; })) return;
+        picked.push(item);
+      });
+      scored.forEach(function (item) {
+        if (picked.length < 3 && picked.indexOf(item) === -1) picked.push(item);
+      });
+      return { items: picked, accessFiltered: accessFiltered, budget: budget.budget, access: access.access };
+    }
+
+    function showResult() {
+      var data = recommend();
+      var labels = Object.keys(answers).map(function (key) { return answers[key].label; }).filter(Boolean);
+      var reasons = [];
+      if (data.accessFiltered) reasons.push("только сервисы без VPN и с оплатой картой РФ");
+      if (data.budget === "free") reasons.push("только бесплатные тарифы");
+      else if (data.budget && data.budget !== "any") reasons.push("бюджет до " + rub(data.budget) + " в месяц");
+      form.hidden = true;
+      result.hidden = false;
+      if (progress) progress.style.width = "100%";
+      result.innerHTML =
+        '<span class="eyebrow">Ваш стек</span>' +
+        "<h2>Три инструмента, с которых стоит начать</h2>" +
+        '<p class="quiz-result-lead">Вы выбрали: <strong>' + esc(labels.join(" · ")) + "</strong>." +
+        (reasons.length ? " Учли: " + esc(reasons.join(", ")) + "." : "") + "</p>" +
+        '<div class="quiz-result-list">' + data.items.map(function (item) { return card(item.tool); }).join("") + "</div>" +
+        '<div class="quiz-result-note">Проверьте первый инструмент на реальной задаче. Если не подойдёт — вернитесь и измените ответы: подбор пересчитается.</div>' +
+        '<div class="quiz-result-actions"><a class="btn btn-accent" href="' + url("tools/index.html") + '">Открыть каталог</a>' +
+        '<a class="btn btn-outline" href="' + url("compare.html") + '">Сравнить вручную</a>' +
+        '<button class="btn btn-ghost" type="button" data-quiz-restart>Пройти заново</button></div>';
+      track("quiz_complete", {
+        tools: data.items.map(function (item) { return item.tool.slug; }).join(","),
+        budget: data.budget || "any",
+        access: data.access || "any"
+      });
+    }
+
+    function restart() {
+      form.reset();
+      answers = {};
+      current = 0;
+      form.hidden = false;
+      result.hidden = true;
+      result.innerHTML = "";
+      drawStep();
+    }
+
+    form.addEventListener("change", function (event) {
+      var input = event.target.closest("input[type='radio']");
+      if (!input) return;
+      answers[current] = readInput(input);
+      drawStep();
+    });
+
+    if (next) {
+      next.addEventListener("click", function () {
+        if (!currentAnswer()) return;
+        if (current === steps.length - 1) {
+          showResult();
+          return;
+        }
+        current++;
+        drawStep();
+      });
+    }
+    if (back) {
+      back.addEventListener("click", function () {
+        if (current > 0) {
+          current--;
+          drawStep();
+        }
+      });
+    }
+    result.addEventListener("click", function (event) {
+      if (event.target.closest("[data-quiz-restart]")) restart();
+    });
+
+    drawStep();
+  }
+
+  /* ------------------------------ Calculator --------------------------- */
+
+  function initCalculator() {
+    var root = $("[data-calculator]");
+    if (!root) return;
+    var inputs = {};
+    var outputs = {};
+    var results = {};
+    $$("[data-calc]", root).forEach(function (el) { inputs[el.getAttribute("data-calc")] = el; });
+    $$("[data-calc-out]", root).forEach(function (el) { outputs[el.getAttribute("data-calc-out")] = el; });
+    $$("[data-calc-output]", root).forEach(function (el) { results[el.getAttribute("data-calc-output")] = el; });
+    var defaults = { hours: 8, people: 2, share: 30, rate: 1500, budget: 3000 };
+
+    function numeric(name, fallback) {
+      var el = inputs[name];
+      var value = el ? parseFloat(el.value) : NaN;
+      return isNaN(value) ? fallback : value;
+    }
+
+    function compute() {
+      var hours = Math.max(1, numeric("hours", defaults.hours));
+      var people = Math.max(1, numeric("people", defaults.people));
+      var share = Math.min(100, Math.max(0, numeric("share", defaults.share)));
+      var rate = Math.max(0, numeric("rate", defaults.rate));
+      var budget = Math.max(0, numeric("budget", defaults.budget));
+      var savedHours = hours * people * 4.33 * (share / 100);
+      var savedMoney = savedHours * rate;
+      var net = savedMoney - budget;
+      var year = net * 12;
+
+      if (outputs.hours) outputs.hours.textContent = hours + " ч";
+      if (outputs.people) outputs.people.textContent = people;
+      if (outputs.share) outputs.share.textContent = share + "%";
+      if (results.saved) results.saved.textContent = rub(savedMoney);
+      if (results["hours-saved"]) {
+        results["hours-saved"].textContent = (Math.round(savedHours * 10) / 10).toLocaleString("ru-RU") + " ч";
+      }
+      if (results.cost) results.cost.textContent = rub(budget);
+      if (results.net) {
+        results.net.textContent = rub(net);
+        results.net.classList.toggle("is-negative", net < 0);
+      }
+      if (results.year) {
+        results.year.textContent = rub(year);
+        results.year.classList.toggle("is-negative", year < 0);
+      }
+      if (results.verdict) {
+        results.verdict.classList.toggle("is-negative", net < 0);
+        if (savedMoney <= 0) {
+          results.verdict.textContent = "Заполните вводные, чтобы увидеть эффект.";
+        } else if (net <= 0) {
+          results.verdict.textContent = "При таких вводных инструменты не окупаются. Уменьшите бюджет или увеличьте долю автоматизации.";
+        } else if (savedMoney < budget * 1.5) {
+          results.verdict.textContent = "Эффект небольшой. Начните с одного инструмента и проверьте на практике.";
+        } else {
+          results.verdict.textContent = "Инструменты окупаются с запасом.";
+        }
+      }
+    }
+
+    Object.keys(inputs).forEach(function (name) {
+      inputs[name].addEventListener("input", compute);
+      inputs[name].addEventListener("change", compute);
+    });
+    $$("[data-calc-preset]", root).forEach(function (button) {
+      button.addEventListener("click", function () {
+        $$("[data-calc-preset]", root).forEach(function (el) { el.classList.remove("is-active"); });
+        button.classList.add("is-active");
+        if (inputs.share) inputs.share.value = button.getAttribute("data-calc-preset");
+        compute();
+      });
+    });
+    var reset = $("[data-calc-reset]", root);
+    if (reset) {
+      reset.addEventListener("click", function () {
+        Object.keys(defaults).forEach(function (name) {
+          if (inputs[name]) inputs[name].value = defaults[name];
+        });
+        $$("[data-calc-preset]", root).forEach(function (el) {
+          el.classList.toggle("is-active", el.getAttribute("data-calc-preset") === String(defaults.share));
+        });
+        compute();
+      });
+    }
+    compute();
+  }
+
+  /* ------------------------------ Lead form ---------------------------- */
+
+  function initLeadForms() {
+    $$("[data-lead-form]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var data = new FormData(form);
+        var name = String(data.get("name") || "").trim();
+        var contact = String(data.get("contact") || "").trim();
+        var consent = form.querySelector("input[name='consent']");
+        if (!name || !contact) {
+          toast("Укажите имя и контакт для ответа");
+          return;
+        }
+        if (consent && !consent.checked) {
+          toast("Нужно согласие на обработку данных");
+          return;
+        }
+        var payload = {
+          name: name,
+          contact: contact,
+          task: String(data.get("task") || ""),
+          budget: String(data.get("budget") || ""),
+          timeline: String(data.get("timeline") || ""),
+          message: String(data.get("message") || "")
+        };
+        track("lead_submit", { task: payload.task, budget: payload.budget });
+        var endpoint = form.getAttribute("data-endpoint") || "";
+        if (!endpoint) {
+          var mail = form.getAttribute("data-email") || "hello@stacklight.site";
+          var subject = encodeURIComponent("[Внедрение AI] Заявка со Stacklight");
+          var body = encodeURIComponent(
+            "Имя: " + payload.name + "\nКонтакт: " + payload.contact +
+            "\nЗадача: " + payload.task + "\nБюджет: " + payload.budget +
+            "\nСрок: " + payload.timeline + "\n\n" + payload.message
+          );
+          window.location.href = "mailto:" + mail + "?subject=" + subject + "&body=" + body;
+          toast("Открываем почтовый клиент с готовой заявкой.");
+          return;
+        }
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error("request failed");
+            form.reset();
+            toast("Заявка отправлена. Ответим в течение двух рабочих дней.");
+          })
+          .catch(function () {
+            toast("Не получилось отправить. Напишите на почту из формы.");
+          })
+          .then(function () {
+            if (btn) btn.disabled = false;
+          });
+      });
+    });
+  }
+
+  function initPrint() {
+    document.addEventListener("click", function (event) {
+      if (event.target.closest("[data-print]")) {
+        event.preventDefault();
+        window.print();
+      }
+    });
+  }
+
   function initAffiliateTracking() {
     document.addEventListener("click", function (event) {
       var link = event.target.closest('a[rel*="sponsored"]');
@@ -927,6 +1372,11 @@
   renderComparePage();
   initDirectory();
   initForms();
+  initLeadForms();
+  initQuiz();
+  initCalculator();
+  initGlossary();
+  initPrint();
   initAffiliateTracking();
   initCookie();
   initCopyLink();

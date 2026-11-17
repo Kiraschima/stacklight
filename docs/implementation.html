@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Внедрение AI для малого бизнеса — Stacklight</title>
+<meta name="description" content="Внедрение AI без магии: аудит процессов, подбор инструментов, запуск одного сценария и обучение команды. Оставьте заявку.">
+<link rel="canonical" href="https://kiraschima.github.io/stacklight/implementation.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f3efe6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stacklight">
+<meta property="og:title" content="Внедрение AI для малого бизнеса — Stacklight">
+<meta property="og:description" content="Внедрение AI без магии: аудит процессов, подбор инструментов, запуск одного сценария и обучение команды. Оставьте заявку.">
+<meta property="og:url" content="https://kiraschima.github.io/stacklight/implementation.html">
+<meta property="og:image" content="https://kiraschima.github.io/stacklight/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Внедрение AI для малого бизнеса — Stacklight">
+<meta name="twitter:description" content="Внедрение AI без магии: аудит процессов, подбор инструментов, запуск одного сценария и обучение команды. Оставьте заявку.">
+<meta name="twitter:image" content="https://kiraschima.github.io/stacklight/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/rss+xml" title="Stacklight — гайды" href="rss.xml">
+<link rel="preload" href="assets/fonts/onest-cyr.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/lora-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+<script>
+(function(){try{var k='stacklight:theme';var t=localStorage.getItem(k);if(t){t=t.replace(/^"|"$/g,'')}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;}catch(e){}})();
+document.documentElement.classList.add('js');
+</script>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","logo":"https://kiraschima.github.io/stacklight/assets/icon-512.png","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.","inLanguage":"ru-RU","publisher":{"@type":"Organization","name":"Stacklight"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://kiraschima.github.io/stacklight/"},{"@type":"ListItem","position":2,"name":"Внедрение AI","item":"https://kiraschima.github.io/stacklight/implementation.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Вы делаете внедрение сами или через подрядчиков?","acceptedAnswer":{"@type":"Answer","text":"Простые сценарии — сами: выбор инструментов, промпты, настройка и обучение. Сложные интеграции с CRM и внутренними системами делаем с проверенными подрядчиками. Границы работ и смету согласуем до старта."}},{"@type":"Question","name":"Можно ли начать без бюджета на инструменты?","acceptedAnswer":{"@type":"Answer","text":"Да. Первый шаг — бесплатный тариф и один процесс. Если эффекта нет, мы скажем об этом, а не будем продавать подписку."}},{"@type":"Question","name":"Сколько времени занимает запуск?","acceptedAnswer":{"@type":"Answer","text":"Аудит — 2–3 дня. Запуск одного процесса — обычно 2–4 недели, если нет сложных интеграций и согласований."}},{"@type":"Question","name":"Работаете только с российскими компаниями?","acceptedAnswer":{"@type":"Answer","text":"Нет. Но доступ из РФ и оплата влияют на выбор инструментов: для российских команд мы по умолчанию рассматриваем сервисы без VPN и с картой РФ."}}]}</script>
+
+</head>
+<body class="page-implementation">
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+<div class="page-grain" aria-hidden="true"></div>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="Stacklight — на главную">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" fill="currentColor"/></svg>
+      <span class="brand-word">stacklight</span>
+    </a>
+    <nav class="main-nav" aria-label="Основная навигация">
+      <a class="nav-link" href="tools/index.html">Инструменты</a>
+<a class="nav-link" href="categories/index.html">Категории</a>
+<a class="nav-link" href="guides/index.html">Гайды</a>
+<a class="nav-link" href="quiz.html">Подбор</a>
+<a class="nav-link" href="methodology.html">Методика</a>
+<a class="nav-link" href="partners.html">Партнёрам</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn search-btn" type="button" data-search-open aria-label="Открыть поиск">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="search-kbd">/</span>
+      </button>
+      <a class="icon-btn saved-link" href="saved.html" aria-label="Сохранённые инструменты">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span class="saved-count" data-saved-count hidden>0</span>
+      </a>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему">
+        <span class="theme-icon theme-icon-sun"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+        <span class="theme-icon theme-icon-moon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
+      </button>
+      <a class="btn btn-sm btn-accent header-cta" href="compare.html">Собрать стек <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></a>
+      <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Открыть меню" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" data-mobile-menu hidden>
+    <nav class="mobile-nav" aria-label="Мобильная навигация">
+      <a class="nav-link" href="tools/index.html">Инструменты</a>
+<a class="nav-link" href="categories/index.html">Категории</a>
+<a class="nav-link" href="guides/index.html">Гайды</a>
+<a class="nav-link" href="quiz.html">Подбор</a>
+<a class="nav-link" href="methodology.html">Методика</a>
+<a class="nav-link" href="partners.html">Партнёрам</a>
+      <a class="nav-link" href="saved.html">Сохранённое</a>
+      <a class="nav-link" href="contact.html">Контакты</a>
+    </nav>
+    <div class="mobile-menu-foot">
+      <a class="btn btn-accent btn-block" href="compare.html">Собрать стек</a>
+      <p>Независимый AI-каталог. Без pay-to-play.</p>
+    </div>
+  </div>
+</header>
+<main id="main">
+
+<div class="page-head impl-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="index.html">Главная</a><span>/</span><span>Внедрение AI</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Внедрение · заявка</span>
+        <h1>AI в процессе,<br><em>а не в презентации.</em></h1>
+        <p class="page-deck">Поможем выбрать инструменты, собрать один рабочий сценарий и обучить команду. Без «цифровой трансформации» на год и счетов за воздух.</p>
+        <div class="hero-actions"><a class="btn btn-accent" href="#lead">Оставить заявку <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a><a class="btn btn-ghost" href="calculator.html">Сначала посчитать эффект</a></div>
+      </div>
+      <div class="page-head-note"><span class="note-number">1</span><p>процесс на старте. Лучше один работающий сценарий, чем пять заброшенных подписок.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="impl-grid">
+      <div><span class="eyebrow">Что можно передать</span><h2 class="impl-h2">Рутину, которая съедает вечера.</h2></div>
+      <div class="impl-tasks">
+        <div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><h3>Контент</h3><p>Черновики, посты, рассылки, переводы и адаптация под площадки.</p></div>
+        <div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="4" height="6" rx="2"/><rect x="18" y="14" width="4" height="6" rx="2"/><path d="M20 20a4 4 0 0 1-4 4h-2"/></svg><h3>Поддержка</h3><p>Первый ответ, квалификация заявок, база знаний и передача человеку.</p></div>
+        <div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M14 7a5 5 0 0 1 0 10"/><path d="M17 4a9 9 0 0 1 0 16"/></svg><h3>Продажи</h3><p>Письма, follow-up, подготовка к встречам и заметки по клиентам.</p></div>
+        <div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h4a2 2 0 0 1 2 2v4"/><path d="M15 18h-4a2 2 0 0 1-2-2v-4"/></svg><h3>Процессы</h3><p>Сбор данных, отчёты, согласования и повторяющиеся действия в CRM.</p></div>
+      </div>
+    </div>
+    <div class="impl-process">
+      <div class="section-head compact"><div><span class="eyebrow">Как проходит</span><h2>Четыре шага без сюрпризов</h2></div></div>
+      <div class="impl-steps">
+        <div><span>01</span><h3>Бриф</h3><p>30–60 минут: что происходит сейчас, где теряется время и сколько это стоит.</p></div>
+        <div><span>02</span><h3>Стек и смета</h3><p>Показываем 2–3 варианта, честно сравниваем цену и сложность. Вы выбираете.</p></div>
+        <div><span>03</span><h3>Запуск</h3><p>Настраиваем инструменты, пишем промпты, проверяем на реальных задачах.</p></div>
+        <div><span>04</span><h3>Передача</h3><p>Обучаем команду, оставляем регламент и остаёмся на связи на время обкатки.</p></div>
+      </div>
+    </div>
+    <div class="impl-packages">
+      <article class="impl-package">
+        
+        <span class="eyebrow">2–3 дня</span>
+        <h3>Аудит и стек</h3>
+        <p class="impl-price">от 15 000 ₽</p>
+        <p>Разбираем процессы, выбираем инструменты и считаем экономику.</p>
+        <ul><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Интервью на 60 минут</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Карта процессов и узких мест</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Стек из 3–5 инструментов</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Смета и план запуска</li></ul>
+        <a class="btn btn-outline btn-block" href="#lead">Обсудить <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </article>
+      <article class="impl-package is-featured">
+        <span class="impl-package-badge">Чаще всего</span>
+        <span class="eyebrow">2–4 недели</span>
+        <h3>Запуск процесса</h3>
+        <p class="impl-price">от 45 000 ₽</p>
+        <p>Настраиваем один процесс целиком: от данных до регламента.</p>
+        <ul><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Настройка инструментов</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Интеграции и доступы</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Промпты и шаблоны</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Обучение команды</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Регламент и поддержка 2 недели</li></ul>
+        <a class="btn btn-outline btn-block" href="#lead">Обсудить <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </article>
+      <article class="impl-package">
+        
+        <span class="eyebrow">от 1 месяца</span>
+        <h3>Сопровождение</h3>
+        <p class="impl-price">от 20 000 ₽/мес</p>
+        <p>Дорабатываем сценарии и следим, чтобы процесс не развалился.</p>
+        <ul><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Ежемесячный разбор метрик</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Обновление промптов</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Новые сценарии</li><li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg> Ответы на вопросы команды</li></ul>
+        <a class="btn btn-outline btn-block" href="#lead">Обсудить <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+      </article></div>
+    <div class="impl-lead" id="lead">
+      <div class="impl-lead-copy">
+        <span class="eyebrow">Заявка</span>
+        <h2>Расскажите, что хотите упростить.</h2>
+        <p>Ответим в течение двух рабочих дней. Если задача не наша, скажем прямо и подскажем, куда смотреть.</p>
+        <ul class="check-list">
+          <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Без обязательного созвона и «воронки продаж».</li>
+          <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Сначала — оценка задачи, потом смета.</li>
+          <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Данные заявки используем только для ответа.</li>
+        </ul>
+        <p class="impl-contact">Или напишите на <a href="mailto:hello@stacklight.site?subject=%D0%92%D0%BD%D0%B5%D0%B4%D1%80%D0%B5%D0%BD%D0%B8%D0%B5%20AI">hello@stacklight.site</a>.</p>
+      </div>
+      <form class="lead-form" data-lead-form data-endpoint="" data-email="hello@stacklight.site" novalidate>
+        <div class="lead-form-grid">
+          <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
+          <label>Email или Telegram<input type="text" name="contact" placeholder="you@company.com" required></label>
+          <label class="span-2">Задача<select name="task"><option>Контент и редактура</option><option>Поддержка клиентов</option><option>Продажи и переписка</option><option>Автоматизация процессов</option><option>Пока не понимаю — нужен аудит</option></select></label>
+          <label>Бюджет<select name="budget"><option>До 15 000 ₽</option><option>15 000–45 000 ₽</option><option>45 000–100 000 ₽</option><option>Больше 100 000 ₽</option><option>Пока не определён</option></select></label>
+          <label>Срок<select name="timeline"><option>В течение месяца</option><option>1–3 месяца</option><option>Просто изучаю</option></select></label>
+          <label class="span-2">Контекст<textarea name="message" rows="4" placeholder="Что происходит сейчас и что хотелось бы изменить"></textarea></label>
+        </div>
+        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку данных для ответа на заявку. <a href="privacy.html">Политика</a>.</span></label>
+        <button class="btn btn-accent btn-block" type="submit">Отправить заявку <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></svg></button>
+        <p class="form-note">Если форма не настроена, откроется почтовый клиент с готовым письмом.</p>
+      </form>
+    </div>
+    <div class="impl-faq">
+      <div class="section-head compact"><div><span class="eyebrow">Вопросы</span><h2>Коротко о главном</h2></div></div>
+      <details class="faq-item"><summary>Вы делаете внедрение сами или через подрядчиков?</summary><p>Простые сценарии — сами: выбор инструментов, промпты, настройка и обучение. Сложные интеграции с CRM и внутренними системами делаем с проверенными подрядчиками. Границы работ и смету согласуем до старта.</p></details><details class="faq-item"><summary>Можно ли начать без бюджета на инструменты?</summary><p>Да. Первый шаг — бесплатный тариф и один процесс. Если эффекта нет, мы скажем об этом, а не будем продавать подписку.</p></details><details class="faq-item"><summary>Сколько времени занимает запуск?</summary><p>Аудит — 2–3 дня. Запуск одного процесса — обычно 2–4 недели, если нет сложных интеграций и согласований.</p></details><details class="faq-item"><summary>Работаете только с российскими компаниями?</summary><p>Нет. Но доступ из РФ и оплата влияют на выбор инструментов: для российских команд мы по умолчанию рассматриваем сервисы без VPN и с картой РФ.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="index.html">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" fill="currentColor"/></svg><span class="brand-word">stacklight</span>
+        </a>
+        <p class="footer-lead">AI-инструменты, которые окупаются. Независимые обзоры, реальные цены и готовые стеки для малого бизнеса.</p>
+        <div class="footer-badges">
+          <span>Без pay-to-play</span><span>Партнёрские ссылки помечены</span>
+        </div>
+        <nav class="footer-services" aria-label="Сервисы Stacklight">
+          <a href="quiz.html">Подбор стека</a>
+          <a href="calculator.html">Калькулятор</a>
+          <a href="free.html">Бесплатные</a>
+          <a href="glossary.html">Словарь</a>
+        </nav>
+      </div>
+      <div class="footer-col">
+        <h3>Каталог</h3>
+        <a href="tools/index.html">Все инструменты</a>
+        <a href="categories/index.html">Категории</a>
+        <a href="categories/assistants.html">AI-ассистенты</a><a href="categories/writing.html">Текст и редактура</a><a href="categories/design.html">Дизайн и визуал</a><a href="categories/video-audio.html">Видео и звук</a><a href="categories/automation.html">Автоматизация</a>
+      </div>
+      <div class="footer-col">
+        <h3>Читать</h3>
+        <a href="guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a><a href="guides/ai-stek-do-50-dollarov.html">AI-стек до 50 $ в месяц: что взять, а что подождёт</a>
+        <a href="guides/index.html">Все гайды</a>
+      </div>
+      <div class="footer-col">
+        <h3>Проект</h3>
+        <a href="about.html">О Stacklight</a>
+        <a href="methodology.html">Методика оценок</a>
+        <a href="implementation.html">Внедрение AI</a>
+        <a href="mediakit.html">Медиакит</a>
+        <a href="changelog.html">Что нового</a>
+        <a href="partners.html">Реклама и партнёрство</a>
+        <a href="contact.html">Контакты</a>
+        <a href="rss.xml">RSS</a>
+      </div>
+    </div>
+    <div class="footer-newsletter">
+      <div>
+        <span class="eyebrow">Письмо по понедельникам</span>
+        <h2>Один стек, один разбор, ноль шума.</h2>
+        <p>Короткий дайджест для тех, кто внедряет AI, а не коллекционирует подписки.</p>
+      </div>
+      
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.site" novalidate>
+  <label class="sr-only" for="newsletter-email-compact">Email</label>
+  <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+  <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
+</form>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Stacklight. Независимый редакционный проект.</p>
+      <div class="footer-legal">
+        <a href="privacy.html">Конфиденциальность</a>
+        <a href="terms.html">Условия</a>
+        <a href="disclosure.html">Раскрытие партнёрских ссылок</a>
+      </div>
+      <a class="back-top" href="#main">Наверх <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
+    </div>
+  </div>
+  <div class="footer-word" aria-hidden="true">stacklight</div>
+</footer>
+
+<div class="search-dialog" data-search-dialog hidden>
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="Поиск по каталогу">
+    <div class="search-input-row">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" placeholder="Найти инструмент, задачу или категорию…" autocomplete="off" data-search-input aria-label="Поиск">
+      <button class="search-close" type="button" data-search-close aria-label="Закрыть поиск"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-results" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> навигация</span>
+      <span><kbd>Enter</kbd> открыть</span>
+      <span><kbd>Esc</kbd> закрыть</span>
+    </div>
+  </div>
+</div>
+
+<div class="compare-tray" data-compare-tray hidden>
+  <div class="compare-tray-inner">
+    <div class="compare-tray-label">Сравнить <span data-compare-count>0</span> из 3</div>
+    <div class="compare-tray-items" data-compare-items></div>
+    <div class="compare-tray-actions">
+      <button class="btn btn-sm btn-ghost" type="button" data-compare-clear>Очистить</button>
+      <a class="btn btn-sm btn-accent" href="compare.html">Открыть сравнение <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+<script>window.STACKLIGHT_BASE="";</script>
+<script src="assets/tools-data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

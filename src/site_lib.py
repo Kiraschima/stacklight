@@ -178,6 +178,8 @@ class Ctx:
         tools: list[dict],
         guides: list[dict],
         pages: list[dict],
+        glossary: list[dict] | None = None,
+        changelog: list[dict] | None = None,
     ):
         self.root = root
         self.out = out
@@ -186,10 +188,13 @@ class Ctx:
         self.tools = tools
         self.guides = guides
         self.pages = pages
+        self.glossary = glossary or []
+        self.changelog = changelog or []
         self.tool_map = {t["slug"]: t for t in tools}
         self.category_map = {c["slug"]: c for c in categories}
         self.guide_map = {g["slug"]: g for g in guides}
         self.page_map = {p["slug"]: p for p in pages}
+        self.glossary_map = {g["slug"]: g for g in (glossary or [])}
         self.prefix = ""
         self.page_path = "index.html"
         self.active = ""
@@ -365,6 +370,7 @@ def layout(
     append_brand: bool = True,
     og_type: str = "website",
     og_image_path: str = "",
+    robots: str = "index, follow, max-image-preview:large",
 ) -> str:
     full_title = f"{title} — Stacklight" if append_brand and "Stacklight" not in title else title
     canonical = ctx.canonical()
@@ -393,7 +399,7 @@ def layout(
 <title>{esc(full_title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(canonical)}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="{esc(robots)}">
 <meta name="theme-color" content="#f3efe6">
 <meta property="og:type" content="{esc(og_type)}">
 <meta property="og:site_name" content="Stacklight">
@@ -510,6 +516,12 @@ def footer(ctx: Ctx) -> str:
         <div class="footer-badges">
           <span>Без pay-to-play</span><span>Партнёрские ссылки помечены</span>
         </div>
+        <nav class="footer-services" aria-label="Сервисы Stacklight">
+          <a href="{ctx.u('quiz.html')}">Подбор стека</a>
+          <a href="{ctx.u('calculator.html')}">Калькулятор</a>
+          <a href="{ctx.u('free.html')}">Бесплатные</a>
+          <a href="{ctx.u('glossary.html')}">Словарь</a>
+        </nav>
       </div>
       <div class="footer-col">
         <h3>Каталог</h3>
@@ -526,6 +538,9 @@ def footer(ctx: Ctx) -> str:
         <h3>Проект</h3>
         <a href="{ctx.u('about.html')}">О Stacklight</a>
         <a href="{ctx.u('methodology.html')}">Методика оценок</a>
+        <a href="{ctx.u('implementation.html')}">Внедрение AI</a>
+        <a href="{ctx.u('mediakit.html')}">Медиакит</a>
+        <a href="{ctx.u('changelog.html')}">Что нового</a>
         <a href="{ctx.u('partners.html')}">Реклама и партнёрство</a>
         <a href="{ctx.u('contact.html')}">Контакты</a>
         <a href="{ctx.u('rss.xml')}">RSS</a>

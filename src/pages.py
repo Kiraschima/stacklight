@@ -868,25 +868,738 @@ def contact_page(ctx: Ctx) -> str:
     )
 
 
+def quiz_page(ctx: Ctx) -> str:
+    steps = [
+        {
+            "id": "task",
+            "title": "Что нужно сделать в первую очередь?",
+            "hint": "Выберите одну задачу — она задаст направление подбора.",
+            "options": [
+                {"title": "Тексты и контент", "desc": "Посты, рассылки, сценарии, переводы", "cats": {"writing": 3, "marketing-seo": 2, "assistants": 1}},
+                {"title": "Визуал и видео", "desc": "Дизайн, обложки, монтаж, озвучка", "cats": {"design": 3, "video-audio": 3}},
+                {"title": "Клиенты и продажи", "desc": "Поддержка, заявки, CRM, встречи", "cats": {"sales-support": 3, "productivity": 2}},
+                {"title": "Рутина и процессы", "desc": "Автоматизация, таблицы, документы", "cats": {"automation": 3, "productivity": 2}},
+                {"title": "Исследования и анализ", "desc": "Поиск, разбор данных, ассистенты", "cats": {"assistants": 3, "writing": 1}},
+            ],
+        },
+        {
+            "id": "ease",
+            "title": "Сколько времени готовы потратить на освоение?",
+            "hint": "Честный ответ помогает не советовать инструмент, который вы бросите.",
+            "options": [
+                {"title": "Результат сегодня", "desc": "Готовые шаблоны и минимум настройки", "ease": "high"},
+                {"title": "Несколько вечеров", "desc": "Готов разобраться в интерфейсе", "ease": "mid"},
+                {"title": "Глубокое освоение", "desc": "Важны контроль, гибкость и интеграции", "ease": "low"},
+            ],
+        },
+        {
+            "id": "budget",
+            "title": "Какой бюджет на инструменты в месяц?",
+            "hint": "Считаем по ориентировочным рублёвым ценам. Free-тариф тоже вариант.",
+            "options": [
+                {"title": "Только бесплатно", "desc": "Хочу проверить без подписки", "budget": "free"},
+                {"title": "До 2 000 ₽/мес", "desc": "Один-два недорогих сервиса", "budget": "2000"},
+                {"title": "До 5 000 ₽/мес", "desc": "Небольшой рабочий набор", "budget": "5000"},
+                {"title": "Бюджет не главное", "desc": "Важнее результат и глубина", "budget": "any"},
+            ],
+        },
+        {
+            "id": "access",
+            "title": "Насколько важен доступ из России?",
+            "hint": "Если критично — оставим только сервисы без VPN и с оплатой картой РФ.",
+            "options": [
+                {"title": "Критично", "desc": "Без VPN и только карта РФ", "access": "strict"},
+                {"title": "Желательно без VPN", "desc": "VPN допустим, но не хочется", "access": "prefer"},
+                {"title": "Не важно", "desc": "Готов использовать VPN и зарубежную карту", "access": "any"},
+            ],
+        },
+        {
+            "id": "team",
+            "title": "Кто будет пользоваться инструментами?",
+            "hint": "Для команды важны места, роли и общие данные.",
+            "options": [
+                {"title": "Один", "desc": "Фрилансер или соло-предприниматель", "team": "solo"},
+                {"title": "Команда 2–5", "desc": "Небольшая студия или отдел", "team": "team"},
+                {"title": "6 и больше", "desc": "Нужны роли и администрирование", "team": "company"},
+                {"title": "Работаю с клиентами", "desc": "Важны доступы и совместные проекты", "team": "clients"},
+            ],
+        },
+    ]
+
+    total = len(steps)
+    steps_html = []
+    for index, step in enumerate(steps):
+        options_html = []
+        for opt in step["options"]:
+            attrs = [f'data-label="{esc(opt["title"])}"']
+            if opt.get("cats"):
+                attrs.append(f'data-cats="{esc(json.dumps(opt["cats"], ensure_ascii=False))}"')
+            for key in ("ease", "budget", "access", "team"):
+                if opt.get(key):
+                    attrs.append(f'data-{key}="{esc(opt[key])}"')
+            options_html.append(
+                f"""
+        <label class="quiz-option">
+          <input type="radio" name="{esc(step['id'])}" value="{esc(opt['title'])}" {' '.join(attrs)}>
+          <span class="quiz-option-body"><strong>{esc(opt['title'])}</strong><span>{esc(opt['desc'])}</span></span>
+          <span class="quiz-option-check">{icon('check', 'icon icon-xs')}</span>
+        </label>"""
+            )
+        steps_html.append(
+            f"""
+      <fieldset class="quiz-step{' is-active' if index == 0 else ''}" data-quiz-step="{index}">
+        <legend class="sr-only">{esc(step['title'])}</legend>
+        <div class="quiz-step-top"><span class="quiz-step-index">{index + 1:02d} / {total:02d}</span><span class="quiz-step-hint">{esc(step['hint'])}</span></div>
+        <h2>{esc(step['title'])}</h2>
+        <div class="quiz-options">{''.join(options_html)}</div>
+      </fieldset>"""
+        )
+
+    content = f"""
+<div class="page-head quiz-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Подбор стека</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Подбор · 5 вопросов</span>
+        <h1>Соберите стек<br><em>под свою работу.</em></h1>
+        <p class="page-deck">Не «топ-10 нейросетей», а три инструмента под задачу, бюджет и доступ из России. Без регистрации и рассылки на почту.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">2</span><p>минуты на прохождение. В конце — ссылки на обзоры, цены и сравнение.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="quiz-layout">
+      <div class="quiz-card" data-quiz>
+        <div class="quiz-progress"><span data-quiz-progress style="width:20%"></span></div>
+        <form data-quiz-form>
+          {''.join(steps_html)}
+          <div class="quiz-nav">
+            <button class="btn btn-ghost" type="button" data-quiz-back disabled>{icon('arrow-left', 'icon icon-xs')} Назад</button>
+            <span class="quiz-nav-note" data-quiz-note>Выберите вариант, чтобы продолжить</span>
+            <button class="btn btn-accent" type="button" data-quiz-next disabled>Далее {icon('arrow-right', 'icon icon-xs')}</button>
+          </div>
+        </form>
+        <div class="quiz-result" data-quiz-result hidden></div>
+      </div>
+      <aside class="quiz-aside">
+        <div class="quiz-aside-card">
+          <span class="eyebrow">Что вы получите</span>
+          <ul class="check-list">
+            <li>{icon('check-circle', 'icon icon-xs')} Три инструмента с объяснением, почему они подходят.</li>
+            <li>{icon('check-circle', 'icon icon-xs')} Ориентировочную цену в рублях и доступ из РФ.</li>
+            <li>{icon('check-circle', 'icon icon-xs')} Ссылки на обзоры и сравнение без регистрации.</li>
+          </ul>
+        </div>
+        <div class="quiz-aside-note">
+          <span class="eyebrow">Честно</span>
+          <p>Подбор — это стартовая точка, а не приговор. Проверьте инструмент на своей задаче: бесплатный тариф обычно даёт достаточно времени, чтобы понять, нужен ли он вам.</p>
+          <a class="text-link" href="{ctx.u('methodology.html')}">Как мы оцениваем {icon('arrow-right', 'icon icon-xs')}</a>
+        </div>
+        <div class="quiz-aside-card quiz-aside-links">
+          <span class="eyebrow">Не хочется отвечать?</span>
+          <a href="{ctx.u('tools/index.html')}">Открыть весь каталог {icon('arrow-right', 'icon icon-xs')}</a>
+          <a href="{ctx.u('free.html')}">Только бесплатные {icon('arrow-right', 'icon icon-xs')}</a>
+          <a href="{ctx.u('compare.html')}">Сравнить вручную {icon('arrow-right', 'icon icon-xs')}</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Подобрать AI-стек под задачу",
+        "Квиз на пять вопросов: подберём три AI-инструмента под вашу задачу, бюджет и доступ из России. Без регистрации.",
+        content,
+        body_class="page-quiz",
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Подбор стека", "quiz.html")]),
+            {
+                "@context": "https://schema.org",
+                "@type": "WebApplication",
+                "name": "Подбор AI-стека Stacklight",
+                "applicationCategory": "BusinessApplication",
+                "operatingSystem": "Web",
+                "url": f"{str(ctx.site['url']).rstrip('/')}/quiz.html",
+                "description": "Квиз, который подбирает AI-инструменты под задачу, бюджет и доступ из России.",
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"},
+            },
+        ],
+    )
+
+
+def calculator_page(ctx: Ctx) -> str:
+    content = f"""
+<div class="page-head calc-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Калькулятор экономии</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Калькулятор</span>
+        <h1>Сколько стоит<br><em>ваша рутина?</em></h1>
+        <p class="page-deck">Посчитайте, сколько часов и денег может освободить AI, если передать ему часть повторяющихся задач. Без обещаний «x10 к прибыли».</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">3</span><p>минуты, чтобы получить ориентир. Все расчёты выполняются в браузере и никуда не отправляются.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="calc-layout" data-calculator>
+      <div class="calc-card">
+        <div class="calc-card-head"><span class="eyebrow">Ваши вводные</span><button class="btn btn-sm btn-ghost" type="button" data-calc-reset>{icon('reset', 'icon icon-xs')} Сбросить</button></div>
+        <div class="calc-presets">
+          <span>Сценарий:</span>
+          <button type="button" data-calc-preset="15">Осторожный</button>
+          <button type="button" data-calc-preset="30" class="is-active">Реалистичный</button>
+          <button type="button" data-calc-preset="50">Агрессивный</button>
+        </div>
+        <label class="calc-field">
+          <span class="calc-label">Часов рутины в неделю <span>на одного человека</span></span>
+          <div class="calc-control">
+            <input type="range" min="1" max="40" step="1" value="8" data-calc="hours">
+            <output data-calc-out="hours">8 ч</output>
+          </div>
+        </label>
+        <label class="calc-field">
+          <span class="calc-label">Сколько человек в процессе <span>команда или вы один</span></span>
+          <div class="calc-control">
+            <input type="range" min="1" max="20" step="1" value="2" data-calc="people">
+            <output data-calc-out="people">2</output>
+          </div>
+        </label>
+        <label class="calc-field">
+          <span class="calc-label">Доля рутины, которую можно автоматизировать <span>реалистично — 20–40%</span></span>
+          <div class="calc-control">
+            <input type="range" min="5" max="80" step="5" value="30" data-calc="share">
+            <output data-calc-out="share">30%</output>
+          </div>
+        </label>
+        <div class="calc-row">
+          <label class="calc-field">
+            <span class="calc-label">Стоимость часа <span>сколько стоит час работы</span></span>
+            <div class="calc-input-wrap"><input type="number" min="0" max="20000" step="100" value="1500" data-calc="rate" inputmode="numeric"><span>₽</span></div>
+          </label>
+          <label class="calc-field">
+            <span class="calc-label">Бюджет на инструменты <span>в месяц</span></span>
+            <div class="calc-input-wrap"><input type="number" min="0" max="100000" step="500" value="3000" data-calc="budget" inputmode="numeric"><span>₽</span></div>
+          </label>
+        </div>
+        <p class="calc-disclaimer">{icon('alert', 'icon icon-xs')} Это оценка стоимости освобождённого времени, а не гарантированная прибыль. Реальный эффект зависит от процесса.</p>
+      </div>
+      <aside class="calc-result">
+        <span class="eyebrow">Ориентир</span>
+        <div class="calc-main"><strong data-calc-output="saved">36 300 ₽</strong><span>стоимость сэкономленного времени в месяц</span></div>
+        <dl class="calc-facts">
+          <div><dt>Сэкономленные часы</dt><dd data-calc-output="hours-saved">36,3 ч</dd></div>
+          <div><dt>Затраты на инструменты</dt><dd data-calc-output="cost">3 000 ₽</dd></div>
+          <div><dt>Чистый эффект</dt><dd data-calc-output="net">33 300 ₽</dd></div>
+          <div><dt>За год</dt><dd data-calc-output="year">399 600 ₽</dd></div>
+        </dl>
+        <p class="calc-verdict" data-calc-output="verdict">Инструменты окупаются с запасом.</p>
+        <div class="calc-actions">
+          <button class="btn btn-dark btn-block" type="button" data-print>{icon('external', 'icon icon-xs')} Распечатать расчёт</button>
+          <a class="btn btn-outline btn-block" href="{ctx.u('quiz.html')}">Подобрать инструменты {icon('arrow-right', 'icon icon-xs')}</a>
+        </div>
+        <details class="calc-details">
+          <summary>Как считается</summary>
+          <p>Часы = часы в неделю × число людей × 4,33 недели × доля автоматизации. Деньги = часы × стоимость часа. Чистый эффект = деньги − бюджет на инструменты.</p>
+        </details>
+      </aside>
+    </div>
+    <div class="calc-note-row">
+      <div><span class="eyebrow">Что дальше</span><h2>Посчитали — проверьте на практике.</h2><p>Начните с одного процесса и одного бесплатного тарифа. Если эффект есть, масштабируйте; если нет — не покупайте подписку «на всякий случай».</p></div>
+      <div class="calc-note-links"><a class="text-link" href="{ctx.u('free.html')}">Бесплатные инструменты {icon('arrow-right', 'icon icon-xs')}</a><a class="text-link" href="{ctx.u('guides/index.html')}">Гайды по внедрению {icon('arrow-right', 'icon icon-xs')}</a></div>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Калькулятор экономии от AI",
+        "Посчитайте, сколько часов и денег может освободить AI в вашем процессе. Прозрачная формула, без обещаний волшебного роста.",
+        content,
+        body_class="page-calculator",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Калькулятор экономии", "calculator.html")])],
+    )
+
+
+def glossary_page(ctx: Ctx) -> str:
+    terms = sorted(ctx.glossary, key=lambda item: item["term"].lower())
+    groups: dict[str, list[dict]] = {}
+    for term in terms:
+        letter = term["term"][:1].upper()
+        groups.setdefault(letter, []).append(term)
+    letters = "".join(f'<a class="glossary-letter" href="#glossary-{esc(letter)}">{esc(letter)}</a>' for letter in sorted(groups))
+    groups_html = []
+    for letter in sorted(groups):
+        cards = []
+        for term in groups[letter]:
+            tool_links = " ".join(
+                f'<a href="{ctx.u("tools/" + slug + ".html")}">{esc(ctx.tool(slug)["name"])}</a>'
+                for slug in term.get("tools", [])
+                if slug in ctx.tool_map
+            )
+            search_text = term["term"] + " " + term["definition"] + " " + " ".join(
+                ctx.tool(slug)["name"] for slug in term.get("tools", []) if slug in ctx.tool_map
+            )
+            cards.append(
+                f"""
+        <article class="glossary-term" id="{esc(term['slug'])}" data-glossary-term data-search="{esc(search_text.lower())}">
+          <div class="glossary-term-head"><h3>{esc(term['term'])}</h3><a class="glossary-anchor" href="#{esc(term['slug'])}" aria-label="Ссылка на термин «{esc(term['term'])}»">#</a></div>
+          <p>{esc(term['definition'])}</p>
+          {f'<div class="glossary-tools"><span>Инструменты:</span> {tool_links}</div>' if tool_links else ''}
+        </article>"""
+            )
+        groups_html.append(
+            f"""
+      <section class="glossary-group" id="glossary-{esc(letter)}" data-glossary-group>
+        <div class="glossary-letter-head"><span>{esc(letter)}</span></div>
+        <div class="glossary-grid">{''.join(cards)}</div>
+      </section>"""
+        )
+    terms_count = len(terms)
+    content = f"""
+<div class="page-head glossary-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Словарь</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Словарь · {terms_count} терминов</span>
+        <h1>AI без<br><em>туманных слов.</em></h1>
+        <p class="page-deck">Промпт, токен, RAG, галлюцинация — объясняем понятия, которые встречаются в обзорах и вакансиях, простым языком.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{terms_count}</span><p>терминов с определениями и ссылками на инструменты, где это понятие встречается на практике.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="glossary-toolbar">
+      <div class="glossary-search">{icon('search', 'icon')}<input type="search" placeholder="Найти термин: RAG, токен, агент…" data-glossary-search aria-label="Поиск по словарю"></div>
+      <div class="glossary-letters" aria-label="Быстрый переход по буквам">{letters}</div>
+    </div>
+    <div class="glossary-meta"><span data-glossary-count>{terms_count} {plural(terms_count, ('термин', 'термина', 'терминов'))}</span><span class="catalog-hint">Определения — редакционные. Если термин используется по-разному, мы указываем самый частый смысл.</span></div>
+    <div data-glossary-list>{''.join(groups_html)}</div>
+    <div class="glossary-empty" data-glossary-empty hidden>
+      {icon('search', 'icon')}
+      <h3>Термин не нашёлся</h3>
+      <p>Попробуйте другое слово или <a href="mailto:{esc(ctx.site['contactEmail'])}?subject={quote('Предложить термин для словаря Stacklight')}">предложите термин</a> — мы добавим.</p>
+    </div>
+    <div class="glossary-cta">
+      <div><span class="eyebrow">Дальше</span><h2>Понятия понятны — выбирайте инструменты.</h2><p>В каталоге те же термины встречаются в обзорах, но уже с ценой, доступом из РФ и альтернативами.</p></div>
+      <div class="glossary-cta-actions"><a class="btn btn-accent" href="{ctx.u('tools/index.html')}">Открыть каталог {icon('arrow-right', 'icon icon-xs')}</a><a class="btn btn-ghost" href="{ctx.u('quiz.html')}">Подобрать стек</a></div>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Словарь AI-терминов",
+        f"Понятный словарь AI-терминов: {terms_count} понятий — от промпта и токена до RAG и AI-агентов. Без жаргона, с примерами инструментов.",
+        content,
+        body_class="page-glossary",
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Словарь", "glossary.html")]),
+            {
+                "@context": "https://schema.org",
+                "@type": "DefinedTermSet",
+                "name": "Словарь AI-терминов Stacklight",
+                "url": f"{str(ctx.site['url']).rstrip('/')}/glossary.html",
+                "inLanguage": "ru-RU",
+                "hasDefinedTerm": [
+                    {
+                        "@type": "DefinedTerm",
+                        "name": term["term"],
+                        "description": term["definition"],
+                        "url": f"{str(ctx.site['url']).rstrip('/')}/glossary.html#{term['slug']}",
+                    }
+                    for term in terms
+                ],
+            },
+        ],
+    )
+
+
+def free_tools_page(ctx: Ctx) -> str:
+    free = sorted([t for t in ctx.tools if t.get("freePlan")], key=lambda t: (-float(t["rating"]), t["name"].lower()))
+    top = free[:6]
+    top_cards = "".join(tool_card(ctx, tool) for tool in top)
+    rows = []
+    for tool in free:
+        access = tool.get("russiaAccess", "")
+        access_label = {"without_vpn": "Без VPN", "vpn": "Нужен VPN", "blocked": "Недоступен"}.get(access, "Уточняйте")
+        access_class = {"without_vpn": "is-ok", "vpn": "is-warn", "blocked": "is-bad"}.get(access, "")
+        rows.append(
+            f"""
+        <tr>
+          <td><a class="free-table-name" href="{ctx.u('tools/' + tool['slug'] + '.html')}">{tool_mark(tool, 'xs')}<span><strong>{esc(tool['name'])}</strong><small>{esc(ctx.category_name(tool['category']))}</small></span></a></td>
+          <td>{esc(tool['pricing'])}</td>
+          <td><span class="access-pill {access_class}">{esc(access_label)}</span></td>
+          <td>{'Да' if tool.get('russianUI') else '—'}</td>
+          <td><a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a></td>
+        </tr>"""
+        )
+    content = f"""
+<div class="page-head free-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Бесплатные инструменты</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Подборка · {len(free)} инструментов</span>
+        <h1>Начать можно<br><em>с нуля.</em></h1>
+        <p class="page-deck">Сервисы, у которых есть рабочий бесплатный тариф: без «звонка менеджеру» и обязательной карты. С честными оговорками о лимитах.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(free)}</span><p>из {len(ctx.tools)} инструментов каталога дают free-тариф. Это не значит, что его хватит на всё — читайте ограничения.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="section-head compact"><div><span class="eyebrow">С чего начать</span><h2>Шесть бесплатных, которые не жалко попробовать</h2></div><a class="link-arrow" href="{ctx.u('tools/index.html?free=1')}">Все free-тарифы в каталоге {icon('arrow-right', 'icon icon-xs')}</a></div>
+    <div class="tools-grid">{top_cards}</div>
+    <div class="free-table-wrap">
+      <div class="section-head compact"><div><span class="eyebrow">Полный список</span><h2>Все free-тарифы каталога</h2></div></div>
+      <div class="free-table-scroll">
+        <table class="free-table">
+          <thead><tr><th>Инструмент</th><th>Тарифы</th><th>Доступ из РФ</th><th>RU</th><th></th></tr></thead>
+          <tbody>{''.join(rows)}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="free-caveats">
+      <div><span class="eyebrow">01</span><h3>Free — не «навсегда»</h3><p>Бесплатный тариф может ограничивать функции, скорость, экспорт или коммерческое использование. Проверьте условия перед работой с клиентом.</p></div>
+      <div><span class="eyebrow">02</span><h3>Данные — это цена</h3><p>Некоторые бесплатные тарифы используют переписку для улучшения моделей. Не отправляйте туда персональные данные и коммерческие тайны.</p></div>
+      <div><span class="eyebrow">03</span><h3>Считайте не подписку, а часы</h3><p>Инструмент полезен, если экономит больше времени, чем стоит. Для этого у нас есть <a href="{ctx.u('calculator.html')}">калькулятор экономии</a>.</p></div>
+    </div>
+    <div class="free-cta">
+      <div><span class="eyebrow">Не знаете, что выбрать?</span><h2>Пять вопросов — три инструмента.</h2><p>Квиз учитывает задачу, бюджет и доступ из России. Без регистрации.</p></div>
+      <a class="btn btn-accent" href="{ctx.u('quiz.html')}">Подобрать стек {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Бесплатные AI-инструменты",
+        f"{len(free)} AI-инструментов с бесплатным тарифом: ассистенты, дизайн, видео, автоматизация и поддержка. С ограничениями и доступом из РФ.",
+        content,
+        body_class="page-free",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Бесплатные инструменты", "free.html")])],
+    )
+
+
+def implementation_page(ctx: Ctx) -> str:
+    endpoint = ctx.site.get("monetization", {}).get("leadEndpoint", "")
+    email = ctx.site["contactEmail"]
+    packages = [
+        {"name": "Аудит и стек", "price": "от 15 000 ₽", "term": "2–3 дня", "desc": "Разбираем процессы, выбираем инструменты и считаем экономику.", "items": ["Интервью на 60 минут", "Карта процессов и узких мест", "Стек из 3–5 инструментов", "Смета и план запуска"]},
+        {"name": "Запуск процесса", "price": "от 45 000 ₽", "term": "2–4 недели", "desc": "Настраиваем один процесс целиком: от данных до регламента.", "items": ["Настройка инструментов", "Интеграции и доступы", "Промпты и шаблоны", "Обучение команды", "Регламент и поддержка 2 недели"], "featured": True},
+        {"name": "Сопровождение", "price": "от 20 000 ₽/мес", "term": "от 1 месяца", "desc": "Дорабатываем сценарии и следим, чтобы процесс не развалился.", "items": ["Ежемесячный разбор метрик", "Обновление промптов", "Новые сценарии", "Ответы на вопросы команды"]},
+    ]
+    packages_html = []
+    for package in packages:
+        items = "".join(f"<li>{icon('check', 'icon icon-xs')} {esc(item)}</li>" for item in package["items"])
+        packages_html.append(
+            f"""
+      <article class="impl-package{' is-featured' if package.get('featured') else ''}">
+        {f'<span class="impl-package-badge">Чаще всего</span>' if package.get('featured') else ''}
+        <span class="eyebrow">{esc(package['term'])}</span>
+        <h3>{esc(package['name'])}</h3>
+        <p class="impl-price">{esc(package['price'])}</p>
+        <p>{esc(package['desc'])}</p>
+        <ul>{items}</ul>
+        <a class="btn btn-outline btn-block" href="#lead">Обсудить {icon('arrow-right', 'icon icon-xs')}</a>
+      </article>"""
+        )
+    faq = [
+        ("Вы делаете внедрение сами или через подрядчиков?", "Простые сценарии — сами: выбор инструментов, промпты, настройка и обучение. Сложные интеграции с CRM и внутренними системами делаем с проверенными подрядчиками. Границы работ и смету согласуем до старта."),
+        ("Можно ли начать без бюджета на инструменты?", "Да. Первый шаг — бесплатный тариф и один процесс. Если эффекта нет, мы скажем об этом, а не будем продавать подписку."),
+        ("Сколько времени занимает запуск?", "Аудит — 2–3 дня. Запуск одного процесса — обычно 2–4 недели, если нет сложных интеграций и согласований."),
+        ("Работаете только с российскими компаниями?", "Нет. Но доступ из РФ и оплата влияют на выбор инструментов: для российских команд мы по умолчанию рассматриваем сервисы без VPN и с картой РФ."),
+    ]
+    faq_html = "".join(
+        f'<details class="faq-item"><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faq
+    )
+    content = f"""
+<div class="page-head impl-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Внедрение AI</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Внедрение · заявка</span>
+        <h1>AI в процессе,<br><em>а не в презентации.</em></h1>
+        <p class="page-deck">Поможем выбрать инструменты, собрать один рабочий сценарий и обучить команду. Без «цифровой трансформации» на год и счетов за воздух.</p>
+        <div class="hero-actions"><a class="btn btn-accent" href="#lead">Оставить заявку {icon('arrow-right', 'icon icon-xs')}</a><a class="btn btn-ghost" href="{ctx.u('calculator.html')}">Сначала посчитать эффект</a></div>
+      </div>
+      <div class="page-head-note"><span class="note-number">1</span><p>процесс на старте. Лучше один работающий сценарий, чем пять заброшенных подписок.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="impl-grid">
+      <div><span class="eyebrow">Что можно передать</span><h2 class="impl-h2">Рутину, которая съедает вечера.</h2></div>
+      <div class="impl-tasks">
+        <div>{icon('pen', 'icon')}<h3>Контент</h3><p>Черновики, посты, рассылки, переводы и адаптация под площадки.</p></div>
+        <div>{icon('headset', 'icon')}<h3>Поддержка</h3><p>Первый ответ, квалификация заявок, база знаний и передача человеку.</p></div>
+        <div>{icon('megaphone', 'icon')}<h3>Продажи</h3><p>Письма, follow-up, подготовка к встречам и заметки по клиентам.</p></div>
+        <div>{icon('workflow', 'icon')}<h3>Процессы</h3><p>Сбор данных, отчёты, согласования и повторяющиеся действия в CRM.</p></div>
+      </div>
+    </div>
+    <div class="impl-process">
+      <div class="section-head compact"><div><span class="eyebrow">Как проходит</span><h2>Четыре шага без сюрпризов</h2></div></div>
+      <div class="impl-steps">
+        <div><span>01</span><h3>Бриф</h3><p>30–60 минут: что происходит сейчас, где теряется время и сколько это стоит.</p></div>
+        <div><span>02</span><h3>Стек и смета</h3><p>Показываем 2–3 варианта, честно сравниваем цену и сложность. Вы выбираете.</p></div>
+        <div><span>03</span><h3>Запуск</h3><p>Настраиваем инструменты, пишем промпты, проверяем на реальных задачах.</p></div>
+        <div><span>04</span><h3>Передача</h3><p>Обучаем команду, оставляем регламент и остаёмся на связи на время обкатки.</p></div>
+      </div>
+    </div>
+    <div class="impl-packages">{''.join(packages_html)}</div>
+    <div class="impl-lead" id="lead">
+      <div class="impl-lead-copy">
+        <span class="eyebrow">Заявка</span>
+        <h2>Расскажите, что хотите упростить.</h2>
+        <p>Ответим в течение двух рабочих дней. Если задача не наша, скажем прямо и подскажем, куда смотреть.</p>
+        <ul class="check-list">
+          <li>{icon('check-circle', 'icon icon-xs')} Без обязательного созвона и «воронки продаж».</li>
+          <li>{icon('check-circle', 'icon icon-xs')} Сначала — оценка задачи, потом смета.</li>
+          <li>{icon('check-circle', 'icon icon-xs')} Данные заявки используем только для ответа.</li>
+        </ul>
+        <p class="impl-contact">Или напишите на <a href="mailto:{esc(email)}?subject={quote('Внедрение AI')}">{esc(email)}</a>.</p>
+      </div>
+      <form class="lead-form" data-lead-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
+        <div class="lead-form-grid">
+          <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
+          <label>Email или Telegram<input type="text" name="contact" placeholder="you@company.com" required></label>
+          <label class="span-2">Задача<select name="task"><option>Контент и редактура</option><option>Поддержка клиентов</option><option>Продажи и переписка</option><option>Автоматизация процессов</option><option>Пока не понимаю — нужен аудит</option></select></label>
+          <label>Бюджет<select name="budget"><option>До 15 000 ₽</option><option>15 000–45 000 ₽</option><option>45 000–100 000 ₽</option><option>Больше 100 000 ₽</option><option>Пока не определён</option></select></label>
+          <label>Срок<select name="timeline"><option>В течение месяца</option><option>1–3 месяца</option><option>Просто изучаю</option></select></label>
+          <label class="span-2">Контекст<textarea name="message" rows="4" placeholder="Что происходит сейчас и что хотелось бы изменить"></textarea></label>
+        </div>
+        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку данных для ответа на заявку. <a href="{ctx.u('privacy.html')}">Политика</a>.</span></label>
+        <button class="btn btn-accent btn-block" type="submit">Отправить заявку {icon('send', 'icon icon-xs')}</button>
+        <p class="form-note">Если форма не настроена, откроется почтовый клиент с готовым письмом.</p>
+      </form>
+    </div>
+    <div class="impl-faq">
+      <div class="section-head compact"><div><span class="eyebrow">Вопросы</span><h2>Коротко о главном</h2></div></div>
+      {faq_html}
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Внедрение AI для малого бизнеса",
+        "Внедрение AI без магии: аудит процессов, подбор инструментов, запуск одного сценария и обучение команды. Оставьте заявку.",
+        content,
+        body_class="page-implementation",
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Внедрение AI", "implementation.html")]),
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq
+                ],
+            },
+        ],
+    )
+
+
+def mediakit_page(ctx: Ctx) -> str:
+    formats = ctx.site.get("partnerFormats", [])
+    formats_html = []
+    for index, item in enumerate(formats, start=1):
+        details = "".join(f"<li>{esc(detail)}</li>" for detail in item.get("details", []))
+        formats_html.append(
+            f"""
+      <article class="mediakit-format">
+        <div class="mediakit-format-top"><span class="eyebrow">Формат {index:02d}</span><span class="mediakit-price">{esc(item['price'])}</span></div>
+        <h3>{esc(item['name'])}</h3>
+        <p>{esc(item['description'])}</p>
+        <ul>{details}</ul>
+      </article>"""
+        )
+    email = ctx.site["contactEmail"]
+    content = f"""
+<div class="page-head mediakit-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><a href="{ctx.u('partners.html')}">Партнёрам</a><span>/</span><span>Медиакит</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Медиакит · 2026</span>
+        <h1>Маленькая аудитория.<br><em>По делу.</em></h1>
+        <p class="page-deck">Stacklight читают фрилансеры, небольшие студии и основатели, которые выбирают рабочие инструменты, а не коллекционируют AI-новинки.</p>
+        <div class="hero-actions"><a class="btn btn-accent" href="mailto:{esc(email)}?subject={quote('Запрос медиакита Stacklight')}">Запросить медиакит {icon('mail', 'icon icon-xs')}</a><button class="btn btn-ghost" type="button" data-print>Сохранить в PDF</button></div>
+      </div>
+      <div class="page-head-note"><span class="note-number">3</span><p>рабочих формата без поп-апов, обмана и «нативных обзоров» за деньги.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="mediakit-stats">
+      <div><strong>40</strong><span>инструментов в каталоге</span></div>
+      <div><strong>8</strong><span>категорий по задачам</span></div>
+      <div><strong>8</strong><span>практических гайдов</span></div>
+      <div><strong>0</strong><span>мест в рейтинге за деньги</span></div>
+    </div>
+    <div class="mediakit-audience">
+      <div><span class="eyebrow">Кого мы собираем</span><h2>Тех, кто внедряет, а не читает новости.</h2></div>
+      <div class="mediakit-audience-grid">
+        <div><h3>Фрилансеры и эксперты</h3><p>Сами ведут контент, продажи и клиентские проекты. Ищут инструмент, который окупится, а не ещё одну подписку.</p></div>
+        <div><h3>Небольшие студии</h3><p>Команды 2–10 человек, которым нужны понятные процессы, доступы и цены без корпоративных согласований.</p></div>
+        <div><h3>Основатели малого бизнеса</h3><p>Считают деньги и время. Хотят увидеть сценарий, цену и ограничения до покупки.</p></div>
+      </div>
+      <p class="mediakit-honesty">{icon('alert', 'icon icon-xs')} Мы не публикуем выдуманные охваты и не обещаем «миллионную аудиторию». Актуальную статистику, примеры размещений и отчёт по прошлым кампаниям пришлём по запросу.</p>
+    </div>
+    <div class="mediakit-formats">{''.join(formats_html)}</div>
+    <div class="mediakit-rules">
+      <div><span class="eyebrow">Правила</span><h2>Что можно и что нельзя.</h2></div>
+      <div class="mediakit-rules-grid">
+        <div class="is-ok"><h3>{icon('check', 'icon icon-xs')} Можно</h3><ul><li>Партнёрский блок с пометкой «Партнёр».</li><li>Спонсорский блок в письме с пометкой «Спонсор».</li><li>Промокод и UTM-метки для отслеживания.</li><li>Согласование формулировок до публикации.</li></ul></div>
+        <div class="is-bad"><h3>{icon('x', 'icon icon-xs')} Нельзя</h3><ul><li>Менять оценку или место в рейтинге за деньги.</li><li>Маскировать рекламу под редакционный обзор.</li><li>Обещания «гарантированного результата».</li><li>Продукты с сомнительными финансовыми схемами.</li></ul></div>
+      </div>
+    </div>
+    <div class="mediakit-process">
+      <div class="section-head compact"><div><span class="eyebrow">Процесс</span><h2>От письма до отчёта</h2></div></div>
+      <div class="impl-steps">
+        <div><span>01</span><h3>Заявка</h3><p>Расскажите о продукте, задаче и сроках. Ответим в течение двух рабочих дней.</p></div>
+        <div><span>02</span><h3>Согласование</h3><p>Выбираем формат, фиксируем текст, ссылку и дату. Подписываем простой договор.</p></div>
+        <div><span>03</span><h3>Публикация</h3><p>Размещаем блок с обязательной пометкой и UTM-метками. Присылаем скриншот.</p></div>
+        <div><span>04</span><h3>Отчёт</h3><p>Через 7 и 30 дней присылаем переходы и клики. Без «оценки охвата на глаз».</p></div>
+      </div>
+    </div>
+    <div class="mediakit-cta">
+      <div><span class="eyebrow">Контакт</span><h2>Обсудим размещение?</h2><p>Напишите на {esc(email)} — пришлём актуальный медиакит и свободные даты.</p></div>
+      <div class="mediakit-cta-actions"><a class="btn btn-accent" href="mailto:{esc(email)}?subject={quote('Размещение в Stacklight')}">Написать нам {icon('mail', 'icon icon-xs')}</a><a class="btn btn-ghost" href="{ctx.u('partners.html')}">Все форматы</a></div>
+    </div>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Медиакит Stacklight",
+        "Медиакит Stacklight: аудитория малого бизнеса, партнёрские форматы, цены и правила размещения. Без выдуманных охватов.",
+        content,
+        body_class="page-mediakit",
+        schemas=[
+            breadcrumb_schema(ctx, [("Главная", "index.html"), ("Партнёрам", "partners.html"), ("Медиакит", "mediakit.html")]),
+            {
+                "@context": "https://schema.org",
+                "@type": "MediaGallery",
+                "name": "Медиакит Stacklight",
+                "about": "Партнёрские форматы и аудитория Stacklight",
+            },
+        ],
+    )
+
+
+def changelog_page(ctx: Ctx) -> str:
+    entries = []
+    for release in ctx.changelog:
+        items = "".join(f"<li>{esc(item)}</li>" for item in release.get("items", []))
+        entries.append(
+            f"""
+      <article class="changelog-entry">
+        <div class="changelog-meta">
+          <span class="changelog-version">v{esc(release['version'])}</span>
+          <time datetime="{esc(release['date'])}">{date_ru(release['date'])}</time>
+        </div>
+        <div class="changelog-body">
+          <h2>{esc(release['title'])}</h2>
+          <p>{esc(release['summary'])}</p>
+          <ul>{items}</ul>
+        </div>
+      </article>"""
+        )
+    latest = ctx.changelog[0]["version"] if ctx.changelog else "1.0.0"
+    releases_url = f"{ctx.site.get('github', '')}/releases"
+    content = f"""
+<div class="page-head changelog-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Что нового</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">История изменений</span>
+        <h1>Что нового<br><em>в Stacklight.</em></h1>
+        <p class="page-deck">Публикуем, что изменили и зачем. Без «мы стали лучше» — с конкретными страницами, инструментами и исправлениями.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">{len(ctx.changelog)}</span><p>релизов. Текущая версия — {esc(latest)}. Старые версии доступны в GitHub.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container changelog-layout">
+    <div class="changelog-list">{''.join(entries)}</div>
+    <aside class="changelog-aside">
+      <div class="changelog-card"><span class="eyebrow">Принцип</span><h3>Мелкие шаги, публичный список</h3><p>Каждое заметное изменение попадает сюда. Если что-то сломалось — исправляем и пишем об этом.</p></div>
+      <div class="changelog-card"><span class="eyebrow">Версии</span><h3>Семантическое версионирование</h3><p>1.0 — первый публичный релиз. 1.1 и выше — новые возможности и расширение каталога.</p></div>
+      <div class="changelog-card"><span class="eyebrow">Код</span><h3>Открытая история</h3><p>Коммиты и релизы доступны на GitHub. Там же можно предложить правку.</p><a class="text-link" href="{esc(releases_url)}" target="_blank" rel="noopener">Релизы на GitHub {icon('arrow-up-right', 'icon icon-xs')}</a></div>
+    </aside>
+  </div>
+</section>
+"""
+    return layout(
+        ctx,
+        "Что нового в Stacklight",
+        "История изменений Stacklight: новые инструменты, функции каталога, сервисы и исправления. Прозрачный changelog проекта.",
+        content,
+        body_class="page-changelog",
+        schemas=[breadcrumb_schema(ctx, [("Главная", "index.html"), ("Что нового", "changelog.html")])],
+    )
+
+
 def not_found(ctx: Ctx) -> str:
+    popular = ctx.featured_tools()[:3]
+    cards = "".join(tool_card(ctx, tool, show_compare=False) for tool in popular)
+    categories = "".join(
+        f'<a class="chip" href="{ctx.u("categories/" + cat["slug"] + ".html")}">{esc(cat["name"])}</a>' for cat in ctx.categories[:6]
+    )
     content = f"""
 <div class="container not-found">
   <span class="eyebrow">Ошибка 404</span>
-  <h1>404</h1>
-  <h2>Эта страница ушла<br><em>в архив.</em></h2>
-  <p>Ссылка устарела, или мы что-то переименовали. Начните с каталога — там всё на месте.</p>
-  <div class="not-found-actions">
-    <a class="btn btn-accent" href="{ctx.u('index.html')}">На главную {icon('arrow-right', 'icon icon-xs')}</a>
-    <a class="btn btn-outline" href="{ctx.u('tools/index.html')}">В каталог</a>
-    <button class="btn btn-ghost" type="button" data-search-open">Поиск</button>
+  <div class="not-found-grid">
+    <div class="not-found-main">
+      <h1>404</h1>
+      <h2>Эта страница ушла<br><em>в архив.</em></h2>
+      <p>Ссылка устарела, или мы что-то переименовали. Начните с каталога — там всё на месте. Или попробуйте поиск: он ищет по инструментам, гайдам, категориям и словарю.</p>
+      <div class="not-found-actions">
+        <button class="btn btn-accent" type="button" data-search-open>{icon('search', 'icon icon-xs')} Найти инструмент</button>
+        <a class="btn btn-outline" href="{ctx.u('tools/index.html')}">В каталог</a>
+        <a class="btn btn-ghost" href="{ctx.u('index.html')}">На главную</a>
+      </div>
+    </div>
+    <aside class="not-found-panel">
+      <span class="eyebrow">Часто ищут</span>
+      <div class="not-found-links">
+        <a href="{ctx.u('quiz.html')}">Подобрать AI-стек {icon('arrow-right', 'icon icon-xs')}</a>
+        <a href="{ctx.u('free.html')}">Бесплатные инструменты {icon('arrow-right', 'icon icon-xs')}</a>
+        <a href="{ctx.u('calculator.html')}">Калькулятор экономии {icon('arrow-right', 'icon icon-xs')}</a>
+        <a href="{ctx.u('glossary.html')}">Словарь терминов {icon('arrow-right', 'icon icon-xs')}</a>
+        <a href="{ctx.u('guides/index.html')}">Все гайды {icon('arrow-right', 'icon icon-xs')}</a>
+      </div>
+      <div class="not-found-chips">{categories}</div>
+    </aside>
   </div>
+  <section class="not-found-popular">
+    <div class="section-head compact"><div><span class="eyebrow">Выбор редакции</span><h2>Популярное в каталоге</h2></div><a class="link-arrow" href="{ctx.u('tools/index.html')}">Все инструменты {icon('arrow-right', 'icon icon-xs')}</a></div>
+    <div class="tools-grid">{cards}</div>
+  </section>
 </div>
 """
     return layout(
         ctx,
         "Страница не найдена",
-        "Страница не найдена. Вернитесь в каталог AI-инструментов Stacklight.",
+        "Страница не найдена. Вернитесь в каталог AI-инструментов Stacklight или воспользуйтесь поиском.",
         content,
         body_class="page-404",
         schemas=[],
+        robots="noindex, follow",
     )

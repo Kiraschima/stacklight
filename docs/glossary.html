@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Словарь AI-терминов — Stacklight</title>
+<meta name="description" content="Понятный словарь AI-терминов: 24 понятий — от промпта и токена до RAG и AI-агентов. Без жаргона, с примерами инструментов.">
+<link rel="canonical" href="https://kiraschima.github.io/stacklight/glossary.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f3efe6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stacklight">
+<meta property="og:title" content="Словарь AI-терминов — Stacklight">
+<meta property="og:description" content="Понятный словарь AI-терминов: 24 понятий — от промпта и токена до RAG и AI-агентов. Без жаргона, с примерами инструментов.">
+<meta property="og:url" content="https://kiraschima.github.io/stacklight/glossary.html">
+<meta property="og:image" content="https://kiraschima.github.io/stacklight/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Словарь AI-терминов — Stacklight">
+<meta name="twitter:description" content="Понятный словарь AI-терминов: 24 понятий — от промпта и токена до RAG и AI-агентов. Без жаргона, с примерами инструментов.">
+<meta name="twitter:image" content="https://kiraschima.github.io/stacklight/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/rss+xml" title="Stacklight — гайды" href="rss.xml">
+<link rel="preload" href="assets/fonts/onest-cyr.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/lora-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+<script>
+(function(){try{var k='stacklight:theme';var t=localStorage.getItem(k);if(t){t=t.replace(/^"|"$/g,'')}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;}catch(e){}})();
+document.documentElement.classList.add('js');
+</script>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","logo":"https://kiraschima.github.io/stacklight/assets/icon-512.png","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.","inLanguage":"ru-RU","publisher":{"@type":"Organization","name":"Stacklight"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://kiraschima.github.io/stacklight/"},{"@type":"ListItem","position":2,"name":"Словарь","item":"https://kiraschima.github.io/stacklight/glossary.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"DefinedTermSet","name":"Словарь AI-терминов Stacklight","url":"https://kiraschima.github.io/stacklight/glossary.html","inLanguage":"ru-RU","hasDefinedTerm":[{"@type":"DefinedTerm","name":"AI (ИИ)","description":"Искусственный интеллект — общий термин для систем, которые выполняют задачи, обычно требующие человеческого мышления: понимание текста, распознавание изображений, принятие решений.","url":"https://kiraschima.github.io/stacklight/glossary.html#ai"},{"@type":"DefinedTerm","name":"AI-агент","description":"Система, которая не просто отвечает, а выполняет цепочку действий: читает почту, ищет данные, обновляет CRM и передаёт результат человеку.","url":"https://kiraschima.github.io/stacklight/glossary.html#ai-agent"},{"@type":"DefinedTerm","name":"API","description":"Интерфейс, через который одна программа обращается к другой. AI-API позволяют встроить модель в сайт, CRM или внутренний сервис без чата.","url":"https://kiraschima.github.io/stacklight/glossary.html#api"},{"@type":"DefinedTerm","name":"Computer vision","description":"Компьютерное зрение: распознавание объектов, лиц, дефектов и сцен на изображениях и видео. Применяется в контроле качества и безопасности.","url":"https://kiraschima.github.io/stacklight/glossary.html#computer-vision"},{"@type":"DefinedTerm","name":"Few-shot","description":"Подход, при котором вы даёте модели несколько примеров «вход → выход». Помогает стабилизировать формат и стиль ответа.","url":"https://kiraschima.github.io/stacklight/glossary.html#few-shot"},{"@type":"DefinedTerm","name":"Fine-tuning","description":"Дообучение модели на ваших примерах, чтобы она лучше держала стиль, терминологию или формат. Обычно дороже и сложнее, чем хороший промпт и RAG.","url":"https://kiraschima.github.io/stacklight/glossary.html#fine-tuning"},{"@type":"DefinedTerm","name":"LLM","description":"Large Language Model — большая языковая модель, обученная предсказывать следующий токен. На ней работают ChatGPT, Claude, Gemini и другие текстовые ассистенты.","url":"https://kiraschima.github.io/stacklight/glossary.html#llm"},{"@type":"DefinedTerm","name":"No-code","description":"Сборка процессов и интерфейсов без программирования. AI-инструменты всё чаще добавляют no-code сценарии, но сложные интеграции всё равно требуют специалиста.","url":"https://kiraschima.github.io/stacklight/glossary.html#no-code"},{"@type":"DefinedTerm","name":"OCR","description":"Оптическое распознавание символов: превращает фото документа или скриншот в редактируемый текст. Часто встроено в ассистенты и сканеры.","url":"https://kiraschima.github.io/stacklight/glossary.html#ocr"},{"@type":"DefinedTerm","name":"RAG","description":"Retrieval-Augmented Generation — подход, при котором модель сначала ищет факты в вашей базе знаний, а потом отвечает. Снижает количество галлюцинаций и позволяет ссылаться на документы.","url":"https://kiraschima.github.io/stacklight/glossary.html#rag"},{"@type":"DefinedTerm","name":"STT","description":"Speech-to-Text — расшифровка речи в текст. На этом работают сервисы встреч и автосубтитры в видеоредакторах.","url":"https://kiraschima.github.io/stacklight/glossary.html#stt"},{"@type":"DefinedTerm","name":"TTS","description":"Text-to-Speech — синтез речи из текста. Используется для озвучки роликов, аудиостатей и голосовых ассистентов.","url":"https://kiraschima.github.io/stacklight/glossary.html#tts"},{"@type":"DefinedTerm","name":"Zero-shot","description":"Задача, которую модель решает без примеров: вы просто описываете, что нужно сделать. Работает для типовых запросов, но сложные форматы лучше показывать на примерах.","url":"https://kiraschima.github.io/stacklight/glossary.html#zero-shot"},{"@type":"DefinedTerm","name":"Автоматизация","description":"Передача повторяющихся действий системе по правилам или триггерам. Хорошая автоматизация начинается с описания процесса, а не с выбора сервиса.","url":"https://kiraschima.github.io/stacklight/glossary.html#automation"},{"@type":"DefinedTerm","name":"Векторная база","description":"Хранилище эмбеддингов, которое умеет быстро находить похожие фрагменты. Основа RAG-систем и поиска по внутренним документам.","url":"https://kiraschima.github.io/stacklight/glossary.html#vector-database"},{"@type":"DefinedTerm","name":"Галлюцинация","description":"Уверенный, но неверный ответ модели. Особенно опасна в юридических, медицинских и финансовых задачах, где нужна проверка источников.","url":"https://kiraschima.github.io/stacklight/glossary.html#hallucination"},{"@type":"DefinedTerm","name":"Инференс","description":"Процесс получения ответа от уже обученной модели. Именно инференс оплачивается в API: чем больше токенов и запросов, тем выше счёт.","url":"https://kiraschima.github.io/stacklight/glossary.html#inference"},{"@type":"DefinedTerm","name":"Контекстное окно","description":"Объём текста, который модель может учитывать за один раз. Если документ больше окна, его приходится разбивать на части или использовать поиск по базе.","url":"https://kiraschima.github.io/stacklight/glossary.html#context-window"},{"@type":"DefinedTerm","name":"Мультимодальность","description":"Способность модели работать не только с текстом, но и с изображениями, аудио, видео или файлами. Например, Gemini и ChatGPT понимают картинки и PDF.","url":"https://kiraschima.github.io/stacklight/glossary.html#multimodality"},{"@type":"DefinedTerm","name":"Промпт","description":"Запрос или инструкция для AI-модели. Чем конкретнее задача, контекст и формат результата, тем выше шанс получить полезный ответ.","url":"https://kiraschima.github.io/stacklight/glossary.html#prompt"},{"@type":"DefinedTerm","name":"Системный промпт","description":"Скрытая инструкция, которая задаёт модели роль, правила и ограничения до начала диалога. Например: «Ты редактор, отвечай кратко и не выдумывай факты».","url":"https://kiraschima.github.io/stacklight/glossary.html#system-prompt"},{"@type":"DefinedTerm","name":"Температура","description":"Параметр, который управляет случайностью ответа. Низкая температура — более предсказуемый текст, высокая — больше вариативности и риска уйти не туда.","url":"https://kiraschima.github.io/stacklight/glossary.html#temperature"},{"@type":"DefinedTerm","name":"Токен","description":"Единица текста, которой оперирует модель: часть слова, слово или знак. Стоимость API и лимиты контекста обычно считаются в токенах.","url":"https://kiraschima.github.io/stacklight/glossary.html#token"},{"@type":"DefinedTerm","name":"Эмбеддинг","description":"Числовое представление текста, в котором близкие по смыслу фрагменты оказываются рядом. Используется для семантического поиска и рекомендаций.","url":"https://kiraschima.github.io/stacklight/glossary.html#embedding"}]}</script>
+
+</head>
+<body class="page-glossary">
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+<div class="page-grain" aria-hidden="true"></div>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="Stacklight — на главную">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" fill="currentColor"/></svg>
+      <span class="brand-word">stacklight</span>
+    </a>
+    <nav class="main-nav" aria-label="Основная навигация">
+      <a class="nav-link" href="tools/index.html">Инструменты</a>
+<a class="nav-link" href="categories/index.html">Категории</a>
+<a class="nav-link" href="guides/index.html">Гайды</a>
+<a class="nav-link" href="quiz.html">Подбор</a>
+<a class="nav-link" href="methodology.html">Методика</a>
+<a class="nav-link" href="partners.html">Партнёрам</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn search-btn" type="button" data-search-open aria-label="Открыть поиск">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="search-kbd">/</span>
+      </button>
+      <a class="icon-btn saved-link" href="saved.html" aria-label="Сохранённые инструменты">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span class="saved-count" data-saved-count hidden>0</span>
+      </a>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему">
+        <span class="theme-icon theme-icon-sun"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+        <span class="theme-icon theme-icon-moon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
+      </button>
+      <a class="btn btn-sm btn-accent header-cta" href="compare.html">Собрать стек <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></a>
+      <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-label="Открыть меню" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" data-mobile-menu hidden>
+    <nav class="mobile-nav" aria-label="Мобильная навигация">
+      <a class="nav-link" href="tools/index.html">Инструменты</a>
+<a class="nav-link" href="categories/index.html">Категории</a>
+<a class="nav-link" href="guides/index.html">Гайды</a>
+<a class="nav-link" href="quiz.html">Подбор</a>
+<a class="nav-link" href="methodology.html">Методика</a>
+<a class="nav-link" href="partners.html">Партнёрам</a>
+      <a class="nav-link" href="saved.html">Сохранённое</a>
+      <a class="nav-link" href="contact.html">Контакты</a>
+    </nav>
+    <div class="mobile-menu-foot">
+      <a class="btn btn-accent btn-block" href="compare.html">Собрать стек</a>
+      <p>Независимый AI-каталог. Без pay-to-play.</p>
+    </div>
+  </div>
+</header>
+<main id="main">
+
+<div class="page-head glossary-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="index.html">Главная</a><span>/</span><span>Словарь</span></nav>
+    <div class="page-head-grid">
+      <div>
+        <span class="eyebrow">Словарь · 24 терминов</span>
+        <h1>AI без<br><em>туманных слов.</em></h1>
+        <p class="page-deck">Промпт, токен, RAG, галлюцинация — объясняем понятия, которые встречаются в обзорах и вакансиях, простым языком.</p>
+      </div>
+      <div class="page-head-note"><span class="note-number">24</span><p>терминов с определениями и ссылками на инструменты, где это понятие встречается на практике.</p></div>
+    </div>
+  </div>
+</div>
+<section class="section">
+  <div class="container">
+    <div class="glossary-toolbar">
+      <div class="glossary-search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Найти термин: RAG, токен, агент…" data-glossary-search aria-label="Поиск по словарю"></div>
+      <div class="glossary-letters" aria-label="Быстрый переход по буквам"><a class="glossary-letter" href="#glossary-A">A</a><a class="glossary-letter" href="#glossary-C">C</a><a class="glossary-letter" href="#glossary-F">F</a><a class="glossary-letter" href="#glossary-L">L</a><a class="glossary-letter" href="#glossary-N">N</a><a class="glossary-letter" href="#glossary-O">O</a><a class="glossary-letter" href="#glossary-R">R</a><a class="glossary-letter" href="#glossary-S">S</a><a class="glossary-letter" href="#glossary-T">T</a><a class="glossary-letter" href="#glossary-Z">Z</a><a class="glossary-letter" href="#glossary-А">А</a><a class="glossary-letter" href="#glossary-В">В</a><a class="glossary-letter" href="#glossary-Г">Г</a><a class="glossary-letter" href="#glossary-И">И</a><a class="glossary-letter" href="#glossary-К">К</a><a class="glossary-letter" href="#glossary-М">М</a><a class="glossary-letter" href="#glossary-П">П</a><a class="glossary-letter" href="#glossary-С">С</a><a class="glossary-letter" href="#glossary-Т">Т</a><a class="glossary-letter" href="#glossary-Э">Э</a></div>
+    </div>
+    <div class="glossary-meta"><span data-glossary-count>24 термина</span><span class="catalog-hint">Определения — редакционные. Если термин используется по-разному, мы указываем самый частый смысл.</span></div>
+    <div data-glossary-list>
+      <section class="glossary-group" id="glossary-A" data-glossary-group>
+        <div class="glossary-letter-head"><span>A</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="ai" data-glossary-term data-search="ai (ии) искусственный интеллект — общий термин для систем, которые выполняют задачи, обычно требующие человеческого мышления: понимание текста, распознавание изображений, принятие решений. chatgpt gemini gigachat">
+          <div class="glossary-term-head"><h3>AI (ИИ)</h3><a class="glossary-anchor" href="#ai" aria-label="Ссылка на термин «AI (ИИ)»">#</a></div>
+          <p>Искусственный интеллект — общий термин для систем, которые выполняют задачи, обычно требующие человеческого мышления: понимание текста, распознавание изображений, принятие решений.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/gemini.html">Gemini</a> <a href="tools/gigachat.html">GigaChat</a></div>
+        </article>
+        <article class="glossary-term" id="ai-agent" data-glossary-term data-search="ai-агент система, которая не просто отвечает, а выполняет цепочку действий: читает почту, ищет данные, обновляет crm и передаёт результат человеку. lindy zapier make">
+          <div class="glossary-term-head"><h3>AI-агент</h3><a class="glossary-anchor" href="#ai-agent" aria-label="Ссылка на термин «AI-агент»">#</a></div>
+          <p>Система, которая не просто отвечает, а выполняет цепочку действий: читает почту, ищет данные, обновляет CRM и передаёт результат человеку.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/lindy.html">Lindy</a> <a href="tools/zapier.html">Zapier</a> <a href="tools/make.html">Make</a></div>
+        </article>
+        <article class="glossary-term" id="api" data-glossary-term data-search="api интерфейс, через который одна программа обращается к другой. ai-api позволяют встроить модель в сайт, crm или внутренний сервис без чата. deepseek yandexgpt elevenlabs">
+          <div class="glossary-term-head"><h3>API</h3><a class="glossary-anchor" href="#api" aria-label="Ссылка на термин «API»">#</a></div>
+          <p>Интерфейс, через который одна программа обращается к другой. AI-API позволяют встроить модель в сайт, CRM или внутренний сервис без чата.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/deepseek.html">DeepSeek</a> <a href="tools/yandexgpt.html">YandexGPT</a> <a href="tools/elevenlabs.html">ElevenLabs</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-C" data-glossary-group>
+        <div class="glossary-letter-head"><span>C</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="computer-vision" data-glossary-term data-search="computer vision компьютерное зрение: распознавание объектов, лиц, дефектов и сцен на изображениях и видео. применяется в контроле качества и безопасности. runway kandinsky">
+          <div class="glossary-term-head"><h3>Computer vision</h3><a class="glossary-anchor" href="#computer-vision" aria-label="Ссылка на термин «Computer vision»">#</a></div>
+          <p>Компьютерное зрение: распознавание объектов, лиц, дефектов и сцен на изображениях и видео. Применяется в контроле качества и безопасности.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/runway.html">Runway</a> <a href="tools/kandinsky.html">Kandinsky</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-F" data-glossary-group>
+        <div class="glossary-letter-head"><span>F</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="few-shot" data-glossary-term data-search="few-shot подход, при котором вы даёте модели несколько примеров «вход → выход». помогает стабилизировать формат и стиль ответа. chatgpt jasper">
+          <div class="glossary-term-head"><h3>Few-shot</h3><a class="glossary-anchor" href="#few-shot" aria-label="Ссылка на термин «Few-shot»">#</a></div>
+          <p>Подход, при котором вы даёте модели несколько примеров «вход → выход». Помогает стабилизировать формат и стиль ответа.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/jasper.html">Jasper</a></div>
+        </article>
+        <article class="glossary-term" id="fine-tuning" data-glossary-term data-search="fine-tuning дообучение модели на ваших примерах, чтобы она лучше держала стиль, терминологию или формат. обычно дороже и сложнее, чем хороший промпт и rag. deepseek yandexgpt">
+          <div class="glossary-term-head"><h3>Fine-tuning</h3><a class="glossary-anchor" href="#fine-tuning" aria-label="Ссылка на термин «Fine-tuning»">#</a></div>
+          <p>Дообучение модели на ваших примерах, чтобы она лучше держала стиль, терминологию или формат. Обычно дороже и сложнее, чем хороший промпт и RAG.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/deepseek.html">DeepSeek</a> <a href="tools/yandexgpt.html">YandexGPT</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-L" data-glossary-group>
+        <div class="glossary-letter-head"><span>L</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="llm" data-glossary-term data-search="llm large language model — большая языковая модель, обученная предсказывать следующий токен. на ней работают chatgpt, claude, gemini и другие текстовые ассистенты. chatgpt claude deepseek">
+          <div class="glossary-term-head"><h3>LLM</h3><a class="glossary-anchor" href="#llm" aria-label="Ссылка на термин «LLM»">#</a></div>
+          <p>Large Language Model — большая языковая модель, обученная предсказывать следующий токен. На ней работают ChatGPT, Claude, Gemini и другие текстовые ассистенты.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/claude.html">Claude</a> <a href="tools/deepseek.html">DeepSeek</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-N" data-glossary-group>
+        <div class="glossary-letter-head"><span>N</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="no-code" data-glossary-term data-search="no-code сборка процессов и интерфейсов без программирования. ai-инструменты всё чаще добавляют no-code сценарии, но сложные интеграции всё равно требуют специалиста. zapier make manychat">
+          <div class="glossary-term-head"><h3>No-code</h3><a class="glossary-anchor" href="#no-code" aria-label="Ссылка на термин «No-code»">#</a></div>
+          <p>Сборка процессов и интерфейсов без программирования. AI-инструменты всё чаще добавляют no-code сценарии, но сложные интеграции всё равно требуют специалиста.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/zapier.html">Zapier</a> <a href="tools/make.html">Make</a> <a href="tools/manychat.html">ManyChat</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-O" data-glossary-group>
+        <div class="glossary-letter-head"><span>O</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="ocr" data-glossary-term data-search="ocr оптическое распознавание символов: превращает фото документа или скриншот в редактируемый текст. часто встроено в ассистенты и сканеры. chatgpt gemini">
+          <div class="glossary-term-head"><h3>OCR</h3><a class="glossary-anchor" href="#ocr" aria-label="Ссылка на термин «OCR»">#</a></div>
+          <p>Оптическое распознавание символов: превращает фото документа или скриншот в редактируемый текст. Часто встроено в ассистенты и сканеры.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/gemini.html">Gemini</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-R" data-glossary-group>
+        <div class="glossary-letter-head"><span>R</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="rag" data-glossary-term data-search="rag retrieval-augmented generation — подход, при котором модель сначала ищет факты в вашей базе знаний, а потом отвечает. снижает количество галлюцинаций и позволяет ссылаться на документы. notion ai n8n">
+          <div class="glossary-term-head"><h3>RAG</h3><a class="glossary-anchor" href="#rag" aria-label="Ссылка на термин «RAG»">#</a></div>
+          <p>Retrieval-Augmented Generation — подход, при котором модель сначала ищет факты в вашей базе знаний, а потом отвечает. Снижает количество галлюцинаций и позволяет ссылаться на документы.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/notion-ai.html">Notion AI</a> <a href="tools/n8n.html">n8n</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-S" data-glossary-group>
+        <div class="glossary-letter-head"><span>S</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="stt" data-glossary-term data-search="stt speech-to-text — расшифровка речи в текст. на этом работают сервисы встреч и автосубтитры в видеоредакторах. fathom otter.ai descript">
+          <div class="glossary-term-head"><h3>STT</h3><a class="glossary-anchor" href="#stt" aria-label="Ссылка на термин «STT»">#</a></div>
+          <p>Speech-to-Text — расшифровка речи в текст. На этом работают сервисы встреч и автосубтитры в видеоредакторах.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/fathom.html">Fathom</a> <a href="tools/otter.html">Otter.ai</a> <a href="tools/descript.html">Descript</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-T" data-glossary-group>
+        <div class="glossary-letter-head"><span>T</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="tts" data-glossary-term data-search="tts text-to-speech — синтез речи из текста. используется для озвучки роликов, аудиостатей и голосовых ассистентов. elevenlabs capcut">
+          <div class="glossary-term-head"><h3>TTS</h3><a class="glossary-anchor" href="#tts" aria-label="Ссылка на термин «TTS»">#</a></div>
+          <p>Text-to-Speech — синтез речи из текста. Используется для озвучки роликов, аудиостатей и голосовых ассистентов.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/elevenlabs.html">ElevenLabs</a> <a href="tools/capcut.html">CapCut</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-Z" data-glossary-group>
+        <div class="glossary-letter-head"><span>Z</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="zero-shot" data-glossary-term data-search="zero-shot задача, которую модель решает без примеров: вы просто описываете, что нужно сделать. работает для типовых запросов, но сложные форматы лучше показывать на примерах. chatgpt claude">
+          <div class="glossary-term-head"><h3>Zero-shot</h3><a class="glossary-anchor" href="#zero-shot" aria-label="Ссылка на термин «Zero-shot»">#</a></div>
+          <p>Задача, которую модель решает без примеров: вы просто описываете, что нужно сделать. Работает для типовых запросов, но сложные форматы лучше показывать на примерах.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/claude.html">Claude</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-А" data-glossary-group>
+        <div class="glossary-letter-head"><span>А</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="automation" data-glossary-term data-search="автоматизация передача повторяющихся действий системе по правилам или триггерам. хорошая автоматизация начинается с описания процесса, а не с выбора сервиса. zapier make n8n">
+          <div class="glossary-term-head"><h3>Автоматизация</h3><a class="glossary-anchor" href="#automation" aria-label="Ссылка на термин «Автоматизация»">#</a></div>
+          <p>Передача повторяющихся действий системе по правилам или триггерам. Хорошая автоматизация начинается с описания процесса, а не с выбора сервиса.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/zapier.html">Zapier</a> <a href="tools/make.html">Make</a> <a href="tools/n8n.html">n8n</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-В" data-glossary-group>
+        <div class="glossary-letter-head"><span>В</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="vector-database" data-glossary-term data-search="векторная база хранилище эмбеддингов, которое умеет быстро находить похожие фрагменты. основа rag-систем и поиска по внутренним документам. notion ai n8n">
+          <div class="glossary-term-head"><h3>Векторная база</h3><a class="glossary-anchor" href="#vector-database" aria-label="Ссылка на термин «Векторная база»">#</a></div>
+          <p>Хранилище эмбеддингов, которое умеет быстро находить похожие фрагменты. Основа RAG-систем и поиска по внутренним документам.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/notion-ai.html">Notion AI</a> <a href="tools/n8n.html">n8n</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-Г" data-glossary-group>
+        <div class="glossary-letter-head"><span>Г</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="hallucination" data-glossary-term data-search="галлюцинация уверенный, но неверный ответ модели. особенно опасна в юридических, медицинских и финансовых задачах, где нужна проверка источников. chatgpt perplexity">
+          <div class="glossary-term-head"><h3>Галлюцинация</h3><a class="glossary-anchor" href="#hallucination" aria-label="Ссылка на термин «Галлюцинация»">#</a></div>
+          <p>Уверенный, но неверный ответ модели. Особенно опасна в юридических, медицинских и финансовых задачах, где нужна проверка источников.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/perplexity.html">Perplexity</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-И" data-glossary-group>
+        <div class="glossary-letter-head"><span>И</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="inference" data-glossary-term data-search="инференс процесс получения ответа от уже обученной модели. именно инференс оплачивается в api: чем больше токенов и запросов, тем выше счёт. deepseek yandexgpt">
+          <div class="glossary-term-head"><h3>Инференс</h3><a class="glossary-anchor" href="#inference" aria-label="Ссылка на термин «Инференс»">#</a></div>
+          <p>Процесс получения ответа от уже обученной модели. Именно инференс оплачивается в API: чем больше токенов и запросов, тем выше счёт.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/deepseek.html">DeepSeek</a> <a href="tools/yandexgpt.html">YandexGPT</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-К" data-glossary-group>
+        <div class="glossary-letter-head"><span>К</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="context-window" data-glossary-term data-search="контекстное окно объём текста, который модель может учитывать за один раз. если документ больше окна, его приходится разбивать на части или использовать поиск по базе. claude gemini">
+          <div class="glossary-term-head"><h3>Контекстное окно</h3><a class="glossary-anchor" href="#context-window" aria-label="Ссылка на термин «Контекстное окно»">#</a></div>
+          <p>Объём текста, который модель может учитывать за один раз. Если документ больше окна, его приходится разбивать на части или использовать поиск по базе.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/claude.html">Claude</a> <a href="tools/gemini.html">Gemini</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-М" data-glossary-group>
+        <div class="glossary-letter-head"><span>М</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="multimodality" data-glossary-term data-search="мультимодальность способность модели работать не только с текстом, но и с изображениями, аудио, видео или файлами. например, gemini и chatgpt понимают картинки и pdf. gemini chatgpt">
+          <div class="glossary-term-head"><h3>Мультимодальность</h3><a class="glossary-anchor" href="#multimodality" aria-label="Ссылка на термин «Мультимодальность»">#</a></div>
+          <p>Способность модели работать не только с текстом, но и с изображениями, аудио, видео или файлами. Например, Gemini и ChatGPT понимают картинки и PDF.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/gemini.html">Gemini</a> <a href="tools/chatgpt.html">ChatGPT</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-П" data-glossary-group>
+        <div class="glossary-letter-head"><span>П</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="prompt" data-glossary-term data-search="промпт запрос или инструкция для ai-модели. чем конкретнее задача, контекст и формат результата, тем выше шанс получить полезный ответ. chatgpt claude">
+          <div class="glossary-term-head"><h3>Промпт</h3><a class="glossary-anchor" href="#prompt" aria-label="Ссылка на термин «Промпт»">#</a></div>
+          <p>Запрос или инструкция для AI-модели. Чем конкретнее задача, контекст и формат результата, тем выше шанс получить полезный ответ.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/claude.html">Claude</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-С" data-glossary-group>
+        <div class="glossary-letter-head"><span>С</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="system-prompt" data-glossary-term data-search="системный промпт скрытая инструкция, которая задаёт модели роль, правила и ограничения до начала диалога. например: «ты редактор, отвечай кратко и не выдумывай факты». chatgpt claude">
+          <div class="glossary-term-head"><h3>Системный промпт</h3><a class="glossary-anchor" href="#system-prompt" aria-label="Ссылка на термин «Системный промпт»">#</a></div>
+          <p>Скрытая инструкция, которая задаёт модели роль, правила и ограничения до начала диалога. Например: «Ты редактор, отвечай кратко и не выдумывай факты».</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/claude.html">Claude</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-Т" data-glossary-group>
+        <div class="glossary-letter-head"><span>Т</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="temperature" data-glossary-term data-search="температура параметр, который управляет случайностью ответа. низкая температура — более предсказуемый текст, высокая — больше вариативности и риска уйти не туда. chatgpt deepseek">
+          <div class="glossary-term-head"><h3>Температура</h3><a class="glossary-anchor" href="#temperature" aria-label="Ссылка на термин «Температура»">#</a></div>
+          <p>Параметр, который управляет случайностью ответа. Низкая температура — более предсказуемый текст, высокая — больше вариативности и риска уйти не туда.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/chatgpt.html">ChatGPT</a> <a href="tools/deepseek.html">DeepSeek</a></div>
+        </article>
+        <article class="glossary-term" id="token" data-glossary-term data-search="токен единица текста, которой оперирует модель: часть слова, слово или знак. стоимость api и лимиты контекста обычно считаются в токенах. deepseek yandexgpt">
+          <div class="glossary-term-head"><h3>Токен</h3><a class="glossary-anchor" href="#token" aria-label="Ссылка на термин «Токен»">#</a></div>
+          <p>Единица текста, которой оперирует модель: часть слова, слово или знак. Стоимость API и лимиты контекста обычно считаются в токенах.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/deepseek.html">DeepSeek</a> <a href="tools/yandexgpt.html">YandexGPT</a></div>
+        </article></div>
+      </section>
+      <section class="glossary-group" id="glossary-Э" data-glossary-group>
+        <div class="glossary-letter-head"><span>Э</span></div>
+        <div class="glossary-grid">
+        <article class="glossary-term" id="embedding" data-glossary-term data-search="эмбеддинг числовое представление текста, в котором близкие по смыслу фрагменты оказываются рядом. используется для семантического поиска и рекомендаций. notion ai n8n">
+          <div class="glossary-term-head"><h3>Эмбеддинг</h3><a class="glossary-anchor" href="#embedding" aria-label="Ссылка на термин «Эмбеддинг»">#</a></div>
+          <p>Числовое представление текста, в котором близкие по смыслу фрагменты оказываются рядом. Используется для семантического поиска и рекомендаций.</p>
+          <div class="glossary-tools"><span>Инструменты:</span> <a href="tools/notion-ai.html">Notion AI</a> <a href="tools/n8n.html">n8n</a></div>
+        </article></div>
+      </section></div>
+    <div class="glossary-empty" data-glossary-empty hidden>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <h3>Термин не нашёлся</h3>
+      <p>Попробуйте другое слово или <a href="mailto:hello@stacklight.site?subject=%D0%9F%D1%80%D0%B5%D0%B4%D0%BB%D0%BE%D0%B6%D0%B8%D1%82%D1%8C%20%D1%82%D0%B5%D1%80%D0%BC%D0%B8%D0%BD%20%D0%B4%D0%BB%D1%8F%20%D1%81%D0%BB%D0%BE%D0%B2%D0%B0%D1%80%D1%8F%20Stacklight">предложите термин</a> — мы добавим.</p>
+    </div>
+    <div class="glossary-cta">
+      <div><span class="eyebrow">Дальше</span><h2>Понятия понятны — выбирайте инструменты.</h2><p>В каталоге те же термины встречаются в обзорах, но уже с ценой, доступом из РФ и альтернативами.</p></div>
+      <div class="glossary-cta-actions"><a class="btn btn-accent" href="tools/index.html">Открыть каталог <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a><a class="btn btn-ghost" href="quiz.html">Подобрать стек</a></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="index.html">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" fill="currentColor"/></svg><span class="brand-word">stacklight</span>
+        </a>
+        <p class="footer-lead">AI-инструменты, которые окупаются. Независимые обзоры, реальные цены и готовые стеки для малого бизнеса.</p>
+        <div class="footer-badges">
+          <span>Без pay-to-play</span><span>Партнёрские ссылки помечены</span>
+        </div>
+        <nav class="footer-services" aria-label="Сервисы Stacklight">
+          <a href="quiz.html">Подбор стека</a>
+          <a href="calculator.html">Калькулятор</a>
+          <a href="free.html">Бесплатные</a>
+          <a href="glossary.html">Словарь</a>
+        </nav>
+      </div>
+      <div class="footer-col">
+        <h3>Каталог</h3>
+        <a href="tools/index.html">Все инструменты</a>
+        <a href="categories/index.html">Категории</a>
+        <a href="categories/assistants.html">AI-ассистенты</a><a href="categories/writing.html">Текст и редактура</a><a href="categories/design.html">Дизайн и визуал</a><a href="categories/video-audio.html">Видео и звук</a><a href="categories/automation.html">Автоматизация</a>
+      </div>
+      <div class="footer-col">
+        <h3>Читать</h3>
+        <a href="guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a><a href="guides/ai-stek-do-50-dollarov.html">AI-стек до 50 $ в месяц: что взять, а что подождёт</a>
+        <a href="guides/index.html">Все гайды</a>
+      </div>
+      <div class="footer-col">
+        <h3>Проект</h3>
+        <a href="about.html">О Stacklight</a>
+        <a href="methodology.html">Методика оценок</a>
+        <a href="implementation.html">Внедрение AI</a>
+        <a href="mediakit.html">Медиакит</a>
+        <a href="changelog.html">Что нового</a>
+        <a href="partners.html">Реклама и партнёрство</a>
+        <a href="contact.html">Контакты</a>
+        <a href="rss.xml">RSS</a>
+      </div>
+    </div>
+    <div class="footer-newsletter">
+      <div>
+        <span class="eyebrow">Письмо по понедельникам</span>
+        <h2>Один стек, один разбор, ноль шума.</h2>
+        <p>Короткий дайджест для тех, кто внедряет AI, а не коллекционирует подписки.</p>
+      </div>
+      
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.site" novalidate>
+  <label class="sr-only" for="newsletter-email-compact">Email</label>
+  <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+  <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
+</form>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Stacklight. Независимый редакционный проект.</p>
+      <div class="footer-legal">
+        <a href="privacy.html">Конфиденциальность</a>
+        <a href="terms.html">Условия</a>
+        <a href="disclosure.html">Раскрытие партнёрских ссылок</a>
+      </div>
+      <a class="back-top" href="#main">Наверх <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
+    </div>
+  </div>
+  <div class="footer-word" aria-hidden="true">stacklight</div>
+</footer>
+
+<div class="search-dialog" data-search-dialog hidden>
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="Поиск по каталогу">
+    <div class="search-input-row">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" placeholder="Найти инструмент, задачу или категорию…" autocomplete="off" data-search-input aria-label="Поиск">
+      <button class="search-close" type="button" data-search-close aria-label="Закрыть поиск"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-results" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> навигация</span>
+      <span><kbd>Enter</kbd> открыть</span>
+      <span><kbd>Esc</kbd> закрыть</span>
+    </div>
+  </div>
+</div>
+
+<div class="compare-tray" data-compare-tray hidden>
+  <div class="compare-tray-inner">
+    <div class="compare-tray-label">Сравнить <span data-compare-count>0</span> из 3</div>
+    <div class="compare-tray-items" data-compare-items></div>
+    <div class="compare-tray-actions">
+      <button class="btn btn-sm btn-ghost" type="button" data-compare-clear>Очистить</button>
+      <a class="btn btn-sm btn-accent" href="compare.html">Открыть сравнение <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+<script>window.STACKLIGHT_BASE="";</script>
+<script src="assets/tools-data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

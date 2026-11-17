@@ -268,6 +268,107 @@ def main() -> None:
         time.sleep(0.3)
         check("compare: remove", ws.eval("document.querySelectorAll('.compare-table thead th').length") == 2)
 
+        # Quiz: five steps and three recommendations
+        navigate(ws, BASE_URL + "/quiz.html")
+        check("quiz: five steps", ws.eval("document.querySelectorAll('[data-quiz-step]').length") == 5)
+        check("quiz: one visible step", ws.eval("document.querySelectorAll('[data-quiz-step].is-active').length") == 1)
+        check("quiz: next disabled first", ws.eval("document.querySelector('[data-quiz-next]').disabled") is True)
+        for step in range(5):
+            ws.eval(
+                f"document.querySelector('[data-quiz-step=\"{step}\"] .quiz-option input').click()"
+            )
+            time.sleep(0.15)
+            if step == 0:
+                check("quiz: next enabled after choice", ws.eval("document.querySelector('[data-quiz-next]').disabled") is False)
+            ws.eval("document.querySelector('[data-quiz-next]').click()")
+            time.sleep(0.2)
+        check("quiz: result visible", ws.eval("!document.querySelector('[data-quiz-result]').hidden"))
+        check("quiz: three tools", ws.eval("document.querySelectorAll('.quiz-result-card').length") == 3)
+        check("quiz: restart", ws.eval("document.querySelector('[data-quiz-restart]') !== null"))
+        check("quiz: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "quiz-light", full=True)
+
+        # Calculator
+        navigate(ws, BASE_URL + "/calculator.html")
+        ws.eval(
+            "['hours','people','share','rate','budget'].forEach(function(n){"
+            "var e=document.querySelector('[data-calc=\"'+n+'\"]');"
+            "if(!e)return;e.value={hours:10,people:3,share:40,rate:2000,budget:4000}[n];"
+            "e.dispatchEvent(new Event('input',{bubbles:true}));});"
+        )
+        time.sleep(0.25)
+        saved_text = ws.eval("document.querySelector('[data-calc-output=\"saved\"]').textContent")
+        check("calculator: recalculates", "103" in (saved_text or ""), str(saved_text))
+        check(
+            "calculator: verdict",
+            "окупаются" in (ws.eval("document.querySelector('[data-calc-output=\"verdict\"]').textContent") or ""),
+        )
+        check("calculator: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "calculator-light", full=True)
+
+        # Glossary search
+        navigate(ws, BASE_URL + "/glossary.html")
+        check("glossary: terms", ws.eval("document.querySelectorAll('[data-glossary-term]').length") == 24)
+        ws.eval(
+            "var i=document.querySelector('[data-glossary-search]');i.value='RAG';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.3)
+        visible_terms = ws.eval("document.querySelectorAll('[data-glossary-term]:not([hidden])').length")
+        check("glossary: search", isinstance(visible_terms, int) and 0 < visible_terms < 24, str(visible_terms))
+        check(
+            "glossary: search match",
+            "rag" in (ws.eval("document.querySelector('[data-glossary-term]:not([hidden])').getAttribute('data-search')") or "").lower(),
+        )
+        ws.eval(
+            "var i=document.querySelector('[data-glossary-search]');i.value='zzzzzz';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.3)
+        check("glossary: empty state", ws.eval("!document.querySelector('[data-glossary-empty]').hidden"))
+        check("glossary: terms hidden", ws.eval("document.querySelector('[data-glossary-list]').hidden") is True)
+        check("glossary: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "glossary-light", full=True)
+
+        # Free tools page
+        navigate(ws, BASE_URL + "/free.html")
+        check("free: table rows", ws.eval("document.querySelectorAll('.free-table tbody tr').length") == 35)
+        check("free: top cards", ws.eval("document.querySelectorAll('.tools-grid .tool-card').length") == 6)
+        check("free: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "free-light", full=True)
+
+        # Implementation lead form
+        navigate(ws, BASE_URL + "/implementation.html")
+        check("implementation: packages", ws.eval("document.querySelectorAll('.impl-package').length") == 3)
+        check("implementation: faq", ws.eval("document.querySelectorAll('.faq-item').length") == 4)
+        ws.eval("document.querySelector('[data-lead-form] button[type=\"submit\"]').click()")
+        time.sleep(0.3)
+        check(
+            "implementation: form validation",
+            "Укажите имя" in (ws.eval("document.querySelector('[data-toast]').textContent") or ""),
+        )
+        check("implementation: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "implementation-light", full=True)
+
+        # Media kit and changelog
+        navigate(ws, BASE_URL + "/mediakit.html")
+        check("mediakit: formats", ws.eval("document.querySelectorAll('.mediakit-format').length") == 3)
+        check("mediakit: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "mediakit-light", full=True)
+        navigate(ws, BASE_URL + "/changelog.html")
+        check("changelog: entries", ws.eval("document.querySelectorAll('.changelog-entry').length") == 4)
+        check("changelog: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "changelog-light", full=True)
+
+        # 404 page
+        navigate(ws, BASE_URL + "/404.html")
+        check("404: popular cards", ws.eval("document.querySelectorAll('.not-found-popular .tool-card').length") == 3)
+        check(
+            "404: noindex",
+            "noindex" in (ws.eval("document.querySelector('meta[name=\"robots\"]').getAttribute('content')") or ""),
+        )
+        check("404: search action", ws.eval("document.querySelector('.not-found-actions [data-search-open]') !== null"))
+        check("404: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+        shot(ws, "404-light", full=True)
+
         # Search dialog
         navigate(ws, BASE_URL + "/")
         ws.eval("document.querySelector('[data-search-open]').click()")
@@ -313,6 +414,17 @@ def main() -> None:
             str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
         )
         shot(ws, "article-mobile", width=390, height=844, full=False)
+
+        for page in ("quiz", "calculator", "glossary", "free", "implementation", "mediakit", "changelog", "404"):
+            navigate(ws, f"{BASE_URL}/{page}.html")
+            check(
+                f"mobile: {page} no horizontal overflow",
+                ws.eval("document.documentElement.scrollWidth <= (window.visualViewport ? window.visualViewport.width : window.innerWidth) + 1"),
+                str(ws.eval("[document.documentElement.scrollWidth, window.visualViewport.width, window.innerWidth]")),
+            )
+            check(f"mobile: {page} no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
+            if page in ("quiz", "calculator", "glossary", "implementation"):
+                shot(ws, f"{page}-mobile", width=390, height=844, full=False)
 
         # Wide screenshots
         ws.cmd("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})

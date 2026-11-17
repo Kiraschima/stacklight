@@ -17,6 +17,7 @@
     { "label": "Инструменты", "href": "tools/", "match": "tools" },
     { "label": "Категории", "href": "categories/", "match": "categories" },
     { "label": "Гайды", "href": "guides/", "match": "guides" },
+    { "label": "Подбор", "href": "quiz.html", "match": "quiz" },
     { "label": "Методика", "href": "methodology.html", "match": "methodology" },
     { "label": "Партнёрам", "href": "partners.html", "match": "partners" }
   ],

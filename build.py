@@ -13,15 +13,22 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from pages import (  # noqa: E402
+    calculator_page,
     categories_index,
     category_detail,
+    changelog_page,
     compare_page,
     contact_page,
+    free_tools_page,
+    glossary_page,
     guide_detail,
     guides_index,
     home,
+    implementation_page,
+    mediakit_page,
     not_found,
     partners_page,
+    quiz_page,
     saved_page,
     simple_page,
     tool_detail,
@@ -112,6 +119,14 @@ def build_tools_data(ctx: Ctx) -> str:
             }
             for g in ctx.guides
         ],
+        "glossary": [
+            {
+                "term": g["term"],
+                "slug": g["slug"],
+                "definition": g["definition"],
+            }
+            for g in ctx.glossary
+        ],
     }
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     data = data.replace("</", "<\\/")
@@ -147,6 +162,13 @@ def build_sitemap(ctx: Ctx) -> str:
         "tools/index.html",
         "categories/index.html",
         "guides/index.html",
+        "quiz.html",
+        "calculator.html",
+        "glossary.html",
+        "free.html",
+        "implementation.html",
+        "mediakit.html",
+        "changelog.html",
         "about.html",
         "methodology.html",
         "partners.html",
@@ -228,6 +250,8 @@ def main() -> None:
     site = load_json("site.json")
     categories = load_json("categories.json")
     tools = load_json("tools.json")
+    glossary = load_json("glossary.json")
+    changelog = load_json("changelog.json")
     guides = load_markdown_dir(
         CONTENT / "guides",
         required=["title", "slug", "description", "date", "tag", "reading"],
@@ -237,7 +261,7 @@ def main() -> None:
         required=["title", "slug", "description"],
     )
 
-    ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages)
+    ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages, glossary, changelog)
 
     # root pages
     ctx.set_page("index.html")
@@ -265,6 +289,20 @@ def main() -> None:
     write("compare.html", compare_page(ctx))
     ctx.set_page("saved.html")
     write("saved.html", saved_page(ctx))
+    ctx.set_page("quiz.html", "quiz")
+    write("quiz.html", quiz_page(ctx))
+    ctx.set_page("calculator.html")
+    write("calculator.html", calculator_page(ctx))
+    ctx.set_page("glossary.html")
+    write("glossary.html", glossary_page(ctx))
+    ctx.set_page("free.html")
+    write("free.html", free_tools_page(ctx))
+    ctx.set_page("implementation.html")
+    write("implementation.html", implementation_page(ctx))
+    ctx.set_page("mediakit.html", "partners")
+    write("mediakit.html", mediakit_page(ctx))
+    ctx.set_page("changelog.html")
+    write("changelog.html", changelog_page(ctx))
     ctx.set_page("partners.html", "partners")
     write("partners.html", partners_page(ctx))
     ctx.set_page("contact.html")
