@@ -14,3 +14,10 @@ desktop.ini
 
 # Local test artifacts
 /scripts/__pycache__/
+
+# Generated marketing media (keep scripts, README and voice-lines only)
+marketing/video/audio-v2/
+marketing/video/output/
+marketing/video/shots/
+marketing/video/stills/
+marketing/video/check/
