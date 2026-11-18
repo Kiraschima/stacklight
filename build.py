@@ -3,7 +3,6 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import json
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -42,12 +41,11 @@ from pages import (  # noqa: E402
     tool_detail,
     tools_index,
 )
-from site_lib import Ctx, date_ru, esc  # noqa: E402
+from site_lib import Ctx, esc  # noqa: E402
 
 CONTENT = ROOT / "content"
 ASSETS = ROOT / "assets"
 OUT = ROOT / "docs"
-SITE_URL = ""
 
 
 def load_json(name: str):
@@ -274,14 +272,19 @@ DirectoryIndex index.html
   RewriteCond %{HTTP_HOST} ^(?:www\\.)?(?:stacklight\\.site|stacklight\\.online|stacklight\\.xyz)$ [NC]
   RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
 
-  # www -> без www.
-  RewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]
-  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+  # www -> без www. Всегда ведём на канонический хост, а не на Host из запроса.
+  RewriteCond %{HTTP_HOST} ^www\\. [NC]
+  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
 
   # http -> https. Учитываем nginx перед Apache: он может отдавать X-Forwarded-Proto.
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
-  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
+
+  # Любой чужой Host (включая подставной) -> канонический домен.
+  RewriteCond %{HTTP_HOST} !=__HOST__
+  RewriteCond %{HTTP_HOST} !=www.__HOST__
+  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
 </IfModule>
 
 ErrorDocument 404 /404.html

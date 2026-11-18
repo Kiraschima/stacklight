@@ -15,8 +15,11 @@ Environment:
     STACKLIGHT_PORT        21 for FTPS/FTP, 22 for SFTP
     STACKLIGHT_REMOTE_DIR  site root; hoster.by uses /public_html by default
     STACKLIGHT_PROTOCOL    ftps (default), ftp or sftp
+    STACKLIGHT_KNOWN_HOSTS optional known_hosts file for SFTP host-key checks
 
 SFTP needs paramiko: ``pip install paramiko``. FTPS uses the standard library.
+FTPS certificates and SFTP host keys are verified; the script never disables TLS
+or host-key checks. Add the server key to known_hosts before the first SFTP run.
 """
 from __future__ import annotations
 
@@ -24,6 +27,7 @@ import argparse
 import ftplib
 import getpass
 import os
+import ssl
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -87,7 +91,11 @@ def ensure_ftp_dir(ftp: ftplib.FTP, remote_dir: str) -> None:
 
 
 def connect_ftp(host: str, port: int, user: str, password: str, *, tls: bool) -> ftplib.FTP:
-    ftp: ftplib.FTP = ftplib.FTP_TLS(timeout=45) if tls else ftplib.FTP(timeout=45)
+    if tls:
+        context = ssl.create_default_context()
+        ftp: ftplib.FTP = ftplib.FTP_TLS(context=context, timeout=45)
+    else:
+        ftp = ftplib.FTP(timeout=45)
     ftp.encoding = "utf-8"
     ftp.connect(host, port)
     ftp.login(user, password)
@@ -163,12 +171,36 @@ def upload_sftp(
     except ImportError:
         raise SystemExit("Для SFTP установите paramiko: pip install paramiko") from None
 
-    transport = paramiko.Transport((host, port))
-    transport.connect(username=user, password=password)
-    sftp = paramiko.SFTPClient.from_transport(transport)
-    if sftp is None:
-        raise SystemExit("Не удалось открыть SFTP-сессию.")
+    client = paramiko.SSHClient()
+    client.load_system_host_keys()
+    known_hosts = env("STACKLIGHT_KNOWN_HOSTS")
+    if known_hosts:
+        client.load_host_keys(known_hosts)
+    client.set_missing_host_key_policy(paramiko.RejectPolicy())
+
+    sftp = None
     try:
+        try:
+            client.connect(
+                host,
+                port=port,
+                username=user,
+                password=password,
+                timeout=45,
+                banner_timeout=45,
+                auth_timeout=45,
+                look_for_keys=False,
+                allow_agent=False,
+            )
+        except paramiko.SSHException as exc:
+            raise SystemExit(
+                f"Не удалось проверить SSH-ключ {host}: {exc}\n"
+                "Добавьте ключ сервера в known_hosts или укажите файл в "
+                "STACKLIGHT_KNOWN_HOSTS. Пример: ssh-keyscan -H "
+                f"{host} >> ~/.ssh/known_hosts"
+            ) from exc
+
+        sftp = client.open_sftp()
         parents = sorted(
             {
                 str(PurePosixPath(remote_dir) / path.relative_to(docs).parent)
@@ -195,8 +227,9 @@ def upload_sftp(
                 print(f"[{index:>3}/{count}] {relative} — {human_size(size)}")
         return uploaded, total
     finally:
-        sftp.close()
-        transport.close()
+        if sftp is not None:
+            sftp.close()
+        client.close()
 
 
 def main() -> int:
@@ -216,8 +249,10 @@ def main() -> int:
     total_size = sum(path.stat().st_size for path in files)
     port = args.port or int(env("STACKLIGHT_PORT", "22" if args.protocol == "sftp" else "21"))
 
-    print("Stacklight → hoster.by")
+    print("Stacklight -> hoster.by")
     print(f"Протокол: {args.protocol.upper()}")
+    if args.protocol == "ftp":
+        print("Внимание: обычный FTP передаёт пароль открытым текстом; используйте FTPS или SFTP.", file=sys.stderr)
     print(f"Каталог:  {args.remote_dir}")
     print(f"Файлов:   {len(files)} ({human_size(total_size)})")
 

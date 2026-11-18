@@ -47,6 +47,22 @@ TOOL_REQUIRED = (
 ACCESS_VALUES = {"without_vpn", "vpn", "blocked"}
 PRICING_VALUES = {"free", "freemium", "paid", "trial"}
 SCORE_KEYS = {"value", "ease", "depth", "transparency"}
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def is_https_url(value: str) -> bool:
+    try:
+        parsed = urlsplit(str(value).strip())
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and bool(parsed.netloc)
+        and not parsed.username
+        and not parsed.password
+    )
+
+
 ROOT_PAGES = {
     "index.html",
     "tools/index.html",
@@ -107,6 +123,8 @@ def unique_slugs(items: list[dict], label: str, errors: list[str]) -> set[str]:
         slug = str(item.get("slug", "")).strip()
         if not slug:
             errors.append(f"{label}: пустой slug")
+        elif not SLUG_RE.fullmatch(slug):
+            errors.append(f"{label}: slug «{slug}» должен содержать только a-z, 0-9 и дефисы")
         elif slug in seen:
             errors.append(f"{label}: повторяющийся slug «{slug}»")
         seen.add(slug)
@@ -129,11 +147,15 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     for key in ("url", "contactEmail", "description", "nav", "stats"):
         if not site.get(key):
             errors.append(f"site.json: не заполнено поле «{key}»")
-    if not str(site.get("url", "")).startswith("https://"):
-        errors.append("site.json: url должен начинаться с https://")
-    parsed_url = urlsplit(str(site.get("url", "")))
-    if parsed_url.path not in ("", "/"):
-        errors.append("site.json: url должен указывать на корень домена, без пути")
+    site_url = str(site.get("url", "")).strip()
+    if not is_https_url(site_url):
+        errors.append("site.json: url должен быть абсолютным https-адресом без логина и пароля")
+    try:
+        parsed_url = urlsplit(site_url)
+    except ValueError:
+        parsed_url = urlsplit("")
+    if parsed_url.path not in ("", "/") or parsed_url.query or parsed_url.fragment:
+        errors.append("site.json: url должен указывать на корень домена, без пути, query и fragment")
 
     telegram = str(site.get("telegram", "")).strip()
     if telegram and not re.fullmatch(r"https://t\.me/[A-Za-z0-9_]{4,64}", telegram):
@@ -187,9 +209,11 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
                     errors.append(f"tools.json [{slug}]: scores.{key} вне 1–10")
             except (TypeError, ValueError):
                 errors.append(f"tools.json [{slug}]: scores.{key} не число")
-        for key in ("website", "updated"):
-            if key == "website" and not str(tool.get(key, "")).startswith("https://"):
-                errors.append(f"tools.json [{slug}]: website должен начинаться с https://")
+        if not is_https_url(tool.get("website", "")):
+            errors.append(f"tools.json [{slug}]: website должен быть абсолютным https-адресом")
+        affiliate_url = str(tool.get("affiliateUrl", "")).strip()
+        if affiliate_url and not is_https_url(affiliate_url):
+            errors.append(f"tools.json [{slug}]: affiliateUrl должен быть абсолютным https-адресом")
         if not parse_date(tool.get("updated", "")):
             errors.append(f"tools.json [{slug}]: updated не ISO-дата")
         alts = tool.get("alternatives") or []

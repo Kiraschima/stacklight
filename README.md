@@ -247,8 +247,14 @@ python scripts/deploy.py
 SFTP (нужен `pip install paramiko`):
 
 ```powershell
+# один раз: добавьте ключ сервера в known_hosts
+New-Item -ItemType Directory -Force $HOME\.ssh | Out-Null
+ssh-keyscan -H ftp.stacklight.by | Out-File -Append -Encoding ascii $HOME\.ssh\known_hosts
+
 python scripts/deploy.py --protocol sftp --port 22 --remote-dir /public_html
 ```
+
+FTPS проверяет TLS-сертификат, SFTP — SSH-ключ хоста. Скрипт не отключает эти проверки. Если ключ лежит в отдельном файле, укажите `STACKLIGHT_KNOWN_HOSTS=/путь/к/known_hosts`.
 
 Скрипт не удаляет файлы на сервере. Если нужно убрать устаревшие страницы, очистите `public_html` в панели или через SSH перед первой выгрузкой.
 
@@ -299,7 +305,7 @@ GitHub Pages не используется: репозиторий приват�
 ## Технические детали
 
 - **Без зависимостей:** сборка использует только стандартную библиотеку Python.
-- **Безопасность:** весь пользовательский контент экранируется, HTML из markdown ограничен, внешние ссылки получают `noopener`.
+- **Безопасность:** весь пользовательский контент экранируется, raw HTML из markdown не исполняется, внешние ссылки получают `noopener`, редиректы в `.htaccess` всегда ведут на канонический домен, FTPS/SFTP проверяют сертификат и ключ хоста.
 - **SEO:** canonical, Open Graph, Twitter Card, отдельная OG-карточка для каждой страницы, JSON-LD (`Organization`, `WebSite`, `CollectionPage`, `ItemList`, `Product`/`Review`, `Article`, `FAQPage`, `HowTo`, `BreadcrumbList`), `sitemap.xml`, `rss.xml`, `robots.txt`, meta-подтверждения Яндекс.Вебмастера и Google.
 - **Хостинг:** `.htaccess` с HTTPS/www-редиректами, зеркалом `.site`, 404, gzip, кэшем и security-заголовками; выгрузка `docs/` по FTPS или SFTP.
 - **Производительность:** один CSS-файл, один JS-файл, self-hosted woff2, без фреймворков и внешних CDN.

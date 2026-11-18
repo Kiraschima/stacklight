@@ -304,7 +304,7 @@ def seo_schema(ctx: Ctx, schemas: list[dict] | None) -> str:
         return ""
     blocks = []
     for schema in schemas:
-        payload = json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+        payload = json.dumps(schema, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
         blocks.append(f'<script type="application/ld+json">{payload}</script>')
     return "\n".join(blocks)
 
@@ -1012,16 +1012,6 @@ def md_to_html(text: str, ctx: Ctx, toc: list[tuple[str, str]] | None = None) ->
             if i < len(lines):
                 i += 1
             out.append(f'<pre><code>{esc(chr(10).join(code_lines))}</code></pre>')
-            continue
-
-        if line.startswith("<"):
-            flush_paragraph()
-            raw_block = [raw]
-            i += 1
-            while i < len(lines) and lines[i].strip():
-                raw_block.append(lines[i])
-                i += 1
-            out.append("\n".join(raw_block))
             continue
 
         heading = re.match(r"^(#{2,3})\s+(.+)$", line)
