@@ -57,6 +57,7 @@ ICONS = {
     "chevron-up": '<path d="m6 15 6-6 6 6"/>',
     "layers": '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
     "telegram": '<path d="m21 4-3 16-6-4-3 3-1-6 10-7-12 6-4-1 19-7z"/>',
+    "instagram": '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 7h.01"/>',
     "link": '<path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/>',
     "copy": '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
 }
@@ -309,9 +310,28 @@ def seo_schema(ctx: Ctx, schemas: list[dict] | None) -> str:
     return "\n".join(blocks)
 
 
+def social_urls(ctx: Ctx) -> list[str]:
+    social = ctx.site.get("social") or {}
+    candidates = [
+        ctx.site.get("telegram"),
+        social.get("telegram"),
+        social.get("instagram"),
+        social.get("youtube"),
+        social.get("x"),
+        social.get("linkedin"),
+        ctx.site.get("github"),
+    ]
+    urls: list[str] = []
+    for value in candidates:
+        url = str(value or "").strip()
+        if url.startswith("https://") and url not in urls:
+            urls.append(url)
+    return urls
+
+
 def organization_schema(ctx: Ctx) -> dict:
     base = str(ctx.site["url"]).rstrip("/")
-    return {
+    schema = {
         "@context": "https://schema.org",
         "@type": "Organization",
         "name": "Stacklight",
@@ -319,6 +339,10 @@ def organization_schema(ctx: Ctx) -> dict:
         "logo": base + "/assets/icon-512.png",
         "description": ctx.site["description"],
     }
+    urls = social_urls(ctx)
+    if urls:
+        schema["sameAs"] = urls
+    return schema
 
 
 def website_schema(ctx: Ctx) -> dict:
@@ -647,12 +671,20 @@ def footer(ctx: Ctx) -> str:
     year = 2026
     social = ctx.site.get("social") or {}
     telegram = str(ctx.site.get("telegram") or social.get("telegram") or "").strip()
-    telegram_link = (
-        f'\n          <a href="{esc(telegram)}" rel="noopener">'
-        f'{icon("telegram", "icon icon-xs")} Telegram</a>'
-        if telegram.startswith("https://")
-        else ""
-    )
+    social_items = []
+    if telegram.startswith("https://"):
+        social_items.append(("telegram", "Telegram", telegram))
+    instagram = str(social.get("instagram") or "").strip()
+    if instagram.startswith("https://"):
+        social_items.append(("instagram", "Instagram", instagram))
+    social_nav = ""
+    if social_items:
+        social_links = "".join(
+            f'<a href="{esc(url)}" target="_blank" rel="noopener">'
+            f'{icon(name, "icon icon-xs")} {label}</a>'
+            for name, label, url in social_items
+        )
+        social_nav = f'\n        <nav class="footer-social" aria-label="Stacklight в соцсетях">{social_links}</nav>'
     return f"""
 <footer class="site-footer">
   <div class="container">
@@ -664,13 +696,13 @@ def footer(ctx: Ctx) -> str:
         <p class="footer-lead">AI-инструменты, которые окупаются. Независимые обзоры, реальные цены и готовые стеки для малого бизнеса.</p>
         <div class="footer-badges">
           <span>Без pay-to-play</span><span>Партнёрские ссылки помечены</span>
-        </div>
+        </div>{social_nav}
         <nav class="footer-services" aria-label="Сервисы Stacklight">
           <a href="{ctx.u('quiz.html')}">Подбор стека</a>
           <a href="{ctx.u('stacks/index.html')}">Готовые стеки</a>
           <a href="{ctx.u('calculator.html')}">Калькулятор</a>
           <a href="{ctx.u('free.html')}">Бесплатные</a>
-          <a href="{ctx.u('glossary.html')}">Словарь</a>{telegram_link}
+          <a href="{ctx.u('glossary.html')}">Словарь</a>
         </nav>
       </div>
       <div class="footer-col">

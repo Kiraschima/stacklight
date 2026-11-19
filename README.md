@@ -178,7 +178,9 @@ tools: "chatgpt, claude, canva"
 | `verification.yandex` | Код подтверждения Яндекс.Вебмастера. Попадёт в `<meta name="yandex-verification">`. |
 | `verification.google` | Код Google Search Console. Попадёт в `<meta name="google-site-verification">`. |
 | `monetization.yandexMetrikaId` | Номер счётчика Яндекс.Метрики. Только цифры. |
-| `telegram` | Ссылка на Telegram-канал вида `https://t.me/name`. Выводится в подвале сайта. |
+| `telegram` | Ссылка на Telegram-канал вида `https://t.me/name`. Выводится в подвале и Schema.org `sameAs`. |
+| `social.instagram` | Ссылка на Instagram вида `https://www.instagram.com/name/`. Выводится в подвале и Schema.org `sameAs`. |
+| `social.youtube`, `social.x`, `social.linkedin` | Зарезервированы для будущих соцсетей; пустые ссылки не выводятся. |
 | `cname` | Оставьте пустым: на Apache/hoster.by файл `CNAME` не нужен. |
 
 После изменений пересоберите сайт: `python build.py`. Сборка создаёт `docs/.htaccess` с HTTPS/www-редиректами, зеркалом `.site`, 404, gzip, кэшем и security-заголовками.

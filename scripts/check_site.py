@@ -161,6 +161,12 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     if telegram and not re.fullmatch(r"https://t\.me/[A-Za-z0-9_]{4,64}", telegram):
         errors.append("site.json: telegram должен быть ссылкой вида https://t.me/name")
 
+    social = site.get("social") or {}
+    for key in ("telegram", "instagram", "youtube", "x", "linkedin"):
+        value = str(social.get(key, "")).strip()
+        if value and not is_https_url(value):
+            errors.append(f"site.json: social.{key} должен быть абсолютным https-адресом")
+
     verification = site.get("verification") or {}
     for key, label in (("yandex", "Яндекс.Вебмастера"), ("google", "Google Search Console")):
         value = str(verification.get(key, "")).strip()
