@@ -207,7 +207,7 @@ def build_sitemap(ctx: Ctx) -> str:
     paths += [f"guides/{g['slug']}.html" for g in ctx.guides]
     seen = set()
     rows = []
-    today = "2026-11-17"
+    today = dt.date.today().isoformat()
     for path in paths:
         if path in seen:
             continue

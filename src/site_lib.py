@@ -1020,7 +1020,7 @@ def inline_md(text: str) -> str:
     def link(match: re.Match) -> str:
         label = match.group(1)
         url = match.group(2).strip()
-        if not re.match(r"^(https?://|mailto:|#|/|\.{1,2}/)", url):
+        if re.match(r"^(?:javascript|data|vbscript):", url, re.IGNORECASE):
             url = "#"
         return f'<a href="{url}">{label}</a>'
 
