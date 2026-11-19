@@ -897,8 +897,8 @@
           return;
         }
         var endpoint = form.getAttribute("data-endpoint") || "";
-        track("newsletter_signup", { method: endpoint ? "api" : "mailto" });
         if (!endpoint) {
+          track("newsletter_signup", { method: "mailto" });
           var mail = form.getAttribute("data-email") || "hello@stacklight.by";
           var subject = encodeURIComponent("Подписка на рассылку Stacklight");
           var body = encodeURIComponent("Добавьте меня в рассылку Stacklight.\n\nEmail: " + email + "\n\nСпасибо.");
@@ -915,6 +915,10 @@
           .then(function (data) {
             form.reset();
             form.setAttribute("data-started", String(Date.now()));
+            track("newsletter_signup", {
+              method: "api",
+              status: (data && data.status) || "subscribed"
+            });
             toast((data && data.message) || "Спасибо! Подписка сохранена.");
           })
           .catch(function (error) {
@@ -1265,6 +1269,13 @@
     $$("[data-calc-out]", root).forEach(function (el) { outputs[el.getAttribute("data-calc-out")] = el; });
     $$("[data-calc-output]", root).forEach(function (el) { results[el.getAttribute("data-calc-output")] = el; });
     var defaults = { hours: 8, people: 2, share: 30, rate: 1500, budget: 3000 };
+    var usdRub = parseFloat(root.getAttribute("data-usd-rub")) || 100;
+    var usdByn = parseFloat(root.getAttribute("data-usd-byn")) || 2.995;
+
+    function byn(value) {
+      var amount = value * usdByn / usdRub;
+      return "≈ " + Math.round(amount).toLocaleString("ru-RU") + " BYN";
+    }
 
     function numeric(name, fallback) {
       var el = inputs[name];
@@ -1294,6 +1305,10 @@
       if (results.net) {
         results.net.textContent = rub(net);
         results.net.classList.toggle("is-negative", net < 0);
+      }
+      if (results["byn-net"]) {
+        results["byn-net"].textContent = byn(net);
+        results["byn-net"].classList.toggle("is-negative", net < 0);
       }
       if (results.year) {
         results.year.textContent = rub(year);

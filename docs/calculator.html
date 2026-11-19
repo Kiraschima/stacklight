@@ -111,7 +111,7 @@ document.documentElement.classList.add('js');
 </div>
 <section class="section">
   <div class="container">
-    <div class="calc-layout" data-calculator>
+    <div class="calc-layout" data-calculator data-usd-rub="100" data-usd-byn="2.995">
       <div class="calc-card">
         <div class="calc-card-head"><span class="eyebrow">Ваши вводные</span><button class="btn btn-sm btn-ghost" type="button" data-calc-reset><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Сбросить</button></div>
         <div class="calc-presets">
@@ -160,6 +160,7 @@ document.documentElement.classList.add('js');
           <div><dt>Сэкономленные часы</dt><dd data-calc-output="hours-saved">36,3 ч</dd></div>
           <div><dt>Затраты на инструменты</dt><dd data-calc-output="cost">3 000 ₽</dd></div>
           <div><dt>Чистый эффект</dt><dd data-calc-output="net">33 300 ₽</dd></div>
+          <div><dt>Чистый эффект в BYN</dt><dd data-calc-output="byn-net">≈ 998 BYN</dd></div>
           <div><dt>За год</dt><dd data-calc-output="year">399 600 ₽</dd></div>
         </dl>
         <p class="calc-verdict" data-calc-output="verdict">Инструменты окупаются с запасом.</p>
@@ -169,7 +170,7 @@ document.documentElement.classList.add('js');
         </div>
         <details class="calc-details">
           <summary>Как считается</summary>
-          <p>Часы = часы в неделю × число людей × 4,33 недели × доля автоматизации. Деньги = часы × стоимость часа. Чистый эффект = деньги − бюджет на инструменты.</p>
+          <p>Часы = часы в неделю × число людей × 4,33 недели × доля автоматизации. Деньги = часы × стоимость часа. Чистый эффект = деньги − бюджет на инструменты. Пересчёт в BYN — по ориентиру 100 ₽ и 2,995 BYN за $1; курс меняется.</p>
         </details>
       </aside>
     </div>
@@ -212,7 +213,7 @@ document.documentElement.classList.add('js');
       </div>
       <div class="footer-col">
         <h3>Читать</h3>
-        <a href="guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a><a href="guides/ai-stek-do-50-dollarov.html">AI-стек до 50 $ в месяц: что взять, а что подождёт</a>
+        <a href="guides/oplata-i-dostup-ai-v-belarusi.html">AI из Беларуси: оплата, доступ и цены в BYN</a><a href="guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a>
         <a href="guides/index.html">Все гайды</a>
         <a href="newsletter/index.html">Рассылка</a>
       </div>
@@ -241,7 +242,7 @@ document.documentElement.classList.add('js');
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-  <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
+  <p class="form-note">Один выпуск в неделю. После отправки придёт письмо для подтверждения. <a href="privacy.html">Политика</a>.</p>
 </form>
     </div>
     <div class="footer-bottom">

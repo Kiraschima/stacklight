@@ -119,15 +119,15 @@ document.documentElement.classList.add('js');
     <article class="prose article-body">
       <p>Автоматизация заявок — самый понятный первый сценарий для малого бизнеса. Он экономит не минуты, а внимание: заявка не теряется в почте, менеджер получает уведомление, а клиент — подтверждение. И всё это можно собрать без разработчика.</p>
 <p>Ниже — рабочий сценарий для Zapier. Логика подойдёт и для Make, и для n8n; отличаются кнопки, но не шаги.</p>
-<h2 id="section-1">Что должно происходить<a class="heading-anchor" href="#section-1" aria-hidden="true">#</a></h2>
+<h2 id="section-1">Что должно происходить<a class="heading-anchor" href="#section-1" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Идеальный путь заявки:</p>
 <ol><li>Клиент заполняет форму на сайте.</li><li>Заявка попадает в CRM с источником и UTM-метками.</li><li>Менеджер получает сообщение в Telegram или почту.</li><li>Клиент получает письмо «мы получили заявку».</li><li>Если заявка не обработана за 24 часа — напоминание.</li><li>Мусорные заявки отсекаются до создания сделки.</li></ol>
 <p>Всё остальное — преждевременная оптимизация. Не начинайте с AI-агента, который сам ведёт переписку, пока не работает базовая цепочка.</p>
-<h2 id="section-2">Шаг 1. Приведите форму в порядок<a class="heading-anchor" href="#section-2" aria-hidden="true">#</a></h2>
+<h2 id="section-2">Шаг 1. Приведите форму в порядок<a class="heading-anchor" href="#section-2" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Вам нужны поля, без которых невозможно ответить клиенту:</p>
 <ul><li>имя;</li><li>контакт (почта или телефон — выберите один основной);</li><li>задача или услуга;</li><li>бюджет (опционально, но полезно для квалификации);</li><li>источник и UTM-метки (скрытые поля);</li><li>согласие на обработку данных.</li></ul>
 <p>Не просите «расскажите о себе» в первом поле. Чем короче форма, тем выше конверсия, а квалификацию можно провести в переписке.</p>
-<h2 id="section-3">Шаг 2. Соберите базовый Zap<a class="heading-anchor" href="#section-3" aria-hidden="true">#</a></h2>
+<h2 id="section-3">Шаг 2. Соберите базовый Zap<a class="heading-anchor" href="#section-3" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>В Zapier это выглядит так:</p>
 <div class="table-wrap"><table><thead><tr><th>Шаг</th><th>Действие</th><th>Пример</th></tr></thead><tbody><tr><td>1</td><td>Trigger</td><td>Новая отправка формы (Tally, Typeform, Webflow)</td></tr><tr><td>2</td><td>Filter</td><td>Исключить пустые контакты и явный спам</td></tr><tr><td>3</td><td>Action</td><td>Создать контакт и сделку в HubSpot</td></tr><tr><td>4</td><td>Action</td><td>Отправить уведомление в Telegram</td></tr><tr><td>5</td><td>Action</td><td>Отправить письмо клиенту через Brevo</td></tr></tbody></table></div>
 
@@ -158,15 +158,15 @@ document.documentElement.classList.add('js');
 <p>В HubSpot заведите свойства:</p>
 <ul><li><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>;</li><li><code>lead_source</code> (сайт, рекомендация, соцсети);</li><li><code>service_interest</code>;</li><li><code>first_response_at</code> — время первого ответа.</li></ul>
 <p>Последнее поле особенно полезно: через месяц вы увидите, сколько заявок умирает без ответа.</p>
-<h2 id="section-4">Шаг 3. Добавьте защиту от мусора<a class="heading-anchor" href="#section-4" aria-hidden="true">#</a></h2>
+<h2 id="section-4">Шаг 3. Добавьте защиту от мусора<a class="heading-anchor" href="#section-4" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Три простых фильтра экономят часы:</p>
 <ol><li><strong>Honeypot-поле.</strong> Скрытое поле, которое заполняют только боты. Если оно не пустое — заявку отбрасываем.</li><li><strong>Проверка формата контакта.</strong> Не пропускайте строки без <code>@</code> и телефона короче 10 цифр.</li><li><strong>Фильтр по ключевым словам.</strong> Если в поле «задача» стоит <code>seo promotion crypto</code> — это не ваш клиент.</li></ol>
 <p>Не блокируйте заявки навсегда: складывайте подозрительные в отдельную папку и раз в неделю просматривайте. Иначе можно потерять реального клиента с необычным запросом.</p>
-<h2 id="section-5">Шаг 4. Настройте уведомление, которое не раздражает<a class="heading-anchor" href="#section-5" aria-hidden="true">#</a></h2>
+<h2 id="section-5">Шаг 4. Настройте уведомление, которое не раздражает<a class="heading-anchor" href="#section-5" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Уведомление в Telegram должно содержать только то, что нужно для решения:</p>
 <ul><li>имя и услуга;</li><li>контакт;</li><li>источник;</li><li>ссылка на сделку в CRM;</li><li>отметка времени.</li></ul>
 <p>Не отправляйте полный текст заявки в канал команды — там будут сотни сообщений. Лучше короткая карточка и ссылка.</p>
-<h2 id="section-6">Шаг 5. Добавьте AI-шаг аккуратно<a class="heading-anchor" href="#section-6" aria-hidden="true">#</a></h2>
+<h2 id="section-6">Шаг 5. Добавьте AI-шаг аккуратно<a class="heading-anchor" href="#section-6" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>AI в этом сценарии полезен для двух задач:</p>
 <ul><li><strong>Краткое резюме заявки.</strong> 2–3 предложения, чтобы менеджер понял суть до открытия карточки.</li><li><strong>Черновик первого ответа.</strong> Не отправлять автоматически! Сохраните как заметку в CRM и дайте человеку проверить.</li></ul>
 
@@ -182,11 +182,11 @@ document.documentElement.classList.add('js');
   <a class="btn btn-sm btn-outline" href="../tools/brevo.html">Разбор <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
 </div>
 <p>Автоматическую отправку AI-письма без проверки лучше не делать: ошибка в тоне или факте стоит дороже сэкономленных двух минут.</p>
-<h2 id="section-7">Сколько это стоит<a class="heading-anchor" href="#section-7" aria-hidden="true">#</a></h2>
+<h2 id="section-7">Сколько это стоит<a class="heading-anchor" href="#section-7" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Zapier Free подходит для теста, но быстро упирается в лимит задач. Для 100–300 заявок в месяц обычно хватает Professional-тарифа от $19.99. HubSpot Free закрывает базовую CRM, Brevo Free — до 300 писем в день.</p>
 <div class="table-wrap"><table><thead><tr><th>Статья</th><th>Старт</th><th>При росте</th></tr></thead><tbody><tr><td>Zapier</td><td>Free</td><td>от $19.99</td></tr><tr><td>HubSpot CRM</td><td>Free</td><td>от $20</td></tr><tr><td>Brevo</td><td>Free</td><td>от $9</td></tr><tr><td>Форма</td><td>Free</td><td>от $0–29</td></tr></tbody></table></div>
 <p>Не забывайте: цена Zapier зависит от количества задач, а не заявок. Один Zap может расходовать 4–5 задач на заявку. Считайте лимиты до запуска рекламы.</p>
-<h2 id="section-8">Как проверить, что всё работает<a class="heading-anchor" href="#section-8" aria-hidden="true">#</a></h2>
+<h2 id="section-8">Как проверить, что всё работает<a class="heading-anchor" href="#section-8" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Перед запуском сделайте 5 тестовых заявок:</p>
 <ul><li>нормальную;</li><li>без телефона;</li><li>с подозрительным текстом;</li><li>с UTM-метками;</li><li>повторную от того же человека.</li></ul>
 <p>Проверьте, что происходит в CRM, Telegram и почте. Затем включите Zap и первые два дня смотрите журнал ошибок. Если ошибок нет — можно забыть о рутине.</p>
@@ -202,7 +202,7 @@ document.documentElement.classList.add('js');
   </div>
   <a class="btn btn-sm btn-outline" href="../tools/tidio.html">Разбор <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
 </div>
-<h2 id="section-9">Частая ошибка<a class="heading-anchor" href="#section-9" aria-hidden="true">#</a></h2>
+<h2 id="section-9">Частая ошибка<a class="heading-anchor" href="#section-9" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>Люди автоматизируют хаос. Если у вас нет ответственного за заявки и регламента первого ответа, Zapier просто быстрее создаст сделку, которая умрёт без ответа. Сначала договоритесь, кто и за какое время отвечает. Потом автоматизируйте.</p>
       
 <aside class="trust-panel" aria-label="Редакционная информация">
@@ -244,7 +244,7 @@ document.documentElement.classList.add('js');
   <input id="newsletter-email-main" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-main">Сайт</label><input id="newsletter-site-main" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-  <p class="form-note">Один выпуск в неделю. Без спама. <a href="../privacy.html">Политика</a>.</p>
+  <p class="form-note">Один выпуск в неделю. После отправки придёт письмо для подтверждения. <a href="../privacy.html">Политика</a>.</p>
 </form>
 </div>
       </div>
@@ -264,7 +264,7 @@ document.documentElement.classList.add('js');
     <div class="tool-badges"><span class="badge">Выбор редакции</span></div>
     <div class="tool-access"><span class="access-pill is-ok">Без VPN</span></div>
     <div class="tool-meta"><span class="meta-item">Free · платно — от $19.99/мес</span><span class="meta-item meta-free">Free tier</span></div>
-    <div class="tool-rub">≈ 2 000 ₽/мес</div>
+    <div class="tool-rub">≈ 2 000 ₽/мес · ≈ 59,9 BYN/мес</div>
   </div>
   <div class="tool-card-foot">
     <a class="text-link" href="../tools/zapier.html">Обзор <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
@@ -286,7 +286,7 @@ document.documentElement.classList.add('js');
     
     <div class="tool-access"><span class="access-pill is-warn">Нужен VPN</span></div>
     <div class="tool-meta"><span class="meta-item">Free CRM · платно — от $20/мес</span><span class="meta-item meta-free">Free tier</span></div>
-    <div class="tool-rub">≈ 2 000 ₽/мес</div>
+    <div class="tool-rub">≈ 2 000 ₽/мес · ≈ 59,9 BYN/мес</div>
   </div>
   <div class="tool-card-foot">
     <a class="text-link" href="../tools/hubspot.html">Обзор <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
@@ -308,7 +308,7 @@ document.documentElement.classList.add('js');
     
     <div class="tool-access"><span class="access-pill is-ok">Без VPN</span></div>
     <div class="tool-meta"><span class="meta-item">Free · платно — от $9/мес</span><span class="meta-item meta-free">Free tier</span></div>
-    <div class="tool-rub">≈ 900 ₽/мес</div>
+    <div class="tool-rub">≈ 900 ₽/мес · ≈ 27,0 BYN/мес</div>
   </div>
   <div class="tool-card-foot">
     <a class="text-link" href="../tools/brevo.html">Обзор <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
@@ -318,7 +318,7 @@ document.documentElement.classList.add('js');
     </div>
   </div>
 </article></div></section>
-  <section class="section related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>Ещё гайды</h2></div></div><div class="related-guides"><a class="related-guide" href="../guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html"><span class="guide-tag">Стратегия</span><h3>9 AI-инструментов для малого бизнеса, которые окупаются</h3><span class="guide-meta">9 мин чтения</span></a><a class="related-guide" href="../guides/chatgpt-ili-claude.html"><span class="guide-tag">Сравнение</span><h3>ChatGPT или Claude: что выбрать для работы</h3><span class="guide-meta">7 мин чтения</span></a></div></section>
+  <section class="section related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>Ещё гайды</h2></div></div><div class="related-guides"><a class="related-guide" href="../guides/oplata-i-dostup-ai-v-belarusi.html"><span class="guide-tag">Практика</span><h3>AI из Беларуси: оплата, доступ и цены в BYN</h3><span class="guide-meta">9 мин чтения</span></a><a class="related-guide" href="../guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html"><span class="guide-tag">Стратегия</span><h3>9 AI-инструментов для малого бизнеса, которые окупаются</h3><span class="guide-meta">9 мин чтения</span></a></div></section>
 </div>
 
 </main>
@@ -353,7 +353,7 @@ document.documentElement.classList.add('js');
       </div>
       <div class="footer-col">
         <h3>Читать</h3>
-        <a href="../guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="../guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a><a href="../guides/ai-stek-do-50-dollarov.html">AI-стек до 50 $ в месяц: что взять, а что подождёт</a>
+        <a href="../guides/oplata-i-dostup-ai-v-belarusi.html">AI из Беларуси: оплата, доступ и цены в BYN</a><a href="../guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html">9 AI-инструментов для малого бизнеса, которые окупаются</a><a href="../guides/chatgpt-ili-claude.html">ChatGPT или Claude: что выбрать для работы</a>
         <a href="../guides/index.html">Все гайды</a>
         <a href="../newsletter/index.html">Рассылка</a>
       </div>
@@ -382,7 +382,7 @@ document.documentElement.classList.add('js');
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-  <p class="form-note">Один выпуск в неделю. Без спама. <a href="../privacy.html">Политика</a>.</p>
+  <p class="form-note">Один выпуск в неделю. После отправки придёт письмо для подтверждения. <a href="../privacy.html">Политика</a>.</p>
 </form>
     </div>
     <div class="footer-bottom">

@@ -12,6 +12,7 @@ from site_lib import (
     application_schema,
     article_schema,
     breadcrumb_schema,
+    byn_amount,
     category_card,
     date_ru,
     esc,
@@ -25,6 +26,7 @@ from site_lib import (
     newsletter_inline,
     organization_schema,
     plural,
+    price_line,
     reading_label,
     rub_price,
     score_bars,
@@ -397,7 +399,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
       <div class="sidebar-card">
         <span class="eyebrow">Стоимость</span>
         <p class="sidebar-price">{esc(tool['pricing'])}</p>
-        <p class="sidebar-rub">{rub_price(ctx, tool)} <span>ориентир</span></p>
+        <p class="sidebar-rub">{price_line(ctx, tool)} <span>ориентир</span></p>
         <a class="btn btn-accent btn-block" href="{esc(out_url)}" target="_blank" rel="{rel}" data-tool="{esc(tool['slug'])}">{('Перейти на сайт' if tool.get('freePlan') else 'Посмотреть тарифы')} {icon('arrow-up-right', 'icon icon-xs')}</a>
         <p class="sidebar-fine">{esc(disclosure)}</p>
         <p class="access-note">{icon('alert', 'icon icon-xs')} {esc(tool.get('accessNote', ''))}</p>
@@ -429,7 +431,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   {f'<section class="section related-section"><div class="section-head compact"><div><span class="eyebrow">Читать дальше</span><h2>По теме</h2></div></div><div class="related-guides">{guides_html}</div></section>' if guides_html else ''}
 
   <div class="mobile-buybar">
-    <div class="mobile-buybar-copy"><strong>{rub_price(ctx, tool)}</strong><span>{esc(tool['pricing'])}</span></div>
+    <div class="mobile-buybar-copy"><strong>{price_line(ctx, tool)}</strong><span>{esc(tool['pricing'])}</span></div>
     <a class="btn btn-accent" href="{esc(out_url)}" target="_blank" rel="{rel}" data-tool="{esc(tool['slug'])}">{('Попробовать' if tool.get('freePlan') else 'К тарифам')} {icon('arrow-up-right', 'icon icon-xs')}</a>
   </div>
 </div>
@@ -1112,7 +1114,7 @@ def calculator_page(ctx: Ctx) -> str:
 </div>
 <section class="section">
   <div class="container">
-    <div class="calc-layout" data-calculator>
+    <div class="calc-layout" data-calculator data-usd-rub="{ctx.site.get('pricing', {}).get('usdRub', 100)}" data-usd-byn="{ctx.site.get('pricing', {}).get('usdByn', 2.995)}">
       <div class="calc-card">
         <div class="calc-card-head"><span class="eyebrow">Ваши вводные</span><button class="btn btn-sm btn-ghost" type="button" data-calc-reset>{icon('reset', 'icon icon-xs')} Сбросить</button></div>
         <div class="calc-presets">
@@ -1161,6 +1163,7 @@ def calculator_page(ctx: Ctx) -> str:
           <div><dt>Сэкономленные часы</dt><dd data-calc-output="hours-saved">36,3 ч</dd></div>
           <div><dt>Затраты на инструменты</dt><dd data-calc-output="cost">3 000 ₽</dd></div>
           <div><dt>Чистый эффект</dt><dd data-calc-output="net">33 300 ₽</dd></div>
+          <div><dt>Чистый эффект в BYN</dt><dd data-calc-output="byn-net">≈ 998 BYN</dd></div>
           <div><dt>За год</dt><dd data-calc-output="year">399 600 ₽</dd></div>
         </dl>
         <p class="calc-verdict" data-calc-output="verdict">Инструменты окупаются с запасом.</p>
@@ -1170,7 +1173,7 @@ def calculator_page(ctx: Ctx) -> str:
         </div>
         <details class="calc-details">
           <summary>Как считается</summary>
-          <p>Часы = часы в неделю × число людей × 4,33 недели × доля автоматизации. Деньги = часы × стоимость часа. Чистый эффект = деньги − бюджет на инструменты.</p>
+          <p>Часы = часы в неделю × число людей × 4,33 недели × доля автоматизации. Деньги = часы × стоимость часа. Чистый эффект = деньги − бюджет на инструменты. Пересчёт в BYN — по ориентиру 100 ₽ и 2,995 BYN за $1; курс меняется.</p>
         </details>
       </aside>
     </div>
@@ -1525,9 +1528,9 @@ def mediakit_page(ctx: Ctx) -> str:
 <section class="section">
   <div class="container">
     <div class="mediakit-stats">
-      <div><strong>40</strong><span>инструментов в каталоге</span></div>
-      <div><strong>8</strong><span>категорий по задачам</span></div>
-      <div><strong>8</strong><span>практических гайдов</span></div>
+      <div><strong>{len(ctx.tools)}</strong><span>инструментов в каталоге</span></div>
+      <div><strong>{len(ctx.categories)}</strong><span>категорий по задачам</span></div>
+      <div><strong>{len(ctx.guides)}</strong><span>практических гайдов</span></div>
       <div><strong>0</strong><span>мест в рейтинге за деньги</span></div>
     </div>
     <div class="mediakit-audience">
@@ -1984,7 +1987,7 @@ def comparison_detail(ctx: Ctx, pair: dict) -> str:
     rows = []
     rows.append(("Оценка Stacklight", f"<strong>{left['rating']}</strong> / 5", f"<strong>{right['rating']}</strong> / 5"))
     rows.append(("Цена", esc(left["pricing"]), esc(right["pricing"])))
-    rows.append(("Ориентир в рублях", esc(rub_price(ctx, left) or "—"), esc(rub_price(ctx, right) or "—")))
+    rows.append(("Ориентир", esc(price_line(ctx, left) or "—"), esc(price_line(ctx, right) or "—")))
     rows.append(("Бесплатный тариф", "Да" if left.get("freePlan") else "Нет", "Да" if right.get("freePlan") else "Нет"))
     rows.append(
         (
@@ -2215,7 +2218,7 @@ def stack_detail(ctx: Ctx, stack: dict) -> str:
       <div class="stack-tool">
         <div class="stack-tool-mark">{tool_mark(ctx, tool)}</div>
         <div class="stack-tool-body"><span class="eyebrow">{esc(item['role'])}</span><h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool['name'])}</a></h3><p>{esc(item['why'])}</p></div>
-        <div class="stack-tool-side"><strong>{esc(rub_price(ctx, tool) or tool['pricing'])}</strong><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span><a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a></div>
+        <div class="stack-tool-side"><strong>{esc(price_line(ctx, tool) or tool['pricing'])}</strong><span class="access-pill {_access_class(tool)}">{esc(_access_label(tool))}</span><a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a></div>
       </div>"""
         )
     steps = []
@@ -2404,7 +2407,7 @@ def newsletter_issue(ctx: Ctx, issue: dict) -> str:
             f"""
       <a class="issue-pick" href="{ctx.u('tools/' + tool['slug'] + '.html')}">
         {tool_mark(ctx, tool, 'xs')}
-        <span><strong>{esc(tool['name'])}</strong><small>{esc(rub_price(ctx, tool) or tool['pricing'])} · {esc(_access_label(tool))}</small></span>
+        <span><strong>{esc(tool['name'])}</strong><small>{esc(price_line(ctx, tool) or tool['pricing'])} · {esc(_access_label(tool))}</small></span>
         {icon('arrow-right', 'icon icon-xs')}
       </a>"""
         )

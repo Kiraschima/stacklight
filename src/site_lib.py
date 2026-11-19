@@ -113,6 +113,41 @@ def rub_price(ctx: Ctx, tool: dict) -> str:
     return f"≈ {rub_amount(ctx, usd)}/{unit}"
 
 
+def byn_amount(ctx: Ctx, usd: float) -> str:
+    rate = float(ctx.site.get("pricing", {}).get("usdByn", 2.995))
+    byn = float(usd) * rate
+    if byn >= 100:
+        byn = round(byn)
+        value = f"{byn:,.0f}"
+    elif byn >= 10:
+        byn = round(byn, 1)
+        value = f"{byn:,.1f}"
+    else:
+        byn = round(byn, 2)
+        value = f"{byn:,.2f}"
+    return value.replace(",", "\u202f").replace(".", ",") + " BYN"
+
+
+def byn_price(ctx: Ctx, tool: dict) -> str:
+    if tool.get("priceByn"):
+        return str(tool["priceByn"])
+    usd = tool.get("priceUsd")
+    if usd is None:
+        return ""
+    if float(usd) == 0:
+        return "0 BYN"
+    unit = tool.get("priceUnit", "мес")
+    return f"≈ {byn_amount(ctx, usd)}/{unit}"
+
+
+def price_line(ctx: Ctx, tool: dict) -> str:
+    rub = rub_price(ctx, tool)
+    byn = byn_price(ctx, tool)
+    if rub and byn and rub != byn:
+        return f"{rub} · {byn}"
+    return rub or byn
+
+
 ACCESS_LABELS = {
     "without_vpn": "Без VPN",
     "vpn": "Нужен VPN",
@@ -143,7 +178,7 @@ def access_fact_rows(ctx: Ctx, tool: dict) -> str:
         ("Доступ из РФ", access_label),
         ("Русский интерфейс", "Да" if tool.get("russianUI") else "Нет"),
         ("Оплата картой РФ", "Да" if tool.get("ruCard") else "Нет"),
-        ("Цена в рублях", rub_price(ctx, tool) or "Уточняйте"),
+        ("Цена", price_line(ctx, tool) or "Уточняйте"),
         ("Проверено", date_ru(tool.get("checked", tool.get("updated", "")))),
     ]
     return "".join(f"<div><dt>{esc(label)}</dt><dd>{esc(value)}</dd></div>" for label, value in rows)
@@ -763,7 +798,7 @@ def newsletter_form(ctx: Ctx, compact: bool = False) -> str:
   <input id="newsletter-email-{ 'compact' if compact else 'main' }" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-{ 'compact' if compact else 'main' }">Сайт</label><input id="newsletter-site-{ 'compact' if compact else 'main' }" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться {icon('arrow-right', 'icon icon-xs')}</button>
-  <p class="form-note">Один выпуск в неделю. Без спама. <a href="{ctx.u('privacy.html')}">Политика</a>.</p>
+  <p class="form-note">Один выпуск в неделю. После отправки придёт письмо для подтверждения. <a href="{ctx.u('privacy.html')}">Политика</a>.</p>
 </form>"""
 
 
@@ -909,7 +944,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     {badge_html}
     {access_pills(tool)}
     <div class="tool-meta"><span class="meta-item">{esc(tool["pricing"])}</span>{free}</div>
-    <div class="tool-rub">{rub_price(ctx, tool)}</div>
+    <div class="tool-rub">{price_line(ctx, tool)}</div>
   </div>
   <div class="tool-card-foot">
     <a class="text-link" href="{ctx.u('tools/' + tool['slug'] + '.html')}">Обзор {icon('arrow-right', 'icon icon-xs')}</a>
@@ -1060,7 +1095,7 @@ def md_to_html(text: str, ctx: Ctx, toc: list[tuple[str, str]] | None = None) ->
             else:
                 h3_count += 1
                 hid = f"section-{h2_count}-{h3_count}"
-            out.append(f'<h{level} id="{hid}">{inline_md(label)}<a class="heading-anchor" href="#{hid}" aria-hidden="true">#</a></h{level}>')
+            out.append(f'<h{level} id="{hid}">{inline_md(label)}<a class="heading-anchor" href="#{hid}" aria-hidden="true" tabindex="-1">#</a></h{level}>')
             i += 1
             continue
 

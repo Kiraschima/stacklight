@@ -28,6 +28,15 @@ function stacklight_config(): array
         'telegram_bot_token' => '',
         'telegram_chat_id' => '',
         'trust_proxy' => false,
+        'mail_transport' => 'mail',
+        'backup_key' => '',
+        'cron_key' => '',
+        'newsletter' => [
+            'double_opt_in' => true,
+            'welcome_sequence' => true,
+            'site_url' => '',
+            'from_name' => 'Stacklight',
+        ],
         'rate_limits' => [
             'subscribe' => [5, 600],
             'lead' => [3, 3600],
@@ -64,6 +73,28 @@ function stacklight_config(): array
     $config['telegram_bot_token'] = trim((string) $config['telegram_bot_token']);
     $config['telegram_chat_id'] = trim((string) $config['telegram_chat_id']);
     $config['trust_proxy'] = filter_var($config['trust_proxy'], FILTER_VALIDATE_BOOLEAN);
+    $config['mail_transport'] = strtolower(trim((string) $config['mail_transport']));
+    if (!in_array($config['mail_transport'], ['mail', 'log'], true)) {
+        $config['mail_transport'] = 'mail';
+    }
+    $config['backup_key'] = trim((string) $config['backup_key']);
+    $config['cron_key'] = trim((string) $config['cron_key']);
+    if (!is_array($config['newsletter'])) {
+        $config['newsletter'] = $defaults['newsletter'];
+    }
+    $config['newsletter']['double_opt_in'] = filter_var(
+        $config['newsletter']['double_opt_in'] ?? true,
+        FILTER_VALIDATE_BOOLEAN
+    );
+    $config['newsletter']['welcome_sequence'] = filter_var(
+        $config['newsletter']['welcome_sequence'] ?? true,
+        FILTER_VALIDATE_BOOLEAN
+    );
+    $config['newsletter']['site_url'] = rtrim(trim((string) ($config['newsletter']['site_url'] ?? '')), '/');
+    $config['newsletter']['from_name'] = trim((string) ($config['newsletter']['from_name'] ?? 'Stacklight'));
+    if ($config['newsletter']['from_name'] === '') {
+        $config['newsletter']['from_name'] = 'Stacklight';
+    }
     if (!is_array($config['rate_limits'])) {
         $config['rate_limits'] = $defaults['rate_limits'];
     }
@@ -155,66 +186,99 @@ function stacklight_db(): PDO
 function stacklight_migrate(PDO $db): void
 {
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version >= 1) {
+    if ($version >= 2) {
         return;
     }
 
     $db->exec('BEGIN IMMEDIATE');
     try {
-        $db->exec(
-            'CREATE TABLE IF NOT EXISTS subscribers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                email TEXT NOT NULL UNIQUE,
-                source TEXT NOT NULL DEFAULT \'\',
-                page TEXT NOT NULL DEFAULT \'\',
-                status TEXT NOT NULL DEFAULT \'subscribed\',
-                ip_hash TEXT NOT NULL DEFAULT \'\',
-                user_agent TEXT NOT NULL DEFAULT \'\',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            )'
-        );
-        $db->exec(
-            'CREATE TABLE IF NOT EXISTS leads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                contact TEXT NOT NULL,
-                task TEXT NOT NULL DEFAULT \'\',
-                budget TEXT NOT NULL DEFAULT \'\',
-                timeline TEXT NOT NULL DEFAULT \'\',
-                message TEXT NOT NULL DEFAULT \'\',
-                page TEXT NOT NULL DEFAULT \'\',
-                status TEXT NOT NULL DEFAULT \'new\',
-                ip_hash TEXT NOT NULL DEFAULT \'\',
-                user_agent TEXT NOT NULL DEFAULT \'\',
-                created_at TEXT NOT NULL
-            )'
-        );
-        $db->exec(
-            'CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                topic TEXT NOT NULL DEFAULT \'\',
-                message TEXT NOT NULL,
-                page TEXT NOT NULL DEFAULT \'\',
-                status TEXT NOT NULL DEFAULT \'new\',
-                ip_hash TEXT NOT NULL DEFAULT \'\',
-                user_agent TEXT NOT NULL DEFAULT \'\',
-                created_at TEXT NOT NULL
-            )'
-        );
-        $db->exec(
-            'CREATE TABLE IF NOT EXISTS rate_limits (
-                bucket TEXT PRIMARY KEY,
-                hits INTEGER NOT NULL,
-                reset_at INTEGER NOT NULL
-            )'
-        );
-        $db->exec('CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at)');
-        $db->exec('CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at)');
-        $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_created ON subscribers(created_at)');
-        $db->exec('PRAGMA user_version = 1');
+        if ($version < 1) {
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS subscribers (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    email TEXT NOT NULL UNIQUE,
+                    source TEXT NOT NULL DEFAULT \'\',
+                    page TEXT NOT NULL DEFAULT \'\',
+                    status TEXT NOT NULL DEFAULT \'subscribed\',
+                    ip_hash TEXT NOT NULL DEFAULT \'\',
+                    user_agent TEXT NOT NULL DEFAULT \'\',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )'
+            );
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS leads (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    contact TEXT NOT NULL,
+                    task TEXT NOT NULL DEFAULT \'\',
+                    budget TEXT NOT NULL DEFAULT \'\',
+                    timeline TEXT NOT NULL DEFAULT \'\',
+                    message TEXT NOT NULL DEFAULT \'\',
+                    page TEXT NOT NULL DEFAULT \'\',
+                    status TEXT NOT NULL DEFAULT \'new\',
+                    ip_hash TEXT NOT NULL DEFAULT \'\',
+                    user_agent TEXT NOT NULL DEFAULT \'\',
+                    created_at TEXT NOT NULL
+                )'
+            );
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    topic TEXT NOT NULL DEFAULT \'\',
+                    message TEXT NOT NULL,
+                    page TEXT NOT NULL DEFAULT \'\',
+                    status TEXT NOT NULL DEFAULT \'new\',
+                    ip_hash TEXT NOT NULL DEFAULT \'\',
+                    user_agent TEXT NOT NULL DEFAULT \'\',
+                    created_at TEXT NOT NULL
+                )'
+            );
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS rate_limits (
+                    bucket TEXT PRIMARY KEY,
+                    hits INTEGER NOT NULL,
+                    reset_at INTEGER NOT NULL
+                )'
+            );
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at)');
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at)');
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_created ON subscribers(created_at)');
+        }
+
+        if ($version < 2) {
+            $columns = [];
+            foreach ($db->query('PRAGMA table_info(subscribers)')->fetchAll() as $column) {
+                $columns[(string) $column['name']] = true;
+            }
+            $additions = [
+                'confirm_hash' => 'TEXT NOT NULL DEFAULT \'\'',
+                'confirm_expires_at' => 'TEXT NOT NULL DEFAULT \'\'',
+                'confirmed_at' => 'TEXT NOT NULL DEFAULT \'\'',
+                'unsubscribe_token' => 'TEXT NOT NULL DEFAULT \'\'',
+                'welcome_step' => 'INTEGER NOT NULL DEFAULT 0',
+                'last_sent_at' => 'TEXT NOT NULL DEFAULT \'\'',
+            ];
+            foreach ($additions as $name => $type) {
+                if (!isset($columns[$name])) {
+                    $db->exec('ALTER TABLE subscribers ADD COLUMN ' . $name . ' ' . $type);
+                }
+            }
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL DEFAULT \'\',
+                    updated_at TEXT NOT NULL
+                )'
+            );
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_confirm ON subscribers(confirm_hash)');
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_unsubscribe ON subscribers(unsubscribe_token)');
+            $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_status ON subscribers(status)');
+        }
+
+        $db->exec('PRAGMA user_version = 2');
         $db->exec('COMMIT');
     } catch (Throwable $e) {
         try {
@@ -576,4 +640,403 @@ function stacklight_notify(string $subject, string $body): void
         'Content-Transfer-Encoding: 8bit',
     ];
     @mail($to, $encodedSubject, $body, implode("\r\n", $headers));
+}
+
+function stacklight_h($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function stacklight_is_cli(): bool
+{
+    return PHP_SAPI === 'cli';
+}
+
+function stacklight_settings(PDO $db): void
+{
+    // The settings table is created by the migration; this guard keeps
+    // old databases usable if a request races the first migration.
+    $db->exec(
+        'CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL DEFAULT \'\',
+            updated_at TEXT NOT NULL
+        )'
+    );
+}
+
+function stacklight_setting_get(PDO $db, string $key): string
+{
+    stacklight_settings($db);
+    $stmt = $db->prepare('SELECT value FROM settings WHERE key = ?');
+    $stmt->execute([$key]);
+    $value = $stmt->fetchColumn();
+    return is_string($value) ? $value : '';
+}
+
+function stacklight_setting_set(PDO $db, string $key, string $value): void
+{
+    stacklight_settings($db);
+    $stmt = $db->prepare(
+        'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+    );
+    $stmt->execute([$key, $value, gmdate('c')]);
+}
+
+function stacklight_setting_delete(PDO $db, string $key): void
+{
+    stacklight_settings($db);
+    $stmt = $db->prepare('DELETE FROM settings WHERE key = ?');
+    $stmt->execute([$key]);
+}
+
+function stacklight_site_url(array $config): string
+{
+    $url = rtrim(trim((string) ($config['newsletter']['site_url'] ?? '')), '/');
+    if ($url !== '') {
+        return $url;
+    }
+    $host = stacklight_host_only((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = strtolower((string) preg_replace('/[^a-z0-9.-]/i', '', $host));
+    if ($host !== '' && strpos($host, '.') !== false) {
+        $scheme = stacklight_is_https() ? 'https' : 'http';
+        return $scheme . '://' . $host;
+    }
+    return 'https://stacklight.by';
+}
+
+function stacklight_from_email(array $config): string
+{
+    $from = trim((string) $config['from_email']);
+    if ($from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL) !== false) {
+        return $from;
+    }
+    $host = stacklight_host_only((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = strtolower((string) preg_replace('/[^a-z0-9.-]/i', '', $host));
+    if ($host === '' || strpos($host, '.') === false) {
+        $host = 'stacklight.by';
+    }
+    return 'no-reply@' . $host;
+}
+
+function stacklight_token(): string
+{
+    return bin2hex(random_bytes(32));
+}
+
+function stacklight_token_hash(string $token): string
+{
+    return hash('sha256', $token);
+}
+
+function stacklight_email_html(
+    string $title,
+    string $bodyHtml,
+    string $unsubscribeUrl,
+    string $preheader = ''
+): string {
+    $site = stacklight_site_url(stacklight_config());
+    $unsubscribe = $unsubscribeUrl !== ''
+        ? '<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#7a7468">'
+            . 'Вы получили письмо, потому что подписались на рассылку Stacklight. '
+            . '<a href="' . stacklight_h($unsubscribeUrl) . '" style="color:#7a7468">Отписаться</a>.'
+            . '</p>'
+        : '';
+    $pre = $preheader !== ''
+        ? '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' . stacklight_h($preheader) . '</div>'
+        : '';
+    return '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+        . '<body style="margin:0;padding:0;background:#f2ede2;color:#1c1b19;'
+        . 'font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">'
+        . $pre
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2ede2">'
+        . '<tr><td style="padding:28px 16px">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        . 'style="max-width:560px;margin:0 auto;background:#faf6ec;border:1px solid #d4ccbc;border-radius:14px">'
+        . '<tr><td style="padding:26px 30px 8px">'
+        . '<a href="' . stacklight_h($site) . '" style="text-decoration:none;color:#1c1b19;font-size:18px;font-weight:700">'
+        . 'stacklight<span style="color:#c23a16">.</span></a></td></tr>'
+        . '<tr><td style="padding:8px 30px 30px">'
+        . '<h1 style="margin:0 0 16px;font-size:26px;line-height:1.15;font-weight:600">' . stacklight_h($title) . '</h1>'
+        . $bodyHtml
+        . $unsubscribe
+        . '</td></tr></table>'
+        . '<p style="max-width:560px;margin:14px auto 0;font-size:11px;line-height:1.5;color:#8b8578;text-align:center">'
+        . 'Stacklight — независимый каталог AI-инструментов. ' . stacklight_h($site) . '</p>'
+        . '</td></tr></table></body></html>';
+}
+
+function stacklight_send_mail(
+    string $to,
+    string $subject,
+    string $html,
+    string $text,
+    string $unsubscribeUrl = ''
+): bool {
+    $config = stacklight_config();
+    if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+        return false;
+    }
+    $from = stacklight_from_email($config);
+    $fromName = (string) ($config['newsletter']['from_name'] ?? 'Stacklight');
+    $entry = [
+        'to' => $to,
+        'subject' => $subject,
+        'html' => $html,
+        'text' => $text,
+        'unsubscribe' => $unsubscribeUrl,
+        'at' => gmdate('c'),
+    ];
+
+    if (($config['mail_transport'] ?? 'mail') === 'log') {
+        $path = stacklight_data_dir($config) . DIRECTORY_SEPARATOR . 'mail.log';
+        $line = json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($line === false) {
+            return false;
+        }
+        $ok = @file_put_contents($path, $line . "\n", FILE_APPEND | LOCK_EX) !== false;
+        @chmod($path, 0600);
+        return $ok;
+    }
+
+    $boundary = 'stacklight-' . bin2hex(random_bytes(12));
+    $headers = [
+        'From: ' . $fromName . ' <' . $from . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+    ];
+    $reply = trim((string) $config['notify_email']);
+    if ($reply !== '' && filter_var($reply, FILTER_VALIDATE_EMAIL) !== false) {
+        $headers[] = 'Reply-To: ' . $reply;
+    }
+    if ($unsubscribeUrl !== '') {
+        $headers[] = 'List-Unsubscribe: <' . $unsubscribeUrl . '>';
+        $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
+    }
+    $body = '--' . $boundary . "\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+        . $text . "\r\n"
+        . '--' . $boundary . "\r\n"
+        . "Content-Type: text/html; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+        . $html . "\r\n"
+        . '--' . $boundary . "--\r\n";
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $sent = @mail($to, $encodedSubject, $body, implode("\r\n", $headers), '-f' . $from);
+    if (!$sent) {
+        $path = stacklight_data_dir($config) . DIRECTORY_SEPARATOR . 'mail.log';
+        $fail = json_encode(
+            ['to' => $to, 'subject' => $subject, 'failed' => true, 'at' => gmdate('c')],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        if ($fail !== false) {
+            @file_put_contents($path, $fail . "\n", FILE_APPEND | LOCK_EX);
+            @chmod($path, 0600);
+        }
+    }
+    return (bool) $sent;
+}
+
+function stacklight_confirmation_email(string $confirmUrl, string $unsubscribeUrl): array
+{
+    $subject = 'Подтвердите подписку на Stacklight';
+    $text = "Здравствуйте!\n\n"
+        . "Вы подписались на рассылку Stacklight — короткий дайджест об AI-инструментах, которые окупаются.\n\n"
+        . "Подтвердите адрес: {$confirmUrl}\n\n"
+        . "Ссылка действует 48 часов. Если вы не подписывались, просто проигнорируйте письмо.\n\n"
+        . "Отписаться: {$unsubscribeUrl}\n";
+    $body = '<p style="margin:0 0 14px;font-size:15px;line-height:1.65">Здравствуйте! Вы подписались на рассылку Stacklight — короткий дайджест об AI-инструментах, которые окупаются.</p>'
+        . '<p style="margin:0 0 18px;font-size:15px;line-height:1.65">Осталось подтвердить адрес. Ссылка действует 48 часов.</p>'
+        . '<p style="margin:0 0 20px"><a href="' . stacklight_h($confirmUrl) . '" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#c23a16;color:#fff;text-decoration:none;font-weight:600">Подтвердить подписку</a></p>'
+        . '<p style="margin:0;font-size:13px;line-height:1.6;color:#5f5b51">Если кнопка не открывается, скопируйте ссылку:<br>'
+        . '<a href="' . stacklight_h($confirmUrl) . '" style="color:#c23a16;word-break:break-all">' . stacklight_h($confirmUrl) . '</a></p>'
+        . '<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#5f5b51">Если вы не подписывались, просто проигнорируйте письмо — адрес не будет добавлен в рассылку.</p>';
+    return [$subject, stacklight_email_html('Подтвердите подписку', $body, $unsubscribeUrl, 'Осталось подтвердить адрес'), $text];
+}
+
+function stacklight_welcome_email(int $step, string $unsubscribeUrl): array
+{
+    $site = stacklight_site_url(stacklight_config());
+    if ($step <= 1) {
+        $subject = 'Добро пожаловать в Stacklight';
+        $text = "Спасибо, что подтвердили подписку!\n\n"
+            . "Раз в неделю — один разбор, один стек и несколько инструментов, которые действительно стоят денег. Без шума и рекламных обзоров.\n\n"
+            . "Начните с подбора стека под задачу: {$site}/quiz.html\n\n"
+            . "Отписаться: {$unsubscribeUrl}\n";
+        $body = '<p style="margin:0 0 14px;font-size:15px;line-height:1.65">Спасибо, что подтвердили подписку.</p>'
+            . '<p style="margin:0 0 14px;font-size:15px;line-height:1.65">Раз в неделю — один разбор, один стек и несколько инструментов, которые действительно стоят денег. Без шума и рекламных обзоров.</p>'
+            . '<p style="margin:0 0 20px;font-size:15px;line-height:1.65">Начните с подбора стека под задачу — это пять вопросов и конкретный список инструментов.</p>'
+            . '<p style="margin:0"><a href="' . stacklight_h($site . '/quiz.html') . '" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#c23a16;color:#fff;text-decoration:none;font-weight:600">Подобрать стек</a></p>';
+        return [$subject, stacklight_email_html('Добро пожаловать', $body, $unsubscribeUrl, 'Раз в неделю — один разбор и один стек'), $text];
+    }
+    if ($step === 2) {
+        $subject = 'Три инструмента, которые окупаются';
+        $text = "Небольшая подборка на эту неделю:\n\n"
+            . "1. ChatGPT — универсальный старт: {$site}/tools/chatgpt.html\n"
+            . "2. Canva — быстрые визуалы без дизайнера: {$site}/tools/canva.html\n"
+            . "3. n8n — автоматизация заявок и рутины: {$site}/tools/n8n.html\n\n"
+            . "Полный разбор бюджета — в гайде «AI-стек до 50 $»: {$site}/guides/ai-stek-do-50-dollarov.html\n\n"
+            . "Отписаться: {$unsubscribeUrl}\n";
+        $body = '<p style="margin:0 0 14px;font-size:15px;line-height:1.65">Небольшая подборка на эту неделю — три инструмента, которые чаще всего окупаются у малого бизнеса и фрилансеров.</p>'
+            . '<ol style="margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.8">'
+            . '<li><a href="' . stacklight_h($site . '/tools/chatgpt.html') . '" style="color:#c23a16">ChatGPT</a> — универсальный старт.</li>'
+            . '<li><a href="' . stacklight_h($site . '/tools/canva.html') . '" style="color:#c23a16">Canva</a> — быстрые визуалы без дизайнера.</li>'
+            . '<li><a href="' . stacklight_h($site . '/tools/n8n.html') . '" style="color:#c23a16">n8n</a> — автоматизация заявок и рутины.</li></ol>'
+            . '<p style="margin:0 0 20px;font-size:15px;line-height:1.65">Полный разбор бюджета — в гайде «AI-стек до 50 $».</p>'
+            . '<p style="margin:0"><a href="' . stacklight_h($site . '/guides/ai-stek-do-50-dollarov.html') . '" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#c23a16;color:#fff;text-decoration:none;font-weight:600">Читать гайд</a></p>';
+        return [$subject, stacklight_email_html('Три инструмента, которые окупаются', $body, $unsubscribeUrl, 'Подборка на неделю'), $text];
+    }
+    $subject = 'Соберите свой стек за пять минут';
+    $text = "Если ещё не выбрали инструменты, начните с калькулятора: он показывает стоимость стека в рублях и белорусских рублях.\n\n"
+        . "Калькулятор: {$site}/calculator.html\n"
+        . "Готовые стеки: {$site}/stacks/index.html\n"
+        . "Бесплатные тарифы: {$site}/free.html\n\n"
+        . "Ответьте на это письмо, если нужен совет по вашему случаю.\n\n"
+        . "Отписаться: {$unsubscribeUrl}\n";
+    $body = '<p style="margin:0 0 14px;font-size:15px;line-height:1.65">Если ещё не выбрали инструменты, начните с калькулятора: он показывает стоимость стека и помогает сравнить варианты.</p>'
+        . '<p style="margin:0 0 10px;font-size:15px;line-height:1.8">'
+        . '<a href="' . stacklight_h($site . '/calculator.html') . '" style="color:#c23a16">Калькулятор стека</a><br>'
+        . '<a href="' . stacklight_h($site . '/stacks/index.html') . '" style="color:#c23a16">Готовые стеки</a><br>'
+        . '<a href="' . stacklight_h($site . '/free.html') . '" style="color:#c23a16">Бесплатные тарифы</a></p>'
+        . '<p style="margin:18px 0 0;font-size:15px;line-height:1.65">Ответьте на это письмо, если нужен совет по вашему случаю — мы читаем ответы.</p>';
+    return [$subject, stacklight_email_html('Соберите свой стек за пять минут', $body, $unsubscribeUrl, 'Калькулятор, стеки и бесплатные тарифы'), $text];
+}
+
+function stacklight_public_page(string $title, string $bodyHtml, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Robots-Tag: noindex, nofollow');
+    $site = stacklight_site_url(stacklight_config());
+    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="robots" content="noindex,nofollow">'
+        . '<title>' . stacklight_h($title) . ' — Stacklight</title><style>'
+        . ':root{--ink:#1c1b19;--muted:#5f5b51;--paper:#f2ede2;--card:#faf6ec;--line:#d4ccbc;--accent:#c23a16}'
+        . '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,Segoe UI,sans-serif}'
+        . '.card{max-width:560px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px}'
+        . '.brand{display:inline-block;margin-bottom:22px;color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}'
+        . '.brand span{color:var(--accent)}h1{margin:0 0 14px;font-size:28px;line-height:1.15}p{margin:0 0 14px;color:var(--muted)}'
+        . 'a.button{display:inline-block;margin-top:8px;padding:11px 18px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}'
+        . 'a{color:var(--accent)}.small{font-size:13px}</style></head><body><main class="card">'
+        . '<a class="brand" href="' . stacklight_h($site) . '">stacklight<span>.</span></a>'
+        . $bodyHtml
+        . '<p class="small" style="margin-top:24px"><a href="' . stacklight_h($site) . '">Вернуться на сайт</a></p>'
+        . '</main></body></html>';
+    exit;
+}
+
+function stacklight_base32_encode(string $bytes): string
+{
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $bits = '';
+    for ($i = 0, $len = strlen($bytes); $i < $len; $i++) {
+        $bits .= str_pad(decbin(ord($bytes[$i])), 8, '0', STR_PAD_LEFT);
+    }
+    $out = '';
+    for ($i = 0, $len = strlen($bits); $i < $len; $i += 5) {
+        $chunk = substr($bits, $i, 5);
+        $chunk = str_pad($chunk, 5, '0', STR_PAD_RIGHT);
+        $out .= $alphabet[bindec($chunk)];
+    }
+    return $out;
+}
+
+function stacklight_base32_decode(string $secret): string
+{
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $secret = strtoupper(preg_replace('/[^A-Z2-7]/i', '', $secret) ?? '');
+    $bits = '';
+    for ($i = 0, $len = strlen($secret); $i < $len; $i++) {
+        $index = strpos($alphabet, $secret[$i]);
+        if ($index === false) {
+            continue;
+        }
+        $bits .= str_pad(decbin($index), 5, '0', STR_PAD_LEFT);
+    }
+    $out = '';
+    for ($i = 0, $len = strlen($bits); $i + 8 <= $len; $i += 8) {
+        $out .= chr(bindec(substr($bits, $i, 8)));
+    }
+    return $out;
+}
+
+function stacklight_totp_code(string $secret, ?int $time = null): string
+{
+    $key = stacklight_base32_decode($secret);
+    if ($key === '') {
+        return '';
+    }
+    $counter = intdiv($time ?? time(), 30);
+    $binary = pack('N', 0) . pack('N', $counter);
+    $hash = hash_hmac('sha1', $binary, $key, true);
+    $offset = ord($hash[19]) & 0x0f;
+    $value = ((ord($hash[$offset]) & 0x7f) << 24)
+        | ((ord($hash[$offset + 1]) & 0xff) << 16)
+        | ((ord($hash[$offset + 2]) & 0xff) << 8)
+        | (ord($hash[$offset + 3]) & 0xff);
+    return str_pad((string) ($value % 1000000), 6, '0', STR_PAD_LEFT);
+}
+
+function stacklight_totp_verify(string $secret, string $code, int $window = 1): bool
+{
+    $code = preg_replace('/\D/', '', $code) ?? '';
+    if (strlen($code) !== 6) {
+        return false;
+    }
+    $now = time();
+    for ($offset = -$window; $offset <= $window; $offset++) {
+        $expected = stacklight_totp_code($secret, $now + ($offset * 30));
+        if ($expected !== '' && hash_equals($expected, $code)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function stacklight_totp_secret(): string
+{
+    return stacklight_base32_encode(random_bytes(20));
+}
+
+function stacklight_recovery_codes(int $count = 8): array
+{
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $codes = [];
+    for ($i = 0; $i < $count; $i++) {
+        $raw = '';
+        for ($j = 0; $j < 8; $j++) {
+            $raw .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        $codes[] = substr($raw, 0, 4) . '-' . substr($raw, 4, 4);
+    }
+    return $codes;
+}
+
+function stacklight_recovery_hashes(array $codes): array
+{
+    $hashes = [];
+    foreach ($codes as $code) {
+        $hashes[] = password_hash(strtoupper(str_replace('-', '', $code)), PASSWORD_DEFAULT);
+    }
+    return $hashes;
+}
+
+function stacklight_recovery_verify(array $hashes, string $code): ?int
+{
+    $normalized = strtoupper(str_replace(['-', ' '], '', trim($code)));
+    if ($normalized === '') {
+        return null;
+    }
+    foreach ($hashes as $index => $hash) {
+        if (is_string($hash) && password_verify($normalized, $hash)) {
+            return (int) $index;
+        }
+    }
+    return null;
 }

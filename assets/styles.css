@@ -1260,7 +1260,7 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon {
   font-size: 40px;
   font-style: italic;
   letter-spacing: -0.05em;
-  color: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: color-mix(in srgb, var(--ink) 48%, transparent);
 }
 .stack-card-top {
   display: flex;
@@ -1311,7 +1311,7 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon {
   color: var(--on-dark);
 }
 .manifesto .eyebrow {
-  color: color-mix(in srgb, var(--on-dark) 55%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
 }
 .manifesto-inner {
   display: grid;
@@ -2543,7 +2543,10 @@ h3:hover .heading-anchor {
   color: var(--on-dark);
 }
 .article-end-cta .eyebrow {
-  color: color-mix(in srgb, var(--on-dark) 55%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
+}
+.article-end-cta .btn-accent {
+  color: var(--on-accent);
 }
 .article-end-cta h2 {
   margin: 10px 0 8px;
@@ -3384,7 +3387,7 @@ a.contact-card:hover {
   font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--on-dark) 45%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 68%, transparent);
 }
 .footer-col a {
   font-size: 12px;
@@ -3404,7 +3407,7 @@ a.contact-card:hover {
   border-block: 1px solid color-mix(in srgb, var(--on-dark) 14%, transparent);
 }
 .footer-newsletter .eyebrow {
-  color: color-mix(in srgb, var(--on-dark) 45%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 68%, transparent);
 }
 .footer-newsletter h2 {
   margin: 8px 0 5px;
@@ -3412,7 +3415,7 @@ a.contact-card:hover {
 }
 .footer-newsletter p {
   font-size: 11.5px;
-  color: color-mix(in srgb, var(--on-dark) 55%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
 }
 .footer-newsletter .newsletter-form {
   flex: 0 1 440px;
@@ -3430,7 +3433,7 @@ a.contact-card:hover {
   color: var(--on-accent);
 }
 .footer-newsletter .form-note {
-  color: color-mix(in srgb, var(--on-dark) 45%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 68%, transparent);
 }
 .footer-newsletter .form-note a {
   color: inherit;
@@ -3443,7 +3446,7 @@ a.contact-card:hover {
   gap: 14px 24px;
   padding: 22px 0 30px;
   font-size: 10.5px;
-  color: color-mix(in srgb, var(--on-dark) 42%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 68%, transparent);
 }
 .footer-legal {
   display: flex;
@@ -3467,7 +3470,7 @@ a.contact-card:hover {
   line-height: 0.7;
   letter-spacing: -0.06em;
   text-align: center;
-  color: color-mix(in srgb, var(--on-dark) 5%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 58%, transparent);
   user-select: none;
   pointer-events: none;
   white-space: nowrap;
@@ -4626,7 +4629,7 @@ html[data-theme="dark"] .access-pill.is-warn {
 .footer-services a {
   font-size: 11px;
   font-weight: 600;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
   border-bottom: 1px solid transparent;
 }
 .footer-services a:hover {

@@ -78,6 +78,15 @@ function admin_page(string $title, string $body, int $status = 200): void
         . '.login button{margin-top:16px;width:100%;padding:10px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}'
         . '.notice{padding:10px 14px;border-radius:8px;background:#e3efdf;margin-bottom:18px}.notice.error{background:#f6d7cf}'
         . '.empty{padding:24px;background:var(--card);border:1px dashed var(--line);border-radius:10px}'
+        . '.panel{max-width:780px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}'
+        . '.panel h2{margin:0 0 12px;font-size:20px}.panel li{margin:4px 0}'
+        . '.secret{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:.08em;background:#efe7d7;padding:8px 10px;border-radius:6px;word-break:break-all}'
+        . '.codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 18px;font-family:ui-monospace,Consolas,monospace}'
+        . '.codes code{background:#efe7d7;padding:8px 10px;border-radius:6px;text-align:center}'
+        . '.inline-form{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:14px 0;padding-top:14px;border-top:1px solid var(--line)}'
+        . '.inline-form label{flex:1 1 220px;font-weight:600}.inline-form input{flex:0 1 160px;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}'
+        . '.inline-form button{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:9px 12px;font:inherit;font-weight:600}'
+        . '.status.pending{background:#f4e3b8;color:#6b4d08}.status.subscribed{background:#cfe2cf;color:#234d24}.status.unsubscribed{background:#ddd;color:#555}'
         . '</style></head><body>' . $body . '</body></html>';
 }
 
@@ -109,10 +118,27 @@ try {
     exit;
 }
 
+$totpSecret = trim(stacklight_setting_get($db, 'admin_totp_secret'));
 $loggedIn = !empty($_SESSION['admin']);
 $error = '';
 
-if (!$loggedIn && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'login') {
+if ($loggedIn) {
+    $lastSeen = (int) ($_SESSION['last_seen'] ?? time());
+    if ($lastSeen > 0 && time() - $lastSeen > 7200) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        $loggedIn = false;
+        $error = 'Сессия истекла. Войдите снова.';
+    } else {
+        $_SESSION['last_seen'] = time();
+    }
+}
+
+if (
+    !$loggedIn
+    && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && ($_POST['action'] ?? '') === 'login'
+) {
     admin_check_csrf();
     $ipHash = stacklight_ip_hash(stacklight_client_ip());
     $retry = stacklight_rate_limit($db, 'admin_login', $ipHash, 5, 900);
@@ -125,8 +151,15 @@ if (!$loggedIn && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['acti
             : hash_equals($configured, $token);
         if ($matches) {
             session_regenerate_id(true);
-            $_SESSION['admin'] = true;
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            $_SESSION['admin_2fa_pending'] = false;
+            if ($totpSecret !== '') {
+                $_SESSION['admin_2fa_pending'] = true;
+                $_SESSION['admin_2fa_started'] = time();
+            } else {
+                $_SESSION['admin'] = true;
+                $_SESSION['last_seen'] = time();
+            }
             header('Location: admin.php');
             exit;
         }
@@ -134,14 +167,88 @@ if (!$loggedIn && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['acti
     }
 }
 
+if (
+    !$loggedIn
+    && !empty($_SESSION['admin_2fa_pending'])
+    && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && ($_POST['action'] ?? '') === 'verify_2fa'
+) {
+    admin_check_csrf();
+    $retry = stacklight_rate_limit(
+        $db,
+        'admin_2fa',
+        stacklight_ip_hash(stacklight_client_ip()),
+        8,
+        900
+    );
+    if ($retry > 0) {
+        $error = 'Слишком много попыток. Повторите через ' . max(1, (int) ceil($retry / 60)) . ' мин.';
+    } else {
+        $code = trim((string) ($_POST['code'] ?? ''));
+        $ok = stacklight_totp_verify($totpSecret, $code);
+        if (!$ok) {
+            $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
+            if (is_array($hashes)) {
+                $index = stacklight_recovery_verify($hashes, $code);
+                if ($index !== null) {
+                    array_splice($hashes, $index, 1);
+                    stacklight_setting_set(
+                        $db,
+                        'admin_recovery_hashes',
+                        json_encode(array_values($hashes), JSON_UNESCAPED_UNICODE)
+                    );
+                    $ok = true;
+                }
+            }
+        }
+        if ($ok) {
+            session_regenerate_id(true);
+            $_SESSION['admin'] = true;
+            $_SESSION['admin_2fa_pending'] = false;
+            $_SESSION['last_seen'] = time();
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            header('Location: admin.php');
+            exit;
+        }
+        $error = 'Неверный код. Проверьте время на телефоне и попробуйте снова.';
+    }
+}
+
+if (
+    !$loggedIn
+    && !empty($_SESSION['admin_2fa_pending'])
+    && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && ($_POST['action'] ?? '') === 'cancel_2fa'
+) {
+    admin_check_csrf();
+    $_SESSION['admin_2fa_pending'] = false;
+    header('Location: admin.php');
+    exit;
+}
+
 if (!$loggedIn) {
+    if (!empty($_SESSION['admin_2fa_pending'])) {
+        $body = '<main><div class="login"><h1>Два фактора</h1>'
+            . '<p>Введите шестизначный код из приложения-аутентификатора или один из резервных кодов.</p>'
+            . ($error !== '' ? '<div class="notice error">' . h($error) . '</div>' : '')
+            . '<form method="post" action="admin.php"><input type="hidden" name="action" value="verify_2fa">'
+            . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+            . '<label for="code">Код</label><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autofocus required>'
+            . '<button type="submit">Подтвердить</button></form>'
+            . '<form method="post" action="admin.php" style="margin-top:10px"><input type="hidden" name="action" value="cancel_2fa">'
+            . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+            . '<button type="submit" style="background:#fff;color:#1c1b19">Начать заново</button></form>'
+            . '<p class="muted">Если телефон потерян, используйте резервный код или сбросьте 2FA через CLI.</p></div></main>';
+        admin_page('Два фактора', $body, $error !== '' ? 401 : 200);
+        exit;
+    }
     $body = '<main><div class="login"><h1>Stacklight</h1><p>Вход в панель заявок, сообщений и подписчиков.</p>'
         . ($error !== '' ? '<div class="notice error">' . h($error) . '</div>' : '')
         . '<form method="post" action="admin.php"><input type="hidden" name="action" value="login">'
         . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
         . '<label for="token">Пароль администратора</label><input id="token" name="token" type="password" autocomplete="current-password" required>'
         . '<button type="submit">Войти</button></form>'
-        . '<p class="muted">Доступ только по HTTPS. Кука сессии HttpOnly, SameSite=Strict.</p></div></main>';
+        . '<p class="muted">Доступ только по HTTPS. Кука сессии HttpOnly, SameSite=Strict. Сессия истекает через 2 часа бездействия.</p></div></main>';
     admin_page('Вход', $body, $error !== '' ? 401 : 200);
     exit;
 }
@@ -158,13 +265,83 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     exit;
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'enable_2fa') {
+    admin_check_csrf();
+    $candidate = (string) ($_SESSION['totp_candidate'] ?? '');
+    $code = trim((string) ($_POST['code'] ?? ''));
+    if ($candidate === '' || !stacklight_totp_verify($candidate, $code)) {
+        $_SESSION['flash'] = 'Код не подошёл. Проверьте время на телефоне и попробуйте снова.';
+        $_SESSION['flash_error'] = true;
+        header('Location: ' . admin_url('security'));
+        exit;
+    }
+    $codes = stacklight_recovery_codes();
+    stacklight_setting_set($db, 'admin_totp_secret', $candidate);
+    stacklight_setting_set(
+        $db,
+        'admin_recovery_hashes',
+        json_encode(stacklight_recovery_hashes($codes), JSON_UNESCAPED_UNICODE)
+    );
+    unset($_SESSION['totp_candidate']);
+    $_SESSION['recovery_codes'] = $codes;
+    $_SESSION['flash'] = 'Двухфакторная аутентификация включена. Сохраните резервные коды.';
+    header('Location: ' . admin_url('security'));
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'disable_2fa') {
+    admin_check_csrf();
+    $secret = stacklight_setting_get($db, 'admin_totp_secret');
+    $code = trim((string) ($_POST['code'] ?? ''));
+    $ok = $secret !== '' && stacklight_totp_verify($secret, $code);
+    if (!$ok) {
+        $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
+        if (is_array($hashes) && stacklight_recovery_verify($hashes, $code) !== null) {
+            $ok = true;
+        }
+    }
+    if (!$ok) {
+        $_SESSION['flash'] = 'Чтобы отключить 2FA, введите текущий код.';
+        $_SESSION['flash_error'] = true;
+        header('Location: ' . admin_url('security'));
+        exit;
+    }
+    stacklight_setting_delete($db, 'admin_totp_secret');
+    stacklight_setting_delete($db, 'admin_recovery_hashes');
+    $_SESSION['flash'] = 'Двухфакторная аутентификация отключена.';
+    header('Location: ' . admin_url('security'));
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'new_recovery') {
+    admin_check_csrf();
+    $secret = stacklight_setting_get($db, 'admin_totp_secret');
+    $code = trim((string) ($_POST['code'] ?? ''));
+    if ($secret === '' || !stacklight_totp_verify($secret, $code)) {
+        $_SESSION['flash'] = 'Введите текущий код из приложения, чтобы выпустить новые резервные коды.';
+        $_SESSION['flash_error'] = true;
+        header('Location: ' . admin_url('security'));
+        exit;
+    }
+    $codes = stacklight_recovery_codes();
+    stacklight_setting_set(
+        $db,
+        'admin_recovery_hashes',
+        json_encode(stacklight_recovery_hashes($codes), JSON_UNESCAPED_UNICODE)
+    );
+    $_SESSION['recovery_codes'] = $codes;
+    $_SESSION['flash'] = 'Новые резервные коды выпущены. Старые больше не действуют.';
+    header('Location: ' . admin_url('security'));
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'status') {
     admin_check_csrf();
     $table = (string) ($_POST['table'] ?? '');
     $allowed = [
         'leads' => ['new', 'in_progress', 'done', 'spam'],
         'messages' => ['new', 'in_progress', 'done', 'spam'],
-        'subscribers' => ['subscribed', 'unsubscribed'],
+        'subscribers' => ['pending', 'subscribed', 'unsubscribed'],
     ];
     if (!isset($allowed[$table])) {
         http_response_code(400);
@@ -191,7 +368,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'json') {
     admin_check_csrf();
     $payload = [
         'exported_at' => gmdate('c'),
-        'subscribers' => $db->query('SELECT id, email, source, page, status, created_at, updated_at FROM subscribers ORDER BY id')->fetchAll(),
+        'subscribers' => $db->query('SELECT id, email, source, page, status, confirmed_at, welcome_step, created_at, updated_at FROM subscribers ORDER BY id')->fetchAll(),
         'leads' => $db->query('SELECT id, name, contact, task, budget, timeline, message, page, status, created_at FROM leads ORDER BY id')->fetchAll(),
         'messages' => $db->query('SELECT id, name, email, topic, message, page, status, created_at FROM messages ORDER BY id')->fetchAll(),
     ];
@@ -202,22 +379,31 @@ if (isset($_GET['export']) && $_GET['export'] === 'json') {
 }
 
 $view = (string) ($_GET['view'] ?? 'leads');
-if (!in_array($view, ['leads', 'messages', 'subscribers'], true)) {
+if (!in_array($view, ['leads', 'messages', 'subscribers', 'security'], true)) {
     $view = 'leads';
 }
 $flash = (string) ($_SESSION['flash'] ?? '');
-unset($_SESSION['flash']);
+$flashError = !empty($_SESSION['flash_error']);
+unset($_SESSION['flash'], $_SESSION['flash_error']);
+$recoveryCodes = [];
+if (isset($_SESSION['recovery_codes']) && is_array($_SESSION['recovery_codes'])) {
+    $recoveryCodes = $_SESSION['recovery_codes'];
+    unset($_SESSION['recovery_codes']);
+}
 
 $counts = [
     'leads' => (int) $db->query("SELECT COUNT(*) FROM leads WHERE status = 'new'")->fetchColumn(),
     'messages' => (int) $db->query("SELECT COUNT(*) FROM messages WHERE status = 'new'")->fetchColumn(),
     'subscribers' => (int) $db->query("SELECT COUNT(*) FROM subscribers WHERE status = 'subscribed'")->fetchColumn(),
+    'pending' => (int) $db->query("SELECT COUNT(*) FROM subscribers WHERE status = 'pending'")->fetchColumn(),
+    'security' => 0,
 ];
 
 $labels = [
     'leads' => 'Заявки',
     'messages' => 'Сообщения',
     'subscribers' => 'Подписчики',
+    'security' => 'Безопасность',
 ];
 
 $rows = [];
@@ -225,8 +411,8 @@ if ($view === 'leads') {
     $rows = $db->query('SELECT id, name, contact, task, budget, timeline, message, page, status, created_at FROM leads ORDER BY id DESC LIMIT 300')->fetchAll();
 } elseif ($view === 'messages') {
     $rows = $db->query('SELECT id, name, email, topic, message, page, status, created_at FROM messages ORDER BY id DESC LIMIT 300')->fetchAll();
-} else {
-    $rows = $db->query('SELECT id, email, source, page, status, created_at, updated_at FROM subscribers ORDER BY id DESC LIMIT 300')->fetchAll();
+} elseif ($view === 'subscribers') {
+    $rows = $db->query('SELECT id, email, source, page, status, confirmed_at, welcome_step, created_at, updated_at FROM subscribers ORDER BY id DESC LIMIT 300')->fetchAll();
 }
 
 $nav = '';
@@ -242,13 +428,70 @@ $header = '<header><strong>Stacklight · панель</strong><nav>' . $nav . '<
 
 $body = $header . '<main>';
 if ($flash !== '') {
-    $body .= '<div class="notice">' . h($flash) . '</div>';
+    $body .= '<div class="notice' . ($flashError ? ' error' : '') . '">' . h($flash) . '</div>';
 }
 $body .= '<div class="cards">'
     . '<div class="card"><b>' . $counts['leads'] . '</b><span>новых заявок</span></div>'
     . '<div class="card"><b>' . $counts['messages'] . '</b><span>новых сообщений</span></div>'
     . '<div class="card"><b>' . $counts['subscribers'] . '</b><span>активных подписчиков</span></div>'
+    . '<div class="card"><b>' . $counts['pending'] . '</b><span>ждут подтверждения</span></div>'
     . '</div>';
+
+if ($view === 'security') {
+    $totpEnabled = $totpSecret !== '';
+    $body .= '<section class="panel"><h2>Двухфакторная аутентификация</h2>';
+    if ($totpEnabled) {
+        $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
+        $left = is_array($hashes) ? count($hashes) : 0;
+        $body .= '<p><span class="status done">включена</span> Резервных кодов осталось: <b>' . $left . '</b>.</p>'
+            . '<p class="muted">Код из приложения запрашивается после пароля. Резервный код одноразовый.</p>';
+        if ($recoveryCodes) {
+            $body .= '<div class="notice"><b>Сохраните резервные коды.</b> Они показываются один раз.</div>'
+                . '<div class="codes">';
+            foreach ($recoveryCodes as $code) {
+                $body .= '<code>' . h($code) . '</code>';
+            }
+            $body .= '</div>';
+        }
+        $body .= '<form method="post" action="admin.php" class="inline-form">'
+            . '<input type="hidden" name="action" value="disable_2fa">'
+            . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+            . '<label for="disable-code">Текущий код, чтобы отключить</label>'
+            . '<input id="disable-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>'
+            . '<button type="submit">Отключить 2FA</button></form>'
+            . '<form method="post" action="admin.php" class="inline-form">'
+            . '<input type="hidden" name="action" value="new_recovery">'
+            . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+            . '<label for="recovery-code">Текущий код, чтобы выпустить новые резервные коды</label>'
+            . '<input id="recovery-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>'
+            . '<button type="submit">Новые резервные коды</button></form>';
+    } else {
+        if (empty($_SESSION['totp_candidate'])) {
+            $_SESSION['totp_candidate'] = stacklight_totp_secret();
+        }
+        $candidate = (string) $_SESSION['totp_candidate'];
+        $otpauth = 'otpauth://totp/' . rawurlencode('Stacklight:admin')
+            . '?secret=' . rawurlencode($candidate)
+            . '&issuer=' . rawurlencode('Stacklight')
+            . '&algorithm=SHA1&digits=6&period=30';
+        $body .= '<p><span class="status">выключена</span> Включите, чтобы панель была защищена не только паролем.</p>'
+            . '<ol><li>Откройте приложение-аутентификатор (Google Authenticator, Aegis, 1Password).</li>'
+            . '<li>Добавьте аккаунт вручную по секрету ниже или отсканируйте ссылку в приложении.</li>'
+            . '<li>Введите шестизначный код и нажмите «Включить».</li></ol>'
+            . '<p>Секрет: <code class="secret">' . h(chunk_split($candidate, 4, ' ')) . '</code></p>'
+            . '<p class="muted" style="word-break:break-all">otpauth-ссылка: <code>' . h($otpauth) . '</code></p>'
+            . '<form method="post" action="admin.php" class="inline-form">'
+            . '<input type="hidden" name="action" value="enable_2fa">'
+            . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+            . '<label for="enable-code">Код из приложения</label>'
+            . '<input id="enable-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>'
+            . '<button type="submit">Включить 2FA</button></form>';
+    }
+    $body .= '<p class="muted">Сброс при потере телефона: запустите <code>php api/reset_2fa.php</code> на сервере (CLI, без веб-доступа).</p>'
+        . '</section></main>';
+    admin_page('Безопасность', $body);
+    exit;
+}
 
 if (!$rows) {
     $body .= '<div class="empty">Пока пусто. Данные появятся после отправки формы на сайте.</div>';
@@ -259,7 +502,7 @@ if (!$rows) {
     } elseif ($view === 'messages') {
         $body .= '<th>ID</th><th>Дата</th><th>Имя / email</th><th>Тема</th><th>Сообщение</th><th>Статус</th>';
     } else {
-        $body .= '<th>ID</th><th>Дата</th><th>Email</th><th>Источник</th><th>Страница</th><th>Статус</th>';
+        $body .= '<th>ID</th><th>Дата</th><th>Email</th><th>Источник</th><th>Страница</th><th>Подтверждён</th><th>Статус</th>';
     }
     $body .= '</tr></thead><tbody>';
 
@@ -282,11 +525,34 @@ if (!$rows) {
             $body .= '<td><b>' . h($row['email']) . '</b></td>';
             $body .= '<td>' . h($row['source']) . '</td>';
             $body .= '<td class="muted">' . h($row['page']) . '</td>';
+            $body .= '<td class="muted">' . h($row['confirmed_at'] !== '' ? $row['confirmed_at'] : '—') . '</td>';
         }
-        $body .= '<td><span class="status ' . h($status) . '">' . h($status) . '</span>';
-        $next = $view === 'subscribers'
-            ? ($status === 'subscribed' ? 'unsubscribed' : 'subscribed')
-            : ($status === 'new' ? 'in_progress' : ($status === 'in_progress' ? 'done' : 'new'));
+        $statusLabels = [
+            'pending' => 'ждёт подтверждения',
+            'subscribed' => 'подписан',
+            'unsubscribed' => 'отписан',
+            'new' => 'новая',
+            'in_progress' => 'в работе',
+            'done' => 'готово',
+            'spam' => 'спам',
+        ];
+        $statusLabel = $statusLabels[$status] ?? $status;
+        $body .= '<td><span class="status ' . h($status) . '">' . h($statusLabel) . '</span>';
+        if ($view === 'subscribers') {
+            if ($status === 'pending') {
+                $next = 'subscribed';
+                $actionLabel = 'Подтвердить';
+            } elseif ($status === 'subscribed') {
+                $next = 'unsubscribed';
+                $actionLabel = 'Отписать';
+            } else {
+                $next = 'subscribed';
+                $actionLabel = 'Вернуть';
+            }
+        } else {
+            $next = $status === 'new' ? 'in_progress' : ($status === 'in_progress' ? 'done' : 'new');
+            $actionLabel = $next === 'in_progress' ? 'В работу' : ($next === 'done' ? 'Готово' : 'Вернуть');
+        }
         $body .= '<div class="actions"><form method="post" action="admin.php">'
             . '<input type="hidden" name="action" value="status">'
             . '<input type="hidden" name="table" value="' . h($view) . '">'
@@ -294,7 +560,7 @@ if (!$rows) {
             . '<input type="hidden" name="view" value="' . h($view) . '">'
             . '<input type="hidden" name="status" value="' . h($next) . '">'
             . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
-            . '<button type="submit">' . h($next) . '</button></form></div></td>';
+            . '<button type="submit">' . h($actionLabel) . '</button></form></div></td>';
         $body .= '</tr>';
     }
     $body .= '</tbody></table>';

@@ -10,7 +10,7 @@
 
   # SQLite и резервные копии не должны отдаваться как статика.
   RewriteRule ^(?:data|stacklight-data)(?:/|$) - [F,L]
-  RewriteRule ^(?:config|lib)\.php$ - [F,L]
+  RewriteRule ^(?:config|lib|reset_2fa)\.php$ - [F,L]
   RewriteRule \.(?:sqlite|sqlite3|db|db-wal|db-shm|log|md|py)$ - [F,L]
 </IfModule>
 
@@ -22,13 +22,13 @@
 </IfModule>
 
 <IfModule mod_authz_core.c>
-  <FilesMatch "^(?:config|lib)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
+  <FilesMatch "^(?:config|lib|reset_2fa)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
     Require all denied
   </FilesMatch>
 </IfModule>
 
 <IfModule !mod_authz_core.c>
-  <FilesMatch "^(?:config|lib)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
+  <FilesMatch "^(?:config|lib|reset_2fa)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
     Deny from all
   </FilesMatch>
 </IfModule>
