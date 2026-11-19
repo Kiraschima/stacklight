@@ -237,9 +237,10 @@ document.documentElement.classList.add('js');
     <p>Короткое письмо по понедельникам. Для тех, кто внедряет AI, а не коллекционирует подписки.</p>
   </div>
   
-<form class="newsletter-form" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-main">Email</label>
   <input id="newsletter-email-main" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-main">Сайт</label><input id="newsletter-site-main" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="../privacy.html">Политика</a>.</p>
 </form>
@@ -373,9 +374,10 @@ document.documentElement.classList.add('js');
         <a class="footer-newsletter-archive" href="../newsletter/index.html">Читать архив выпусков <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </div>
       
-<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-compact">Email</label>
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="../privacy.html">Политика</a>.</p>
 </form>

@@ -171,7 +171,7 @@ document.documentElement.classList.add('js');
         </ul>
         <p class="impl-contact">Или напишите на <a href="mailto:hello@stacklight.by?subject=%D0%92%D0%BD%D0%B5%D0%B4%D1%80%D0%B5%D0%BD%D0%B8%D0%B5%20AI">hello@stacklight.by</a>.</p>
       </div>
-      <form class="lead-form" data-lead-form data-endpoint="" data-email="hello@stacklight.by" novalidate>
+      <form class="lead-form" data-lead-form data-endpoint="/api/lead.php" data-email="hello@stacklight.by" novalidate>
         <div class="lead-form-grid">
           <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
           <label>Email или Telegram<input type="text" name="contact" placeholder="you@company.com" required></label>
@@ -181,8 +181,9 @@ document.documentElement.classList.add('js');
           <label class="span-2">Контекст<textarea name="message" rows="4" placeholder="Что происходит сейчас и что хотелось бы изменить"></textarea></label>
         </div>
         <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку данных для ответа на заявку. <a href="privacy.html">Политика</a>.</span></label>
+        <div class="hp-field" aria-hidden="true"><label for="lead-site">Сайт</label><input id="lead-site" type="text" name="website" tabindex="-1" autocomplete="off"></div>
         <button class="btn btn-accent btn-block" type="submit">Отправить заявку <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></svg></button>
-        <p class="form-note">Если форма не настроена, откроется почтовый клиент с готовым письмом.</p>
+        <p class="form-note">Если сервис недоступен, откроется почтовый клиент с готовым письмом.</p>
       </form>
     </div>
     <div class="impl-faq">
@@ -247,9 +248,10 @@ document.documentElement.classList.add('js');
         <a class="footer-newsletter-archive" href="newsletter/index.html">Читать архив выпусков <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </div>
       
-<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-compact">Email</label>
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
 </form>

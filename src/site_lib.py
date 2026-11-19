@@ -729,6 +729,7 @@ def newsletter_form(ctx: Ctx, compact: bool = False) -> str:
 <form class="{cls}" data-newsletter data-endpoint="{esc(ctx.site.get('monetization', {}).get('newsletterEndpoint', ''))}" data-email="{esc(email)}" novalidate>
   <label class="sr-only" for="newsletter-email-{ 'compact' if compact else 'main' }">Email</label>
   <input id="newsletter-email-{ 'compact' if compact else 'main' }" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-{ 'compact' if compact else 'main' }">Сайт</label><input id="newsletter-site-{ 'compact' if compact else 'main' }" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться {icon('arrow-right', 'icon icon-xs')}</button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="{ctx.u('privacy.html')}">Политика</a>.</p>
 </form>"""

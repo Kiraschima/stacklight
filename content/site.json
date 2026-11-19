@@ -156,8 +156,9 @@
     "plausibleDomain": "",
     "ga4Id": "",
     "yandexMetrikaId": "",
-    "newsletterEndpoint": "",
-    "leadEndpoint": "",
+    "newsletterEndpoint": "/api/subscribe.php",
+    "leadEndpoint": "/api/lead.php",
+    "contactEndpoint": "/api/contact.php",
     "showHouseAds": true,
     "consentBanner": false
   },

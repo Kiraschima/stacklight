@@ -103,13 +103,14 @@ document.documentElement.classList.add('js');
     <span class="eyebrow">Правовая информация</span>
     <h1>Политика конфиденциальности</h1>
     <p class="page-deck">Какие данные собирает Stacklight, как они используются и какие у вас есть права.</p>
-    <span class="page-updated">Обновлено 16 ноября 2026</span>
+    <span class="page-updated">Обновлено 18 ноября 2026</span>
   </header>
   <div class="page-static-layout">
-    <article class="prose page-prose"><p>Stacklight — статический сайт. У нас нет личного кабинета, базы подписчиков внутри сайта и доступа к вашим рабочим документам. Но некоторые данные всё же обрабатываются — в основном на стороне браузера и сторонних сервисов.</p>
+    <article class="prose page-prose"><p>Stacklight — статический сайт с небольшим серверным модулем для форм. У нас нет личного кабинета и доступа к вашим рабочим документам. Данные, которые вы отправляете через формы, сохраняются в защищённой базе на нашем хостинге и используются только для ответа, подписки или заявки.</p>
 <h2 id="section-1">Что мы собираем<a class="heading-anchor" href="#section-1" aria-hidden="true">#</a></h2>
 <h3 id="section-1-1">Данные, которые вы отправляете сами<a class="heading-anchor" href="#section-1-1" aria-hidden="true">#</a></h3>
-<p>Если вы пишете на почту или через форму обратной связи, мы получаем имя, email и текст сообщения. Эти данные используются только для ответа и не добавляются в рассылку без вашего согласия.</p>
+<p>Если вы пишете на почту или через форму, мы получаем имя, email, контакт для ответа, тему и текст сообщения. Для защиты от спама сервер также сохраняет обезличенный хеш IP-адреса, строку браузера и адрес страницы отправки. Сам IP-адрес в базе не хранится.</p>
+<p>Подписка на рассылку означает согласие на получение писем Stacklight. Отписаться можно по ссылке в письме или запросом на почту. Данные формы заявки используются только для обсуждения задачи и не добавляются в рассылку без отдельного согласия.</p>
 <h3 id="section-1-2">Локальное хранилище браузера<a class="heading-anchor" href="#section-1-2" aria-hidden="true">#</a></h3>
 <p>Сайт сохраняет в <code>localStorage</code>:</p>
 <ul><li>выбранную тему оформления;</li><li>список сохранённых инструментов;</li><li>выбранные для сравнения инструменты;</li><li>отметку о закрытии cookie-баннера, если он включён.</li></ul>
@@ -122,13 +123,13 @@ document.documentElement.classList.add('js');
 <ul><li>чтобы отвечать на ваши сообщения;</li><li>чтобы запоминать настройки и сохранённые инструменты;</li><li>чтобы понимать, какие материалы полезны, и улучшать сайт;</li><li>чтобы выполнять требования закона, если они применяются.</li></ul>
 <h2 id="section-3">Кому передаются данные<a class="heading-anchor" href="#section-3" aria-hidden="true">#</a></h2>
 <p>Мы не продаём персональные данные. Данные могут передаваться:</p>
-<ul><li>почтовому провайдеру и сервису рассылки — если вы подписались;</li><li>провайдеру аналитики — в обезличенном виде;</li><li>сторонним сервисам, на которые вы переходите по ссылкам.</li></ul>
+<ul><li>почтовому провайдеру и сервису рассылки — если вы подписались;</li><li>провайдеру хостинга, где работает сайт и защищённая база форм;</li><li>Telegram — только для служебного уведомления редакции о новой заявке;</li><li>провайдеру аналитики — в обезличенном виде;</li><li>сторонним сервисам, на которые вы переходите по ссылкам.</li></ul>
 <p>Каждый из этих сервисов обрабатывает данные по своей политике конфиденциальности.</p>
 <h2 id="section-4">Сроки хранения<a class="heading-anchor" href="#section-4" aria-hidden="true">#</a></h2>
-<p>Письма хранятся столько, сколько нужно для переписки и выполнения обязательств. Данные аналитики — в срок, установленный провайдером. Локальные настройки — пока вы не очистите браузер.</p>
+<p>Подписка хранится до отписки или удаления по запросу. Заявки и сообщения — до завершения переписки и разумного срока для повторного обращения, после чего удаляются. Технические логи и обезличенная статистика — в срок, установленный провайдером. Локальные настройки — пока вы не очистите браузер.</p>
 <h2 id="section-5">Ваши права<a class="heading-anchor" href="#section-5" aria-hidden="true">#</a></h2>
 <p>Вы можете:</p>
-<ul><li>запросить информацию о том, какие ваши данные у нас есть;</li><li>попросить исправить или удалить их;</li><li>отозвать согласие на рассылку;</li><li>задать вопрос об обработке данных.</li></ul>
+<ul><li>запросить информацию о том, какие ваши данные у нас есть;</li><li>попросить исправить или удалить их из базы форм;</li><li>отозвать согласие на рассылку;</li><li>задать вопрос об обработке данных.</li></ul>
 <p>Для этого напишите на <a href="mailto:hello@stacklight.by">hello@stacklight.by</a>. Мы ответим в течение 30 дней, если закон не требует иного срока.</p>
 <h2 id="section-6">Дети<a class="heading-anchor" href="#section-6" aria-hidden="true">#</a></h2>
 <p>Сайт не предназначен для детей младше 16 лет, и мы сознательно не собираем их данные.</p>
@@ -203,9 +204,10 @@ document.documentElement.classList.add('js');
         <a class="footer-newsletter-archive" href="newsletter/index.html">Читать архив выпусков <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </div>
       
-<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-compact">Email</label>
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
 </form>

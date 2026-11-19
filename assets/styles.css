@@ -188,6 +188,15 @@ li {
   border-radius: 4px;
 }
 
+.hp-field {
+  position: absolute !important;
+  left: -10000px !important;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px;

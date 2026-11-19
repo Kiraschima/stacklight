@@ -171,6 +171,22 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     if metrika and not metrika.isdigit():
         errors.append("site.json: yandexMetrikaId должен содержать только цифры")
 
+    monetization = site.get("monetization") or {}
+    for key, label in (
+        ("newsletterEndpoint", "подписки"),
+        ("leadEndpoint", "заявок"),
+        ("contactEndpoint", "контактов"),
+    ):
+        endpoint = str(monetization.get(key, "")).strip()
+        if not endpoint:
+            continue
+        if any(ch.isspace() for ch in endpoint) or ".." in endpoint:
+            errors.append(f"site.json: {key} содержит пробелы или переходы по каталогу")
+        elif endpoint.startswith("//"):
+            errors.append(f"site.json: {key} не должен быть protocol-relative")
+        elif not endpoint.startswith("/") and not is_https_url(endpoint):
+            errors.append(f"site.json: {key} для формы {label} должен быть локальным путём или https-адресом")
+
     category_slugs = unique_slugs(categories, "categories.json", errors)
     for cat in categories:
         for key in ("name", "job", "short", "description", "icon", "accent"):
@@ -401,6 +417,12 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
         "rss.xml",
         "robots.txt",
         ".htaccess",
+        "api/lib.php",
+        "api/subscribe.php",
+        "api/lead.php",
+        "api/contact.php",
+        "api/admin.php",
+        "api/.htaccess",
     )
     for name in required_files:
         if not (docs / name).is_file():
@@ -485,6 +507,8 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
             errors.append("robots.txt: нет строки Sitemap")
         elif f"Sitemap: {base}/sitemap.xml" not in robots_text:
             errors.append("robots.txt: Sitemap указывает не на основной домен")
+        if "Disallow: /api/" not in robots_text:
+            errors.append("robots.txt: API не закрыт от индексации")
 
     htaccess = docs / ".htaccess"
     if htaccess.is_file():
@@ -501,6 +525,21 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
                 errors.append(f".htaccess: {message}")
     else:
         errors.append("docs: нет .htaccess — сайт не получит HTTPS/www-редиректы и 404")
+
+    api_dir = docs / "api"
+    if api_dir.is_dir():
+        for secret in ("config.php", "stacklight-config.php", "data"):
+            if (api_dir / secret).exists():
+                errors.append(f"docs/api: секрет или база {secret} попали в сборку")
+        for pattern in ("*.sqlite", "*.sqlite3", "*.db"):
+            if any(api_dir.glob(pattern)):
+                errors.append(f"docs/api: база {pattern} попала в сборку")
+        api_htaccess = api_dir / ".htaccess"
+        if api_htaccess.is_file():
+            api_rules = api_htaccess.read_text(encoding="utf-8")
+            for marker in ("stacklight-data", "config", "sqlite"):
+                if marker not in api_rules:
+                    errors.append(f"docs/api/.htaccess: нет защиты «{marker}»")
 
     if (docs / "CNAME").exists():
         errors.append("docs: CNAME не нужен на hoster.by")

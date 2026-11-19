@@ -109,13 +109,15 @@ document.documentElement.classList.add('js');
     <div class="contact-card"><span class="eyebrow">Ответ</span><h2>1–2 дня</h2><p>Обычно быстрее. Без чат-бота, который делает вид, что понял.</p></div>
   </div>
   <div class="contact-form-wrap">
-    <div><span class="eyebrow">Форма</span><h2>Или напишите здесь.</h2><p>Форма откроет ваш почтовый клиент с готовым письмом. Если он не настроен, используйте адрес выше.</p></div>
-    <form class="contact-form" data-contact-form data-email="hello@stacklight.by">
-      <label>Ваше имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
-      <label>Email<input type="email" name="email" placeholder="you@company.com" required></label>
+    <div><span class="eyebrow">Форма</span><h2>Или напишите здесь.</h2><p>Сообщение придёт в редакцию. Если сервис недоступен, откроется почтовый клиент с готовым письмом.</p></div>
+    <form class="contact-form" data-contact-form data-endpoint="/api/contact.php" data-email="hello@stacklight.by" novalidate>
+      <label>Ваше имя<input type="text" name="name" placeholder="Как к вам обращаться" autocomplete="name" required></label>
+      <label>Email<input type="email" name="email" placeholder="you@company.com" autocomplete="email" required></label>
       <label>Тема<select name="topic"><option>Предложить инструмент</option><option>Сообщить об ошибке</option><option>Партнёрство</option><option>Другое</option></select></label>
       <label>Сообщение<textarea name="message" rows="4" placeholder="Коротко о деле" required></textarea></label>
-      <button class="btn btn-accent" type="submit">Составить письмо <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+      <div class="hp-field" aria-hidden="true"><label for="contact-site">Сайт</label><input id="contact-site" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn btn-accent" type="submit">Отправить сообщение <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+      <p class="form-note">Нажимая кнопку, вы соглашаетесь с <a href="privacy.html">политикой обработки данных</a>.</p>
     </form>
   </div>
 </div>
@@ -175,9 +177,10 @@ document.documentElement.classList.add('js');
         <a class="footer-newsletter-archive" href="newsletter/index.html">Читать архив выпусков <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </div>
       
-<form class="newsletter-form is-compact" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form is-compact" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-compact">Email</label>
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
+  <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>
   <button class="btn btn-dark" type="submit">Подписаться <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
   <p class="form-note">Один выпуск в неделю. Без спама. <a href="privacy.html">Политика</a>.</p>
 </form>

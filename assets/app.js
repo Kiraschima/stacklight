@@ -833,8 +833,60 @@
 
   /* -------------------------------- Forms ------------------------------ */
 
+  function postJson(endpoint, payload) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 15000) : null;
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (response) {
+        return response.text().then(function (text) {
+          var data = {};
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            /* keep the HTTP status as the error source */
+          }
+          if (!response.ok) {
+            var error = new Error((data && data.message) || "HTTP " + response.status);
+            error.status = response.status;
+            error.data = data;
+            throw error;
+          }
+          return data;
+        });
+      })
+      .then(
+        function (data) {
+          if (timer) clearTimeout(timer);
+          return data;
+        },
+        function (error) {
+          if (timer) clearTimeout(timer);
+          throw error;
+        }
+      );
+  }
+
+  function formMeta(form) {
+    var started = Number(form.getAttribute("data-started") || 0);
+    var elapsed = started ? Date.now() - started : 1000;
+    var hp = form.querySelector('input[name="website"]');
+    var page = window.location.pathname + window.location.search;
+    return {
+      website: hp ? String(hp.value || "").trim() : "",
+      elapsed_ms: elapsed,
+      page: page.slice(0, 300)
+    };
+  }
+
   function initForms() {
     $$("[data-newsletter]").forEach(function (form) {
+      form.setAttribute("data-started", String(Date.now()));
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var input = form.querySelector('input[type="email"]');
@@ -856,18 +908,21 @@
         }
         var btn = form.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
-        fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email })
-        })
-          .then(function (response) {
-            if (!response.ok) throw new Error("request failed");
+        var payload = formMeta(form);
+        payload.email = email;
+        payload.source = "newsletter";
+        postJson(endpoint, payload)
+          .then(function (data) {
             form.reset();
-            toast("Готово. Проверьте почту для подтверждения.");
+            form.setAttribute("data-started", String(Date.now()));
+            toast((data && data.message) || "Спасибо! Подписка сохранена.");
           })
-          .catch(function () {
-            toast("Не получилось отправить. Попробуйте ещё раз.");
+          .catch(function (error) {
+            if (error && error.status) {
+              toast(error.message || "Не получилось отправить. Попробуйте ещё раз.");
+            } else {
+              toast("Сервис недоступен. Попробуйте позже или напишите на почту.");
+            }
           })
           .then(function () {
             if (btn) btn.disabled = false;
@@ -876,19 +931,54 @@
     });
 
     $$("[data-contact-form]").forEach(function (form) {
+      form.setAttribute("data-started", String(Date.now()));
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var data = new FormData(form);
         var mail = form.getAttribute("data-email") || "hello@stacklight.by";
-        var name = data.get("name") || "";
-        var email = data.get("email") || "";
-        var topic = data.get("topic") || "Сообщение";
-        var message = data.get("message") || "";
-        var subject = encodeURIComponent("[" + topic + "] Сообщение со Stacklight");
-        var body = encodeURIComponent("Имя: " + name + "\nEmail: " + email + "\nТема: " + topic + "\n\n" + message);
-        track("contact_form", { topic: topic });
-        window.location.href = "mailto:" + mail + "?subject=" + subject + "&body=" + body;
-        toast("Открываем почтовый клиент с готовым письмом.");
+        var name = String(data.get("name") || "").trim();
+        var email = String(data.get("email") || "").trim();
+        var topic = String(data.get("topic") || "Сообщение");
+        var message = String(data.get("message") || "").trim();
+        if (!name || !email || email.indexOf("@") < 1 || !message) {
+          toast("Заполните имя, email и сообщение");
+          return;
+        }
+        var endpoint = form.getAttribute("data-endpoint") || "";
+        track("contact_form", { topic: topic, method: endpoint ? "api" : "mailto" });
+        var fallback = function () {
+          var subject = encodeURIComponent("[" + topic + "] Сообщение со Stacklight");
+          var body = encodeURIComponent("Имя: " + name + "\nEmail: " + email + "\nТема: " + topic + "\n\n" + message);
+          window.location.href = "mailto:" + mail + "?subject=" + subject + "&body=" + body;
+          toast("Открываем почтовый клиент с готовым письмом.");
+        };
+        if (!endpoint) {
+          fallback();
+          return;
+        }
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        var payload = formMeta(form);
+        payload.name = name;
+        payload.email = email;
+        payload.topic = topic;
+        payload.message = message;
+        postJson(endpoint, payload)
+          .then(function (result) {
+            form.reset();
+            form.setAttribute("data-started", String(Date.now()));
+            toast((result && result.message) || "Сообщение отправлено. Ответим в течение двух рабочих дней.");
+          })
+          .catch(function (error) {
+            if (error && error.status) {
+              toast(error.message || "Не получилось отправить. Попробуйте ещё раз.");
+            } else {
+              fallback();
+            }
+          })
+          .then(function () {
+            if (btn) btn.disabled = false;
+          });
       });
     });
   }
@@ -1254,6 +1344,7 @@
 
   function initLeadForms() {
     $$("[data-lead-form]").forEach(function (form) {
+      form.setAttribute("data-started", String(Date.now()));
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var data = new FormData(form);
@@ -1268,17 +1359,17 @@
           toast("Нужно согласие на обработку данных");
           return;
         }
-        var payload = {
-          name: name,
-          contact: contact,
-          task: String(data.get("task") || ""),
-          budget: String(data.get("budget") || ""),
-          timeline: String(data.get("timeline") || ""),
-          message: String(data.get("message") || "")
-        };
-        track("lead_submit", { task: payload.task, budget: payload.budget });
+        var payload = formMeta(form);
+        payload.name = name;
+        payload.contact = contact;
+        payload.consent = true;
+        payload.task = String(data.get("task") || "");
+        payload.budget = String(data.get("budget") || "");
+        payload.timeline = String(data.get("timeline") || "");
+        payload.message = String(data.get("message") || "");
+        track("lead_submit", { task: payload.task, budget: payload.budget, method: form.getAttribute("data-endpoint") ? "api" : "mailto" });
         var endpoint = form.getAttribute("data-endpoint") || "";
-        if (!endpoint) {
+        var fallback = function () {
           var mail = form.getAttribute("data-email") || "hello@stacklight.by";
           var subject = encodeURIComponent("[Внедрение AI] Заявка со Stacklight");
           var body = encodeURIComponent(
@@ -1288,22 +1379,25 @@
           );
           window.location.href = "mailto:" + mail + "?subject=" + subject + "&body=" + body;
           toast("Открываем почтовый клиент с готовой заявкой.");
+        };
+        if (!endpoint) {
+          fallback();
           return;
         }
         var btn = form.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
-        fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        })
-          .then(function (response) {
-            if (!response.ok) throw new Error("request failed");
+        postJson(endpoint, payload)
+          .then(function (result) {
             form.reset();
-            toast("Заявка отправлена. Ответим в течение двух рабочих дней.");
+            form.setAttribute("data-started", String(Date.now()));
+            toast((result && result.message) || "Заявка отправлена. Ответим в течение двух рабочих дней.");
           })
-          .catch(function () {
-            toast("Не получилось отправить. Напишите на почту из формы.");
+          .catch(function (error) {
+            if (error && error.status) {
+              toast(error.message || "Не получилось отправить. Попробуйте ещё раз.");
+            } else {
+              fallback();
+            }
           })
           .then(function () {
             if (btn) btn.disabled = false;

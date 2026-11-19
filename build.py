@@ -45,6 +45,7 @@ from site_lib import Ctx, esc  # noqa: E402
 
 CONTENT = ROOT / "content"
 ASSETS = ROOT / "assets"
+BACKEND = ROOT / "backend"
 OUT = ROOT / "docs"
 
 
@@ -437,6 +438,22 @@ def main() -> None:
     # assets & generated files
     if ASSETS.exists():
         shutil.copytree(ASSETS, OUT / "assets", dirs_exist_ok=True)
+    if BACKEND.exists():
+        shutil.copytree(
+            BACKEND,
+            OUT / "api",
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns(
+                "config.php",
+                "stacklight-config.php",
+                "data",
+                "*.sqlite",
+                "*.sqlite3",
+                "*.db",
+                "*.db-wal",
+                "*.db-shm",
+            ),
+        )
     write("assets/tools-data.js", build_tools_data(ctx))
     write("manifest.webmanifest", build_manifest(ctx))
     write("sitemap.xml", build_sitemap(ctx))
@@ -449,7 +466,7 @@ def main() -> None:
     base = str(site["url"]).rstrip("/")
     write(
         "robots.txt",
-        f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n",
+        f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n",
     )
 
     # quick sanity report

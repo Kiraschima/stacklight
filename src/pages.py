@@ -894,6 +894,7 @@ def partners_page(ctx: Ctx) -> str:
 
 def contact_page(ctx: Ctx) -> str:
     email = ctx.site["contactEmail"]
+    endpoint = ctx.site.get("monetization", {}).get("contactEndpoint", "")
     content = f"""
 <div class="container page-static">
   <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Контакты</span></nav>
@@ -908,13 +909,15 @@ def contact_page(ctx: Ctx) -> str:
     <div class="contact-card"><span class="eyebrow">Ответ</span><h2>1–2 дня</h2><p>Обычно быстрее. Без чат-бота, который делает вид, что понял.</p></div>
   </div>
   <div class="contact-form-wrap">
-    <div><span class="eyebrow">Форма</span><h2>Или напишите здесь.</h2><p>Форма откроет ваш почтовый клиент с готовым письмом. Если он не настроен, используйте адрес выше.</p></div>
-    <form class="contact-form" data-contact-form data-email="{esc(email)}">
-      <label>Ваше имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
-      <label>Email<input type="email" name="email" placeholder="you@company.com" required></label>
+    <div><span class="eyebrow">Форма</span><h2>Или напишите здесь.</h2><p>Сообщение придёт в редакцию. Если сервис недоступен, откроется почтовый клиент с готовым письмом.</p></div>
+    <form class="contact-form" data-contact-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
+      <label>Ваше имя<input type="text" name="name" placeholder="Как к вам обращаться" autocomplete="name" required></label>
+      <label>Email<input type="email" name="email" placeholder="you@company.com" autocomplete="email" required></label>
       <label>Тема<select name="topic"><option>Предложить инструмент</option><option>Сообщить об ошибке</option><option>Партнёрство</option><option>Другое</option></select></label>
       <label>Сообщение<textarea name="message" rows="4" placeholder="Коротко о деле" required></textarea></label>
-      <button class="btn btn-accent" type="submit">Составить письмо {icon('arrow-right', 'icon icon-xs')}</button>
+      <div class="hp-field" aria-hidden="true"><label for="contact-site">Сайт</label><input id="contact-site" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn btn-accent" type="submit">Отправить сообщение {icon('arrow-right', 'icon icon-xs')}</button>
+      <p class="form-note">Нажимая кнопку, вы соглашаетесь с <a href="{ctx.u('privacy.html')}">политикой обработки данных</a>.</p>
     </form>
   </div>
 </div>
@@ -1458,8 +1461,9 @@ def implementation_page(ctx: Ctx) -> str:
           <label class="span-2">Контекст<textarea name="message" rows="4" placeholder="Что происходит сейчас и что хотелось бы изменить"></textarea></label>
         </div>
         <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку данных для ответа на заявку. <a href="{ctx.u('privacy.html')}">Политика</a>.</span></label>
+        <div class="hp-field" aria-hidden="true"><label for="lead-site">Сайт</label><input id="lead-site" type="text" name="website" tabindex="-1" autocomplete="off"></div>
         <button class="btn btn-accent btn-block" type="submit">Отправить заявку {icon('send', 'icon icon-xs')}</button>
-        <p class="form-note">Если форма не настроена, откроется почтовый клиент с готовым письмом.</p>
+        <p class="form-note">Если сервис недоступен, откроется почтовый клиент с готовым письмом.</p>
       </form>
     </div>
     <div class="impl-faq">

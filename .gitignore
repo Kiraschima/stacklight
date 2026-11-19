@@ -15,6 +15,17 @@ desktop.ini
 # Local test artifacts
 /scripts/__pycache__/
 
+# Backend secrets and runtime data
+backend/config.php
+backend/stacklight-config.php
+backend/data/
+backend/*.sqlite
+stacklight-config.php
+stacklight-data/
+docs/api/config.php
+docs/api/data/
+docs/api/*.sqlite*
+
 # Generated marketing media (keep scripts, README and voice-lines only)
 marketing/video/audio-v2/
 marketing/video/output/
