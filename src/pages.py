@@ -897,6 +897,15 @@ def partners_page(ctx: Ctx) -> str:
 def contact_page(ctx: Ctx) -> str:
     email = ctx.site["contactEmail"]
     endpoint = ctx.site.get("monetization", {}).get("contactEndpoint", "")
+    telegram = str((ctx.site.get("social") or {}).get("telegram") or ctx.site.get("telegram") or "").strip()
+    telegram_card = ""
+    if telegram.startswith("https://"):
+        telegram_card = (
+            f'<a class="contact-card" href="{esc(telegram)}" target="_blank" rel="noopener">'
+            f'<span class="eyebrow">Telegram</span><h2>Написать в Telegram</h2>'
+            f'<p>Быстрый вопрос, ссылка на ошибку или предложение по каталогу.</p>'
+            f'<span class="text-link">Открыть чат {icon("arrow-up-right", "icon icon-xs")}</span></a>'
+        )
     content = f"""
 <div class="container page-static">
   <nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="{ctx.u('index.html')}">Главная</a><span>/</span><span>Контакты</span></nav>
@@ -907,7 +916,7 @@ def contact_page(ctx: Ctx) -> str:
   </header>
   <div class="contact-grid">
     <a class="contact-card" href="mailto:{esc(email)}"><span class="eyebrow">Почта</span><h2>{esc(email)}</h2><p>Общие вопросы, предложения и партнёрство.</p><span class="text-link">Открыть письмо {icon('arrow-up-right', 'icon icon-xs')}</span></a>
-    <a class="contact-card" href="{esc(ctx.site.get('github', '#'))}/issues/new" target="_blank" rel="noopener"><span class="eyebrow">GitHub</span><h2>Открыть issue</h2><p>Быстрый способ сообщить об ошибке или предложить правку.</p><span class="text-link">Перейти {icon('arrow-up-right', 'icon icon-xs')}</span></a>
+    {telegram_card}
     <div class="contact-card"><span class="eyebrow">Ответ</span><h2>1–2 дня</h2><p>Обычно быстрее. Без чат-бота, который делает вид, что понял.</p></div>
   </div>
   <div class="contact-form-wrap">
@@ -1603,7 +1612,6 @@ def changelog_page(ctx: Ctx) -> str:
       </article>"""
         )
     latest = ctx.changelog[0]["version"] if ctx.changelog else "1.0.0"
-    releases_url = f"{ctx.site.get('github', '')}/releases"
     content = f"""
 <div class="page-head changelog-head">
   <div class="container">
@@ -1614,7 +1622,7 @@ def changelog_page(ctx: Ctx) -> str:
         <h1>Что нового<br><em>в Stacklight.</em></h1>
         <p class="page-deck">Публикуем, что изменили и зачем. Без «мы стали лучше» — с конкретными страницами, инструментами и исправлениями.</p>
       </div>
-      <div class="page-head-note"><span class="note-number">{len(ctx.changelog)}</span><p>релизов. Текущая версия — {esc(latest)}. Старые версии доступны в GitHub.</p></div>
+      <div class="page-head-note"><span class="note-number">{len(ctx.changelog)}</span><p>релизов. Текущая версия — {esc(latest)}. Все изменения — на этой странице.</p></div>
     </div>
   </div>
 </div>
@@ -1624,7 +1632,7 @@ def changelog_page(ctx: Ctx) -> str:
     <aside class="changelog-aside">
       <div class="changelog-card"><span class="eyebrow">Принцип</span><h3>Мелкие шаги, публичный список</h3><p>Каждое заметное изменение попадает сюда. Если что-то сломалось — исправляем и пишем об этом.</p></div>
       <div class="changelog-card"><span class="eyebrow">Версии</span><h3>Семантическое версионирование</h3><p>1.0 — первый публичный релиз. 1.1 и выше — новые возможности и расширение каталога.</p></div>
-      <div class="changelog-card"><span class="eyebrow">Код</span><h3>Открытая история</h3><p>Коммиты и релизы доступны на GitHub. Там же можно предложить правку.</p><a class="text-link" href="{esc(releases_url)}" target="_blank" rel="noopener">Релизы на GitHub {icon('arrow-up-right', 'icon icon-xs')}</a></div>
+      <div class="changelog-card"><span class="eyebrow">RSS</span><h3>Следить за обновлениями</h3><p>Новые релизы и гайды выходят в RSS и Telegram. Подписка не требует регистрации.</p><a class="text-link" href="{ctx.u('rss.xml')}">Подписаться на RSS {icon('arrow-up-right', 'icon icon-xs')}</a></div>
     </aside>
   </div>
 </section>

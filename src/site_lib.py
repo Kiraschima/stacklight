@@ -354,7 +354,6 @@ def social_urls(ctx: Ctx) -> list[str]:
         social.get("youtube"),
         social.get("x"),
         social.get("linkedin"),
-        ctx.site.get("github"),
     ]
     urls: list[str] = []
     for value in candidates:
