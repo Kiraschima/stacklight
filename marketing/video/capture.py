@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -24,8 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from smoke_test import WS  # noqa: E402
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-BASE_URL = "http://127.0.0.1:4173"
+CHROME = os.environ.get("STACKLIGHT_CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+BASE_URL = os.environ.get("STACKLIGHT_BASE_URL", "http://127.0.0.1:4173")
 OUT = Path(__file__).resolve().parent / "shots"
 PROFILE = Path(tempfile.gettempdir()) / "stacklight-video" / "chrome-profile"
 
@@ -43,6 +44,9 @@ SPECS = [
     ("calc_top", "/calculator.html", None, "start"),
     ("calc_result", "/calculator.html", ".calc-result", "center"),
     ("quiz_top", "/quiz.html", None, "start"),
+    ("guide_belarus", "/guides/oplata-i-dostup-ai-v-belarusi.html", None, "start"),
+    ("guide_belarus_table", "/guides/oplata-i-dostup-ai-v-belarusi.html", ".prose table", "center"),
+    ("about_method", "/methodology.html", ".prose", "start"),
 ]
 
 
@@ -122,6 +126,15 @@ def main() -> None:
         for name, path, selector, block in SPECS:
             ws.cmd("Page.navigate", {"url": BASE_URL + path})
             wait_ready(ws)
+            # The promo screenshots must show the site, not the consent banner.
+            ws.eval(
+                """(() => {
+                  document.querySelectorAll('[data-cookie-banner]').forEach((el) => el.remove());
+                  document.querySelectorAll('.toast, [data-toast]').forEach((el) => el.remove());
+                  document.body.style.paddingBottom = '0';
+                  return true;
+                })()"""
+            )
             if selector:
                 ws.eval(
                     f"""(() => {{

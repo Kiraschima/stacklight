@@ -13,14 +13,15 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import wave
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "audio-v2" / "music.wav"
-TIMINGS_PATH = ROOT / "audio-v2" / "timings.json"
+OUT = Path(os.environ.get("STACKLIGHT_MUSIC_OUT", ROOT / "audio-v2" / "music.wav"))
+TIMINGS_PATH = Path(os.environ.get("STACKLIGHT_TIMINGS", ROOT / "audio-v2" / "timings.json"))
 
 SR = 44100
 BPM = 96.0

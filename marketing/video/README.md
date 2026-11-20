@@ -1,17 +1,41 @@
-# TikTok-ролик Stacklight
+# TikTok-ролики Stacklight
 
-Версия «скоро выйдет»: 1080×1920, 30 fps, 29,9 с. Сайт ещё не запущен,
-поэтому в ролике и на обложке нет домена — только «Скоро выйдет» и
-TikTok-ник `@stacklight`.
+Предзапусковая серия: 1080×1920, 30 fps. Сайт ещё не запущен, поэтому в
+роликах и на обложках нет домена — только «Скоро выйдет» и TikTok-ник
+`@stacklight`.
 
 ## Готовые файлы
 
-- `output/stacklight-tiktok-story.mp4` — со звуком (голос + музыка);
+Основной ролик:
+
+- `output/stacklight-tiktok-story.mp4` — 29,9 с, со звуком (голос + музыка);
 - `output/stacklight-tiktok-story-silent.mp4` — без звука, для музыки из TikTok;
 - `output/cover-story.png` — обложка 1080×1920.
 
+Серия из трёх роликов:
+
+- `output/stacklight-tri-podpiski.mp4` — 35,8 с, «Три подписки»: сколько уходит на сервисы, которыми вы не пользуетесь;
+- `output/stacklight-oplata-belarus.mp4` — 34,0 с, «Оплата из Беларуси»: VPN, карта и цена в BYN;
+- `output/stacklight-doverie.mp4` — 29,2 с, «Доверие»: почему каталогу можно верить;
+- `output/stacklight-<slug>-silent.mp4` — версии без звука для всех трёх роликов;
+- `output/cover-tri-podpiski.png`, `output/cover-oplata-belarus.png`, `output/cover-doverie.png` — обложки 1080×1920.
+
 В `output/` лежат только финальные файлы. Промежуточные версии и кадры
 не хранятся.
+
+## Как собрать серию
+
+```powershell
+# Один ролик
+python marketing/video/make_series.py --slug tri-podpiski
+
+# Все три ролика
+python marketing/video/make_series.py
+```
+
+Сценарии, реплики, тайминги и тексты сцен лежат в
+`marketing/video/series-content.json`. Скрипт пишет голос, музыку и тайминги
+в `audio-v2/<slug>/`, а готовые MP4 и обложки — в `output/`.
 
 ## Как собрать заново
 
