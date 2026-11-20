@@ -105,13 +105,24 @@ document.documentElement.classList.add('js');
         <h1>Что нового<br><em>в Stacklight.</em></h1>
         <p class="page-deck">Публикуем, что изменили и зачем. Без «мы стали лучше» — с конкретными страницами, инструментами и исправлениями.</p>
       </div>
-      <div class="page-head-note"><span class="note-number">10</span><p>релизов. Текущая версия — 1.8.0. Все изменения — на этой странице.</p></div>
+      <div class="page-head-note"><span class="note-number">11</span><p>релизов. Текущая версия — 1.9.0. Все изменения — на этой странице.</p></div>
     </div>
   </div>
 </div>
 <section class="section">
   <div class="container changelog-layout">
     <div class="changelog-list">
+      <article class="changelog-entry">
+        <div class="changelog-meta">
+          <span class="changelog-version">v1.9.0</span>
+          <time datetime="2026-11-20">20 ноября 2026</time>
+        </div>
+        <div class="changelog-body">
+          <h2>Согласие на cookies, IndexNow и новые сравнения</h2>
+          <p>Аналитика и реклама включаются только после согласия, поисковики узнают об обновлениях через IndexNow, на главной появился блок новых инструментов, а сравнений стало 34.</p>
+          <ul><li>Cookie-баннер с выбором «Принять всё» или «Только необходимое»; скрипты аналитики и рекламы не загружаются до согласия.</li><li>Ссылка на изменение решения — в подвале, описание cookies — в политике конфиденциальности.</li><li>IndexNow: ключ в site.json, файл подтверждения в сборке, отправка URL после деплоя и инструкция в README.</li><li>Блок «Новое в каталоге» на главной: 20 недавно добавленных сервисов и 6 редакционных карточек.</li><li>10 новых сравнений: ChatGPT и Copilot, Claude и Mistral, Midjourney и Leonardo, Synthesia и HeyGen, VEED и CapCut, Brevo и Kit, Semrush и Surfer SEO, Crisp и Tidio, Chatbase и Intercom, QuillBot и LanguageTool.</li></ul>
+        </div>
+      </article>
       <article class="changelog-entry">
         <div class="changelog-meta">
           <span class="changelog-version">v1.8.0</span>
@@ -300,6 +311,7 @@ document.documentElement.classList.add('js');
         <a href="privacy.html">Конфиденциальность</a>
         <a href="terms.html">Условия</a>
         <a href="disclosure.html">Раскрытие партнёрских ссылок</a>
+        <button type="button" class="footer-cookie-settings" data-cookie-settings>Настройки cookies</button>
       </div>
       <a class="back-top" href="#main">Наверх <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
     </div>
@@ -335,6 +347,10 @@ document.documentElement.classList.add('js');
   </div>
 </div>
 
+<div class="cookie-banner" data-cookie-banner hidden>
+  <p><strong>Коротко о cookies.</strong> Настройки, сохранённые инструменты и сравнения хранятся локально. Обезличенная аналитика включается только после вашего согласия. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="privacy.html">Подробнее</a>.</p>
+  <div class="cookie-actions"><button class="btn btn-sm btn-dark" type="button" data-cookie-accept>Принять всё</button><button class="btn btn-sm btn-outline" type="button" data-cookie-reject>Только необходимое</button></div>
+</div>
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 <script>window.STACKLIGHT_BASE="";</script>
 <script src="assets/tools-data.js" defer></script>

@@ -516,6 +516,34 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
         if "Disallow: /api/" not in robots_text:
             errors.append("robots.txt: API не закрыт от индексации")
 
+    indexnow_key = str(site.get("indexNowKey", "")).strip()
+    if indexnow_key:
+        if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", indexnow_key):
+            errors.append("site.json: indexNowKey содержит недопустимые символы")
+        key_file = docs / f"{indexnow_key}.txt"
+        if not key_file.is_file():
+            errors.append(f"docs: нет файла ключа IndexNow {key_file.name}")
+        elif key_file.read_text(encoding="utf-8").strip() != indexnow_key:
+            errors.append(f"docs: {key_file.name} не содержит indexNowKey")
+
+    monetization = site.get("monetization", {})
+    needs_consent = any(
+        monetization.get(key)
+        for key in ("consentBanner", "adsenseClient", "yandexMetrikaId", "ga4Id", "plausibleDomain")
+    )
+    index_html = docs / "index.html"
+    if needs_consent and index_html.is_file():
+        markup = index_html.read_text(encoding="utf-8")
+        if "data-cookie-banner" not in markup:
+            errors.append("index.html: нет cookie-баннера при включённой аналитике")
+        if "data-cookie-reject" not in markup:
+            errors.append("index.html: в cookie-баннере нет отказа")
+        if "data-cookie-settings" not in markup:
+            errors.append("index.html: нет кнопки настроек cookies в подвале")
+        for marker in ("mc.yandex.ru/metrika/tag.js", "googletagmanager.com/gtag/js"):
+            if marker in markup:
+                errors.append(f"index.html: {marker} загружается до согласия")
+
     htaccess = docs / ".htaccess"
     if htaccess.is_file():
         text = htaccess.read_text(encoding="utf-8")

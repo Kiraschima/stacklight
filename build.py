@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -468,6 +469,11 @@ def main() -> None:
         "robots.txt",
         f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n",
     )
+    indexnow_key = str(site.get("indexNowKey", "")).strip()
+    if indexnow_key:
+        if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", indexnow_key):
+            raise SystemExit("site.json: indexNowKey must be 8-128 letters, digits or dashes")
+        write(f"{indexnow_key}.txt", indexnow_key + "\n")
 
     # quick sanity report
     html_files = sorted(OUT.rglob("*.html"))

@@ -1,26 +1,172 @@
 [
-  { "left": "chatgpt", "right": "claude", "angle": "Универсальный помощник против аккуратного редактора" },
-  { "left": "chatgpt", "right": "gemini", "angle": "Экосистема OpenAI против связки с Google" },
-  { "left": "claude", "right": "gemini", "angle": "Длинные тексты против доступа к сервисам Google" },
-  { "left": "grammarly", "right": "jasper", "angle": "Вычитка текста против генерации маркетингового контента" },
-  { "left": "jasper", "right": "copy-ai", "angle": "Два генератора текстов с разными подходами к бренду" },
-  { "left": "chatgpt", "right": "jasper", "angle": "Универсальный ассистент против узкого инструмента для копирайтинга" },
-  { "left": "canva", "right": "midjourney", "angle": "Готовый дизайн против генерации изображений" },
-  { "left": "canva", "right": "framer", "angle": "Соцсети и презентации против лендингов" },
-  { "left": "midjourney", "right": "framer", "angle": "Картинки против сайта: что нужно на самом деле" },
-  { "left": "descript", "right": "opusclip", "angle": "Монтаж по тексту против нарезки на клипы" },
-  { "left": "descript", "right": "elevenlabs", "angle": "Видеомонтаж против синтеза голоса" },
-  { "left": "heygen", "right": "opusclip", "angle": "Цифровой ведущий против клипов из длинного видео" },
-  { "left": "zapier", "right": "make", "angle": "Простота против гибкости сценариев" },
-  { "left": "make", "right": "n8n", "angle": "Облачная автоматизация против self-hosted" },
-  { "left": "zapier", "right": "n8n", "angle": "Готовые интеграции против контроля над данными" },
-  { "left": "buffer", "right": "brevo", "angle": "Публикации в соцсетях против рассылок и CRM" },
-  { "left": "brevo", "right": "hubspot", "angle": "Письма и воронки против полноценной CRM" },
-  { "left": "surfer-seo", "right": "chatgpt", "angle": "SEO-структура против универсального ассистента" },
-  { "left": "hubspot", "right": "intercom", "angle": "CRM и продажи против поддержки в мессенджерах" },
-  { "left": "tidio", "right": "intercom", "angle": "Быстрый старт против масштабной поддержки" },
-  { "left": "tidio", "right": "manychat", "angle": "Чат на сайте против ботов в мессенджерах" },
-  { "left": "notion-ai", "right": "clickup", "angle": "База знаний против управления задачами" },
-  { "left": "fathom", "right": "otter", "angle": "Разбор встреч против расшифровки разговоров" },
-  { "left": "gamma", "right": "canva", "angle": "Презентации против универсального визуального редактора" }
+  {
+    "left": "chatgpt",
+    "right": "claude",
+    "angle": "Универсальный помощник против аккуратного редактора"
+  },
+  {
+    "left": "chatgpt",
+    "right": "gemini",
+    "angle": "Экосистема OpenAI против связки с Google"
+  },
+  {
+    "left": "claude",
+    "right": "gemini",
+    "angle": "Длинные тексты против доступа к сервисам Google"
+  },
+  {
+    "left": "grammarly",
+    "right": "jasper",
+    "angle": "Вычитка текста против генерации маркетингового контента"
+  },
+  {
+    "left": "jasper",
+    "right": "copy-ai",
+    "angle": "Два генератора текстов с разными подходами к бренду"
+  },
+  {
+    "left": "chatgpt",
+    "right": "jasper",
+    "angle": "Универсальный ассистент против узкого инструмента для копирайтинга"
+  },
+  {
+    "left": "canva",
+    "right": "midjourney",
+    "angle": "Готовый дизайн против генерации изображений"
+  },
+  {
+    "left": "canva",
+    "right": "framer",
+    "angle": "Соцсети и презентации против лендингов"
+  },
+  {
+    "left": "midjourney",
+    "right": "framer",
+    "angle": "Картинки против сайта: что нужно на самом деле"
+  },
+  {
+    "left": "descript",
+    "right": "opusclip",
+    "angle": "Монтаж по тексту против нарезки на клипы"
+  },
+  {
+    "left": "descript",
+    "right": "elevenlabs",
+    "angle": "Видеомонтаж против синтеза голоса"
+  },
+  {
+    "left": "heygen",
+    "right": "opusclip",
+    "angle": "Цифровой ведущий против клипов из длинного видео"
+  },
+  {
+    "left": "zapier",
+    "right": "make",
+    "angle": "Простота против гибкости сценариев"
+  },
+  {
+    "left": "make",
+    "right": "n8n",
+    "angle": "Облачная автоматизация против self-hosted"
+  },
+  {
+    "left": "zapier",
+    "right": "n8n",
+    "angle": "Готовые интеграции против контроля над данными"
+  },
+  {
+    "left": "buffer",
+    "right": "brevo",
+    "angle": "Публикации в соцсетях против рассылок и CRM"
+  },
+  {
+    "left": "brevo",
+    "right": "hubspot",
+    "angle": "Письма и воронки против полноценной CRM"
+  },
+  {
+    "left": "surfer-seo",
+    "right": "chatgpt",
+    "angle": "SEO-структура против универсального ассистента"
+  },
+  {
+    "left": "hubspot",
+    "right": "intercom",
+    "angle": "CRM и продажи против поддержки в мессенджерах"
+  },
+  {
+    "left": "tidio",
+    "right": "intercom",
+    "angle": "Быстрый старт против масштабной поддержки"
+  },
+  {
+    "left": "tidio",
+    "right": "manychat",
+    "angle": "Чат на сайте против ботов в мессенджерах"
+  },
+  {
+    "left": "notion-ai",
+    "right": "clickup",
+    "angle": "База знаний против управления задачами"
+  },
+  {
+    "left": "fathom",
+    "right": "otter",
+    "angle": "Разбор встреч против расшифровки разговоров"
+  },
+  {
+    "left": "gamma",
+    "right": "canva",
+    "angle": "Презентации против универсального визуального редактора"
+  },
+  {
+    "left": "chatgpt",
+    "right": "copilot",
+    "angle": "Универсальный чат против ассистента внутри Microsoft 365"
+  },
+  {
+    "left": "claude",
+    "right": "mistral",
+    "angle": "Длинные документы против европейской скорости и цены"
+  },
+  {
+    "left": "midjourney",
+    "right": "leonardo",
+    "angle": "Художественная картинка против управляемой генерации"
+  },
+  {
+    "left": "synthesia",
+    "right": "heygen",
+    "angle": "Аватары для обучения против цифровых ведущих для продаж"
+  },
+  {
+    "left": "veed",
+    "right": "capcut",
+    "angle": "Онлайн-монтаж для команд против быстрого мобильного видео"
+  },
+  {
+    "left": "brevo",
+    "right": "kit",
+    "angle": "CRM и рассылки против редакторских email-цепочек"
+  },
+  {
+    "left": "semrush",
+    "right": "surfer-seo",
+    "angle": "Данные по рынку против структуры текста"
+  },
+  {
+    "left": "crisp",
+    "right": "tidio",
+    "angle": "Мультиканальная поддержка против чат-бота за вечер"
+  },
+  {
+    "left": "chatbase",
+    "right": "intercom",
+    "angle": "AI-бот по вашим документам против зрелой поддержки"
+  },
+  {
+    "left": "quillbot",
+    "right": "languagetool",
+    "angle": "Переписывание текста против строгой проверки грамматики"
+  }
 ]

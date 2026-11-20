@@ -56,6 +56,8 @@ def home(ctx: Ctx) -> str:
     featured = ctx.featured_tools()[:6]
     total = len(ctx.tools)
     featured_cards = "".join(tool_card(ctx, t) for t in featured)
+    new_total = sum(1 for t in ctx.tools if t.get("added"))
+    new_cards = "".join(tool_card(ctx, t) for t in ctx.new_tools(6))
     category_cards = "".join(category_card(ctx, c) for c in ctx.categories)
     latest = ctx.latest_guides()
     featured_guide = next((g for g in latest if g.get("featured")), latest[0] if latest else None)
@@ -159,10 +161,21 @@ def home(ctx: Ctx) -> str:
   </div>
 </section>
 
+<section class="section section-new">
+  <div class="container">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">02 / Новое в каталоге</span><h2>Свежие<br>инструменты</h2></div>
+      <p class="section-lead">{new_total} новых сервисов — от Copilot и Mistral до Synthesia и VEED. Шесть, с которых стоит начать: без длинных триалов и подписок «на всякий случай».</p>
+      <a class="link-arrow" href="{ctx.u('changelog.html')}">Что нового {icon('arrow-right', 'icon icon-xs')}</a>
+    </div>
+    <div class="tools-grid">{new_cards}</div>
+  </div>
+</section>
+
 <section class="section section-categories">
   <div class="container">
     <div class="section-head reveal">
-      <div><span class="eyebrow">02 / По задачам</span><h2>Не по брендам,<br>а по работе</h2></div>
+      <div><span class="eyebrow">03 / По задачам</span><h2>Не по брендам,<br>а по работе</h2></div>
       <p class="section-lead">Категории собраны вокруг того, что нужно сделать: написать, показать, автоматизировать, не потерять клиента.</p>
     </div>
     <div class="category-grid">{category_cards}</div>
@@ -172,7 +185,7 @@ def home(ctx: Ctx) -> str:
 <section class="section section-stacks">
   <div class="container">
     <div class="section-head reveal">
-      <div><span class="eyebrow">03 / Стеки</span><h2>Стеки, а не списки</h2></div>
+      <div><span class="eyebrow">04 / Стеки</span><h2>Стеки, а не списки</h2></div>
       <p class="section-lead">Мы собираем инструменты в рабочие контуры и считаем стоимость. Не «лучшие сервисы», а совместимые между собой.</p>
     </div>
     <div class="stacks-grid">{''.join(stack_cards)}</div>
@@ -190,7 +203,7 @@ def home(ctx: Ctx) -> str:
 <section class="section section-guides">
   <div class="container">
     <div class="section-head reveal">
-      <div><span class="eyebrow">04 / Полевые заметки</span><h2>Читать перед<br>покупкой</h2></div>
+      <div><span class="eyebrow">05 / Полевые заметки</span><h2>Читать перед<br>покупкой</h2></div>
       <p class="section-lead">Практические разборы: сколько стоит, что реально работает и где заканчивается маркетинг.</p>
       <a class="link-arrow" href="{ctx.u('guides/index.html')}">Все гайды {icon('arrow-right', 'icon icon-xs')}</a>
     </div>

@@ -283,6 +283,23 @@ class Ctx:
     def latest_guides(self) -> list[dict]:
         return sorted(self.guides, key=lambda g: g.get("date", ""), reverse=True)
 
+    def new_tools(self, limit: int = 6) -> list[dict]:
+        """Curated new arrivals for the home page, newest first.
+
+        ``newToolSlugs`` in site.json lets the editor choose the six cards
+        without duplicating tool data. Unknown slugs are skipped.
+        """
+        slugs = [str(slug) for slug in self.site.get("newToolSlugs", []) if slug]
+        picked = [self.tool_map[slug] for slug in slugs if slug in self.tool_map]
+        if picked:
+            return picked[:limit]
+        ranked = sorted(
+            (tool for tool in self.tools if tool.get("added")),
+            key=lambda tool: (tool.get("added", ""), float(tool.get("rating", 0))),
+            reverse=True,
+        )
+        return ranked[:limit]
+
 
 def theme_script() -> str:
     return """<script>
@@ -291,36 +308,43 @@ document.documentElement.classList.add('js');
 </script>"""
 
 
+def consent_required(site: dict) -> bool:
+    """True when the site loads third-party scripts or asks for a choice."""
+    monetization = site.get("monetization", {})
+    return bool(
+        monetization.get("consentBanner")
+        or monetization.get("adsenseClient")
+        or monetization.get("yandexMetrikaId")
+        or monetization.get("ga4Id")
+        or monetization.get("plausibleDomain")
+    )
+
+
 def analytics_head(ctx: Ctx) -> str:
+    """Emit analytics configuration only.
+
+    Third-party scripts are loaded by app.js after the visitor explicitly
+    accepts analytics. This keeps Metrika, GA4, Plausible and AdSense from
+    setting cookies before consent.
+    """
     m = ctx.site.get("monetization", {})
-    out = []
-    adsense = m.get("adsenseClient", "")
+    config = {}
+    adsense = str(m.get("adsenseClient", "")).strip()
     if adsense:
-        out.append(
-            f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(adsense)}" crossorigin="anonymous"></script>'
-        )
-    plausible = m.get("plausibleDomain", "")
+        config["adsense"] = adsense
+    plausible = str(m.get("plausibleDomain", "")).strip()
     if plausible:
-        out.append(f'<script defer data-domain="{esc(plausible)}" src="https://plausible.io/js/script.js"></script>')
-    ga4 = m.get("ga4Id", "")
+        config["plausible"] = plausible
+    ga4 = str(m.get("ga4Id", "")).strip()
     if ga4:
-        out.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={esc(ga4)}"></script>')
-        out.append(
-            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-            f"gtag('js',new Date());gtag('config','{esc(ga4)}');</script>"
-        )
+        config["ga4"] = ga4
     metrika = str(m.get("yandexMetrikaId", "")).strip()
     if metrika.isdigit():
-        snippet = """<script>
-(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();
-for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
-k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
-window.__stacklightMetrika=%ID%;
-ym(%ID%,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
-</script>
-<noscript><div><img src="https://mc.yandex.ru/watch/%ID%" style="position:absolute; left:-9999px;" alt=""></div></noscript>"""
-        out.append(snippet.replace("%ID%", metrika))
-    return "\n".join(out)
+        config["metrika"] = metrika
+    if not config:
+        return ""
+    payload = json.dumps(config, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f"<script>window.__stacklightAnalytics={payload};</script>"
 
 
 def verification_head(ctx: Ctx) -> str:
@@ -571,20 +595,13 @@ def layout(
     schemas = schemas or []
     if not any(s.get("@type") == "Organization" for s in schemas):
         schemas = [organization_schema(ctx), website_schema(ctx)] + schemas
-    monetization = ctx.site.get("monetization", {})
-    consent = (
-        monetization.get("consentBanner")
-        or monetization.get("adsenseClient")
-        or monetization.get("yandexMetrikaId")
-        or monetization.get("ga4Id")
-        or monetization.get("plausibleDomain")
-    )
+    consent = consent_required(ctx.site)
     cookie = ""
     if consent:
         cookie = f"""
 <div class="cookie-banner" data-cookie-banner hidden>
-  <p><strong>Коротко о cookies.</strong> Мы используем локальное хранилище для настроек и, если включена аналитика, обезличенную статистику. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="{ctx.u('privacy.html')}">Подробнее</a>.</p>
-  <div class="cookie-actions"><button class="btn btn-sm btn-dark" data-cookie-accept>Понятно</button></div>
+  <p><strong>Коротко о cookies.</strong> Настройки, сохранённые инструменты и сравнения хранятся локально. Обезличенная аналитика включается только после вашего согласия. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="{ctx.u('privacy.html')}">Подробнее</a>.</p>
+  <div class="cookie-actions"><button class="btn btn-sm btn-dark" type="button" data-cookie-accept>Принять всё</button><button class="btn btn-sm btn-outline" type="button" data-cookie-reject>Только необходимое</button></div>
 </div>"""
     return f"""<!doctype html>
 <html lang="ru" data-theme="light">
@@ -719,6 +736,11 @@ def footer(ctx: Ctx) -> str:
             for name, label, url in social_items
         )
         social_nav = f'\n        <nav class="footer-social" aria-label="Stacklight в соцсетях">{social_links}</nav>'
+    cookie_settings = (
+        '<button type="button" class="footer-cookie-settings" data-cookie-settings>Настройки cookies</button>'
+        if consent_required(ctx.site)
+        else ""
+    )
     return f"""
 <footer class="site-footer">
   <div class="container">
@@ -780,6 +802,7 @@ def footer(ctx: Ctx) -> str:
         <a href="{ctx.u('privacy.html')}">Конфиденциальность</a>
         <a href="{ctx.u('terms.html')}">Условия</a>
         <a href="{ctx.u('disclosure.html')}">Раскрытие партнёрских ссылок</a>
+        {cookie_settings}
       </div>
       <a class="back-top" href="#main">Наверх {icon('chevron-up', 'icon icon-xs')}</a>
     </div>
@@ -925,7 +948,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
         badges.append('<span class="badge badge-partner">Партнёр</span>')
     for b in tool.get("badges", []):
         badges.append(f'<span class="badge">{esc(b)}</span>')
-    badge_html = f'<div class="tool-badges">{ "".join(badges) }</div>' if badges else ""
+    badge_html = f'\n    <div class="tool-badges">{"".join(badges)}</div>' if badges else ""
     free = '<span class="meta-item meta-free">Free tier</span>' if tool.get("freePlan") else '<span class="meta-item">Без free-тарифа</span>'
     compare_btn = ""
     if show_compare:
@@ -939,8 +962,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
   <div class="tool-card-body">
     <div class="tool-kicker"><span>{esc(cat)}</span></div>
     <h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a></h3>
-    <p class="tool-tagline">{esc(tool["tagline"])}</p>
-    {badge_html}
+    <p class="tool-tagline">{esc(tool["tagline"])}</p>{badge_html}
     {access_pills(tool)}
     <div class="tool-meta"><span class="meta-item">{esc(tool["pricing"])}</span>{free}</div>
     <div class="tool-rub">{price_line(ctx, tool)}</div>

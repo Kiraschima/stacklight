@@ -3453,7 +3453,17 @@ a.contact-card:hover {
   flex-wrap: wrap;
   gap: 16px;
 }
+.footer-cookie-settings {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s;
+}
 .footer-legal a:hover,
+.footer-cookie-settings:hover,
 .back-top:hover {
   color: var(--accent-on-dark);
 }
@@ -3722,6 +3732,9 @@ a.contact-card:hover {
 }
 .cookie-actions {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .toast {
   position: fixed;
@@ -7344,11 +7357,11 @@ html[data-theme="dark"] .access-pill.is-warn {
 }
 
 .vs-next-card.is-dark .eyebrow {
-  color: color-mix(in srgb, var(--on-dark) 50%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
 }
 
 .vs-next-card.is-dark > span:last-child {
-  color: color-mix(in srgb, var(--on-dark) 58%, transparent);
+  color: color-mix(in srgb, var(--on-dark) 72%, transparent);
 }
 
 /* ------------------------------ Stacks index ---------------------------- */

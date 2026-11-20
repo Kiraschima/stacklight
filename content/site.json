@@ -160,7 +160,7 @@
     "leadEndpoint": "/api/lead.php",
     "contactEndpoint": "/api/contact.php",
     "showHouseAds": true,
-    "consentBanner": false
+    "consentBanner": true
   },
   "pricing": {
     "usdRub": 100,
@@ -210,5 +210,14 @@
         "отчёт по клику"
       ]
     }
+  ],
+  "indexNowKey": "52416f648551c134dcf6df42f10444c1",
+  "newToolSlugs": [
+    "copilot",
+    "mistral",
+    "synthesia",
+    "veed",
+    "activepieces",
+    "crisp"
   ]
 }

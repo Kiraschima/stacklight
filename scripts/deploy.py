@@ -6,6 +6,7 @@ or enter them interactively. It does not delete remote files.
 Usage:
     python scripts/deploy.py --dry-run
     python scripts/deploy.py
+    python scripts/deploy.py --indexnow
     python scripts/deploy.py --protocol sftp --remote-dir /public_html
 
 Environment:
@@ -28,6 +29,7 @@ import ftplib
 import getpass
 import os
 import ssl
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -242,6 +244,7 @@ def main() -> int:
     parser.add_argument("--docs", default=str(DEFAULT_DOCS))
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--indexnow", action="store_true", help="submit sitemap URLs to IndexNow after upload")
     args = parser.parse_args()
 
     docs = Path(args.docs).resolve()
@@ -289,6 +292,12 @@ def main() -> int:
 
     print(f"Готово: {uploaded} файлов, {human_size(uploaded_size)}.")
     print("Проверьте https://stacklight.by/ и код ответа 301 для http/www.")
+    if args.indexnow:
+        print("IndexNow: отправляю sitemap…")
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "indexnow.py")], check=False)
+        if result.returncode:
+            print("IndexNow завершился с ошибкой; сайт уже загружен.", file=sys.stderr)
+            return 1
     return 0
 
 

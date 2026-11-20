@@ -18,6 +18,26 @@
     cookie: "stacklight:cookie"
   };
 
+  function getConsent() {
+    try {
+      return localStorage.getItem(KEYS.cookie) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function setConsent(value) {
+    try {
+      if (value) localStorage.setItem(KEYS.cookie, value);
+      else localStorage.removeItem(KEYS.cookie);
+    } catch (e) {
+      /* storage can be disabled — analytics stays off */
+    }
+  }
+  function analyticsAllowed() {
+    var value = getConsent();
+    return value === "granted" || value === "1";
+  }
+
   function $(sel, root) {
     return (root || document).querySelector(sel);
   }
@@ -70,7 +90,63 @@
     };
   }
 
+  function loadAnalytics() {
+    var config = window.__stacklightAnalytics;
+    if (!config || !analyticsAllowed() || window.__stacklightAnalyticsLoaded) return;
+    window.__stacklightAnalyticsLoaded = true;
+    try {
+      if (config.metrika) {
+        (function (m, e, t, r, i, k, a) {
+          m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+          m[i].l = 1 * new Date();
+          for (var j = 0; j < document.scripts.length; j++) {
+            if (document.scripts[j].src === r) return;
+          }
+          k = e.createElement(t);
+          a = e.getElementsByTagName(t)[0];
+          k.async = 1;
+          k.src = r;
+          a.parentNode.insertBefore(k, a);
+        })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+        window.__stacklightMetrika = config.metrika;
+        window.ym(config.metrika, "init", {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: true
+        });
+      }
+      if (config.ga4) {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        window.gtag("js", new Date());
+        window.gtag("config", config.ga4);
+        var ga = document.createElement("script");
+        ga.async = true;
+        ga.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(config.ga4);
+        document.head.appendChild(ga);
+      }
+      if (config.plausible) {
+        var plausible = document.createElement("script");
+        plausible.defer = true;
+        plausible.dataset.domain = config.plausible;
+        plausible.src = "https://plausible.io/js/script.js";
+        document.head.appendChild(plausible);
+      }
+      if (config.adsense) {
+        var ads = document.createElement("script");
+        ads.async = true;
+        ads.crossOrigin = "anonymous";
+        ads.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(config.adsense);
+        document.head.appendChild(ads);
+      }
+    } catch (e) {
+      /* analytics must never break the page */
+    }
+  }
+
   function track(event, props) {
+    if (!window.__stacklightAnalyticsLoaded) return;
     try {
       if (window.plausible) window.plausible(event, { props: props || {} });
       if (window.gtag) window.gtag("event", event, props || {});
@@ -1445,16 +1521,30 @@
 
   function initCookie() {
     var banner = $("[data-cookie-banner]");
+    $$("[data-cookie-settings]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        setConsent("");
+        if (window.__stacklightAnalyticsLoaded) {
+          window.location.reload();
+          return;
+        }
+        if (banner) banner.hidden = false;
+      });
+    });
     if (!banner) return;
-    var accepted = false;
-    try {
-      accepted = localStorage.getItem(KEYS.cookie) === "1";
-    } catch (e) {}
-    if (!accepted) banner.hidden = false;
+    if (!getConsent()) banner.hidden = false;
     var accept = $("[data-cookie-accept]", banner);
     if (accept) {
       accept.addEventListener("click", function () {
-        try { localStorage.setItem(KEYS.cookie, "1"); } catch (e) {}
+        setConsent("granted");
+        banner.hidden = true;
+        loadAnalytics();
+      });
+    }
+    var reject = $("[data-cookie-reject]", banner);
+    if (reject) {
+      reject.addEventListener("click", function () {
+        setConsent("denied");
         banner.hidden = true;
       });
     }
@@ -1528,6 +1618,7 @@
   initPrint();
   initAffiliateTracking();
   initCookie();
+  loadAnalytics();
   initCopyLink();
   initReveal();
   initHeader();

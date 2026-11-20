@@ -113,12 +113,12 @@ document.documentElement.classList.add('js');
 <p>Подписка на рассылку означает согласие на получение писем Stacklight. Мы используем двойное подтверждение: после отправки формы приходит письмо со ссылкой, которая действует 48 часов. Без перехода по ссылке адрес не попадает в активную рассылку. Отписаться можно одной кнопкой в любом письме — это происходит сразу, без дополнительного подтверждения. Данные формы заявки используются только для обсуждения задачи и не добавляются в рассылку без отдельного согласия.</p>
 <h3 id="section-1-2">Локальное хранилище браузера<a class="heading-anchor" href="#section-1-2" aria-hidden="true" tabindex="-1">#</a></h3>
 <p>Сайт сохраняет в <code>localStorage</code>:</p>
-<ul><li>выбранную тему оформления;</li><li>список сохранённых инструментов;</li><li>выбранные для сравнения инструменты;</li><li>отметку о закрытии cookie-баннера, если он включён.</li></ul>
+<ul><li>выбранную тему оформления;</li><li>список сохранённых инструментов;</li><li>выбранные для сравнения инструменты;</li><li>ваш выбор в cookie-баннере: согласие на аналитику или отказ.</li></ul>
 <p>Эти данные остаются в вашем браузере и не передаются на сервер. Их можно удалить, очистив данные сайта.</p>
 <h3 id="section-1-3">Аналитика<a class="heading-anchor" href="#section-1-3" aria-hidden="true" tabindex="-1">#</a></h3>
-<p>Если включена аналитика (Яндекс.Метрика, Plausible, Google Analytics 4 или аналоги), мы видим обезличенную статистику: страницы, источники переходов, тип устройства, страну. Мы не используем её для идентификации конкретных людей и не связываем с почтой.</p>
+<p>Если вы согласились на аналитику, включаются Яндекс.Метрика, Plausible, Google Analytics 4 или аналоги. Мы видим обезличенную статистику: страницы, источники переходов, тип устройства, страну. Мы не используем её для идентификации конкретных людей и не связываем с почтой. До согласия эти скрипты не загружаются. Передумать можно в любой момент — кнопка «Настройки cookies» в подвале сайта.</p>
 <h3 id="section-1-4">Cookies и партнёрские ссылки<a class="heading-anchor" href="#section-1-4" aria-hidden="true" tabindex="-1">#</a></h3>
-<p>Сайт может использовать минимальные cookies для аналитики. Партнёрские ссылки ведут на сторонние сервисы, которые устанавливают свои cookies и обрабатывают данные по собственным политикам. Мы не контролируем эти cookies. Подробнее — на странице <a href="disclosure.html">«Раскрытие партнёрских ссылок»</a>.</p>
+<p>Аналитические cookies ставятся только после вашего согласия. Партнёрские ссылки ведут на сторонние сервисы, которые устанавливают свои cookies и обрабатывают данные по собственным политикам. Мы не контролируем эти cookies. Подробнее — на странице <a href="disclosure.html">«Раскрытие партнёрских ссылок»</a>.</p>
 <h2 id="section-2">Зачем мы обрабатываем данные<a class="heading-anchor" href="#section-2" aria-hidden="true" tabindex="-1">#</a></h2>
 <ul><li>чтобы отвечать на ваши сообщения;</li><li>чтобы запоминать настройки и сохранённые инструменты;</li><li>чтобы понимать, какие материалы полезны, и улучшать сайт;</li><li>чтобы выполнять требования закона, если они применяются.</li></ul>
 <h2 id="section-3">Кому передаются данные<a class="heading-anchor" href="#section-3" aria-hidden="true" tabindex="-1">#</a></h2>
@@ -219,6 +219,7 @@ document.documentElement.classList.add('js');
         <a href="privacy.html">Конфиденциальность</a>
         <a href="terms.html">Условия</a>
         <a href="disclosure.html">Раскрытие партнёрских ссылок</a>
+        <button type="button" class="footer-cookie-settings" data-cookie-settings>Настройки cookies</button>
       </div>
       <a class="back-top" href="#main">Наверх <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
     </div>
@@ -254,6 +255,10 @@ document.documentElement.classList.add('js');
   </div>
 </div>
 
+<div class="cookie-banner" data-cookie-banner hidden>
+  <p><strong>Коротко о cookies.</strong> Настройки, сохранённые инструменты и сравнения хранятся локально. Обезличенная аналитика включается только после вашего согласия. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="privacy.html">Подробнее</a>.</p>
+  <div class="cookie-actions"><button class="btn btn-sm btn-dark" type="button" data-cookie-accept>Принять всё</button><button class="btn btn-sm btn-outline" type="button" data-cookie-reject>Только необходимое</button></div>
+</div>
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 <script>window.STACKLIGHT_BASE="";</script>
 <script src="assets/tools-data.js" defer></script>
