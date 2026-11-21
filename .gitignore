@@ -25,10 +25,3 @@ stacklight-data/
 docs/api/config.php
 docs/api/data/
 docs/api/*.sqlite*
-
-# Generated marketing media (keep scripts, README and voice-lines only)
-marketing/video/audio-v2/
-marketing/video/output/
-marketing/video/shots/
-marketing/video/stills/
-marketing/video/check/
