@@ -27,6 +27,7 @@ import os
 import subprocess
 import sys
 import wave
+from functools import lru_cache
 from pathlib import Path
 
 import edge_tts
@@ -44,11 +45,11 @@ import make_video as base  # noqa: E402
 
 W, H = base.W, base.H
 FPS = base.FPS
-VOICE_NAME = "ru-RU-SvetlanaNeural"
+VOICE_NAME = "ru-RU-DmitryNeural"
 RATE_HZ = 48000
-INTRO = 0.30
-GAP = 0.34
-OUTRO = 0.70
+INTRO = 0.16
+GAP = 0.24
+OUTRO = 0.50
 TRIM_PAD = 0.05
 TRIM_RELATIVE = 0.002
 TRIM_MIN = 16
@@ -133,46 +134,207 @@ def wrap(text: str, limit: int = 34) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Scene 0 — the shared story opening
+# Scene 0 — the problem receipt
 # ---------------------------------------------------------------------------
 
-def scene_story(t: float, duration: float) -> Image.Image:
-    canvas = base.story_bg(2).copy()
-    p = base.ease_out(base.clamp(t / 0.45))
-    base.put_text(canvas, "ЗНАКОМАЯ СИТУАЦИЯ", "onest-semibold", 27,
-                  base.MUTED, 88, 130 + (1 - p) * 18, 2.0, opacity=p, tracking=5)
+def opening_config(video: dict) -> dict:
+    cfg = video.get("opening") or {}
+    return {
+        "eyebrow": cfg.get("eyebrow", "ЕЖЕМЕСЯЧНО"),
+        "title": cfg.get("title", ["Три подписки.", "Три списания."]),
+        "items": cfg.get("items", []),
+        "totalLabel": cfg.get("totalLabel", "ИТОГО"),
+        "total": cfg.get("total", "$60"),
+        "totalNote": cfg.get("totalNote", ""),
+        "stamp": cfg.get("stamp", ""),
+        "footer": cfg.get("footer", "stacklight · честные цены"),
+    }
+
+
+@lru_cache(maxsize=None)
+def receipt_shell() -> tuple[Image.Image, int, int, int]:
+    width, height = 840, 900
+    pad = 44
+    canvas = Image.new("RGBA", (width + pad * 2, height + pad * 2 + 24), (0, 0, 0, 0))
+
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    sd.rounded_rectangle(
+        (pad + 10, pad + 18, pad + width - 10, pad + height - 10),
+        radius=30, fill=(0, 0, 0, 115),
+    )
+    canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(24)))
+
+    paper = Image.new("RGBA", (width, height + 16), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(paper)
+    body = height - 26
+    draw.rounded_rectangle((0, 0, width, body), radius=28, fill=base.CARD,
+                           outline=base.LINE, width=2)
+    step = 30
+    for x in range(0, width, step):
+        mid = min(width, x + step // 2)
+        draw.polygon([(x, body), (mid, height + 6), (min(width, x + step), body)],
+                     fill=base.CARD)
+        draw.line([(x, body), (mid, height + 6)], fill=base.LINE, width=2)
+        draw.line([(mid, height + 6), (min(width, x + step), body)],
+                  fill=base.LINE, width=2)
+    canvas.alpha_composite(paper, (pad, pad))
+    return canvas, pad, width, height
+
+
+@lru_cache(maxsize=None)
+def opening_badge(logo: str = "", mark: str = "") -> Image.Image:
+    size = 92
+    if logo:
+        return base.logo_tile(logo, size)
+    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    draw.ellipse((2, 2, size - 2, size - 2), fill=base.CARD,
+                 outline=base.LINE, width=2)
+    text = mark or "•"
+    font_size = base.fit_size(text, "onest-bold", 34, size - 24)
+    draw.text((size / 2, size / 2 + 1), text,
+              font=base.font("onest-bold", font_size),
+              fill=base.ACCENT, anchor="mm")
+    return layer
+
+
+@lru_cache(maxsize=None)
+def opening_stamp(text: str) -> Image.Image:
+    if not text:
+        return Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+    font_size = base.fit_size(text, "onest-black", 54, 360)
+    width = int(base.text_width(text, "onest-black", font_size)) + 56
+    height = font_size + 44
+    layer = Image.new("RGBA", (width + 12, height + 12), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    draw.rounded_rectangle((6, 6, width + 5, height + 5), radius=16,
+                           outline=base.ACCENT, width=6)
+    draw.text(((width + 12) / 2, (height + 12) / 2), text,
+              font=base.font("onest-black", font_size),
+              fill=base.ACCENT, anchor="mm")
+    return layer.rotate(-7, expand=True, resample=Image.Resampling.BICUBIC)
+
+
+def dashed_line(draw: ImageDraw.ImageDraw, x1: float, y: float,
+                x2: float, color: str = base.LINE, width: int = 2,
+                dash: int = 12, gap: int = 10) -> None:
+    x = x1
+    while x < x2:
+        draw.line((x, y, min(x + dash, x2), y), fill=color, width=width)
+        x += dash + gap
+
+
+def scene_story(t: float, duration: float, video: dict) -> Image.Image:
+    cfg = opening_config(video)
+    canvas = base.dark_bg().copy()
     draw = ImageDraw.Draw(canvas)
-    draw.ellipse((54 * 2, 142 * 2, 70 * 2, 158 * 2), fill=base.ACCENT)
 
-    zoom_start = max(2.55, duration - 2.20)
-    zoom_end = max(zoom_start + 0.40, duration - 0.24)
-    idea = base.smooth(base.clamp((t - (zoom_start - 0.10)) / 0.55))
-    base.person(canvas, idea, 2.0)
+    p_eye = base.ease_out(base.clamp((t - 0.02) / 0.34))
+    if p_eye > 0.01:
+        draw.ellipse((74, 106, 88, 120), fill=base.ACCENT_DARK)
+    base.paste_line(canvas, cfg["eyebrow"], "onest-semibold", 25,
+                    base.ACCENT_DARK, 102, 94, opacity=p_eye, tracking=5)
 
-    p_in = base.ease_out(base.clamp((t - 0.30) / 0.46))
-    out = base.smooth(base.clamp((t - (zoom_start - 0.38)) / 0.46))
-    if p_in > 0.01 and out < 0.999:
-        layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        base.bubble_shell(layer, 2.0)
-        base.bubble_content(layer, t, 2.0, 0.0)
-        layer = alpha(layer, p_in * (1 - out))
+    for index, line in enumerate(cfg["title"][:2]):
+        p = base.ease_out(base.clamp((t - 0.06 - index * 0.12) / 0.42))
+        style = "onest-extra" if index == 0 else "lora-italic"
+        color = base.CREAM if index == 0 else base.ACCENT_DARK
+        size = fit(line, style, 78 if index == 0 else 82, 920)
+        base.paste_line(canvas, line, style, size, color, 78,
+                        150 + index * 98 + (1 - p) * 24, opacity=p)
+
+    p_receipt = base.ease_out(base.clamp((t - 0.12) / 0.50))
+    if p_receipt > 0.01:
+        shell, pad, rw, rh = receipt_shell()
+        layer = shell.copy()
+        ox, oy = pad, pad
+
+        p_head = base.ease_out(base.clamp((t - 0.30) / 0.35))
+        base.paste_line(layer, "STACKLIGHT", "lora-bold", 30, base.INK,
+                        ox + 44, oy + 32, opacity=p_head)
+        base.paste_line(layer, "РАСХОДЫ НА AI", "onest-semibold", 19,
+                        base.MUTED, ox + 44, oy + 76, tracking=3,
+                        opacity=p_head)
+        base.paste_line(layer, "№ 03", "onest-semibold", 19, base.MUTED,
+                        ox + rw - 44, oy + 76, anchor="right",
+                        opacity=p_head)
+        dashed_line(ImageDraw.Draw(layer), ox + 44, oy + 108, ox + rw - 44)
+
+        start_y = oy + 136
+        row_h = 138
+        for index, item in enumerate(cfg["items"][:3]):
+            p_item = base.ease_out(base.clamp((t - (0.48 + index * 0.16)) / 0.34))
+            if p_item <= 0.01:
+                continue
+            y = start_y + index * row_h + (1 - p_item) * 20
+            badge = opening_badge(item.get("logo", ""), item.get("mark", ""))
+            badge = alpha(badge, p_item)
+            if badge is not None:
+                base.composite_at(layer, badge, ox + 44, int(y) + 8)
+            name = item.get("name", "")
+            size_name = fit(name, "onest-bold", 33, 430)
+            base.paste_line(layer, name, "onest-bold", size_name, base.INK,
+                            ox + 162, y + 12, opacity=p_item)
+            value = item.get("value", "")
+            size_value = fit(value, "onest-semibold", 34, 220)
+            base.paste_line(layer, value, "onest-semibold", size_value,
+                            base.ACCENT, ox + rw - 44, y + 14,
+                            anchor="right", opacity=p_item)
+            dashed_line(ImageDraw.Draw(layer), ox + 44, int(y) + 112,
+                        ox + rw - 44)
+
+        p_total = base.ease_out(base.clamp((t - 1.06) / 0.42))
+        if p_total > 0.01:
+            base.paste_line(layer, cfg["totalLabel"], "onest-semibold", 24,
+                            base.MUTED, ox + 44, oy + 584, tracking=3,
+                            opacity=p_total)
+            size_total = fit(cfg["total"], "lora-italic", 88, 420)
+            base.paste_line(layer, cfg["total"], "lora-italic", size_total,
+                            base.ACCENT, ox + rw - 44, oy + 548,
+                            anchor="right", opacity=p_total)
+            dashed_line(ImageDraw.Draw(layer), ox + 44, oy + 654,
+                        ox + rw - 44)
+            for li, line in enumerate(wrap(cfg["totalNote"], 38)[:2]):
+                base.paste_line(layer, line, "onest", 21, base.MUTED,
+                                ox + 44, oy + 676 + li * 28,
+                                opacity=p_total)
+
+        p_stamp = base.ease_out(base.clamp((t - 1.56) / 0.30))
+        if p_stamp > 0.01 and cfg["stamp"]:
+            stamp = opening_stamp(cfg["stamp"])
+            scale = 1.0 + (1 - p_stamp) * 0.25
+            if scale != 1.0:
+                stamp = stamp.resize(
+                    (max(1, int(stamp.width * scale)),
+                     max(1, int(stamp.height * scale))),
+                    Image.Resampling.LANCZOS,
+                )
+            stamp = alpha(stamp, p_stamp)
+            if stamp is not None:
+                base.composite_at(layer, stamp,
+                                  ox + rw - stamp.width + 10, oy + 704)
+
+        base.paste_line(layer, cfg["footer"], "onest", 20, base.MUTED,
+                        ox + 44, oy + 816, opacity=p_total)
+
+        layer = alpha(layer, p_receipt)
         if layer is not None:
-            canvas.alpha_composite(layer)
+            base.composite_at(canvas, layer, 120 - pad,
+                              int(410 + (1 - p_receipt) * 36) - pad)
 
-    if t < zoom_start:
-        z = 1.0 + 0.035 * base.smooth(t / zoom_start)
-    else:
-        z = 1.035 + (3.0 - 1.035) * base.smooth((t - zoom_start) / (zoom_end - zoom_start))
-    z = min(3.0, max(1.0, z))
-    if z > 1.001:
-        cx, cy = base.FOCUS[0] * 2, base.FOCUS[1] * 2
-        vw, vh = W * 2 / z, H * 2 / z
-        x0 = min(max(0, cx - vw / 2), W * 2 - vw)
-        y0 = min(max(0, cy - vh / 2), H * 2 - vh)
-        canvas = canvas.crop((int(x0), int(y0), int(x0 + vw), int(y0 + vh)))
-        canvas = canvas.resize((W, H), Image.Resampling.LANCZOS)
-    else:
-        canvas = canvas.resize((W, H), Image.Resampling.LANCZOS)
+    p_prompt = base.ease_out(base.clamp((t - 1.95) / 0.45))
+    base.paste_line(canvas, "Сколько ты уже заплатил?", "lora-italic", 50,
+                    base.CREAM, 78, 1436, opacity=p_prompt)
+    base.paste_line(canvas, "И сколько ещё заплатишь?", "onest-semibold", 40,
+                    base.ACCENT_DARK, 78, 1510, opacity=p_prompt)
+
+    p_footer = base.ease_out(base.clamp((t - 1.30) / 0.40))
+    base.paste_line(canvas, "Скоро выйдет", "onest-semibold", 26, base.CREAM,
+                    78, 1790, opacity=p_footer)
+    base.paste_line(canvas, "@stacklight", "onest-semibold", 28,
+                    base.ACCENT_DARK, W - 78, 1788, anchor="right",
+                    opacity=p_footer)
     return canvas
 
 
@@ -504,14 +666,18 @@ def fade_edges(samples: array.array, seconds: float = 0.012) -> None:
 
 async def synthesize(text: str, mp3: Path, rate: str, pitch: str) -> None:
     last: Exception | None = None
-    for attempt in range(3):
+    delays = (3.0, 3.0, 4.0, 5.0, 6.0, 8.0, 8.0, 10.0, 10.0, 12.0, 12.0)
+    for attempt in range(len(delays) + 1):
         try:
+            mp3.unlink(missing_ok=True)
             await edge_tts.Communicate(text, VOICE_NAME, rate=rate, pitch=pitch).save(str(mp3))
-            return
-        except Exception as error:  # network dependent
+            if mp3.is_file() and mp3.stat().st_size > 0:
+                return
+            raise RuntimeError("Edge TTS returned an empty file")
+        except Exception as error:  # network dependent / rate limited
             last = error
-            if attempt < 2:
-                await asyncio.sleep(0.8 + attempt * 0.6)
+            if attempt < len(delays):
+                await asyncio.sleep(delays[attempt])
     if last is not None:
         raise last
     raise RuntimeError("Edge TTS failed")
@@ -524,21 +690,37 @@ async def _render_lines(video: dict, out_dir: Path, refresh: bool) -> list[Path]
     for index, text in enumerate(video["voice"], start=1):
         mp3 = segments / f"line{index:02d}.mp3"
         wav = segments / f"line{index:02d}.wav"
-        if refresh or not wav.is_file():
-            await synthesize(text, mp3, video["rates"][index - 1],
-                             video["pitches"][index - 1])
+        meta_path = segments / f"line{index:02d}.json"
+        signature = {
+            "voice": VOICE_NAME,
+            "text": text,
+            "rate": video["rates"][index - 1],
+            "pitch": video["pitches"][index - 1],
+        }
+        cached = False
+        if not refresh and mp3.is_file() and mp3.stat().st_size > 0 and wav.is_file():
+            try:
+                cached = json.loads(meta_path.read_text(encoding="utf-8")) == signature
+            except (OSError, ValueError):
+                cached = False
+        if not cached:
+            await synthesize(text, mp3, signature["rate"], signature["pitch"])
             subprocess.run(
                 [base.ffmpeg_binary(), "-y", "-loglevel", "error", "-i", str(mp3),
                  "-ac", "1", "-ar", str(RATE_HZ), "-sample_fmt", "s16", str(wav)],
                 check=True,
             )
+            meta_path.write_text(json.dumps(signature, ensure_ascii=False, indent=2),
+                                 encoding="utf-8")
+            if index < len(video["voice"]):
+                await asyncio.sleep(1.5)
         files.append(wav)
     return files
 
 
 def make_voice(video: dict, out_dir: Path, refresh: bool = False) -> dict:
     files = asyncio.run(_render_lines(video, out_dir, refresh))
-    gaps = (0.38, GAP, GAP, GAP, GAP)
+    gaps = (0.30, GAP, GAP, GAP, GAP)
     pieces = [silence(INTRO)]
     cursor = INTRO
     timings = []
@@ -622,7 +804,7 @@ def make_music(video: dict, out_dir: Path, timings: dict) -> None:
 
 def scene_frame(video: dict, index: int, local: float, duration: float) -> Image.Image:
     if index == 0:
-        return scene_story(local, duration)
+        return scene_story(local, duration, video)
     key = SCENE_KEYS[index]
     cfg = video[key]
     if index == 1:
