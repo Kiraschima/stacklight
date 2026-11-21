@@ -24,6 +24,7 @@ import asyncio
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import wave
@@ -45,7 +46,8 @@ import make_video as base  # noqa: E402
 
 W, H = base.W, base.H
 FPS = base.FPS
-VOICE_NAME = "ru-RU-DmitryNeural"
+# Override with STACKLIGHT_VOICE to audition another neural voice without editing code.
+VOICE_NAME = os.environ.get("STACKLIGHT_VOICE", "ru-RU-DmitryNeural")
 RATE_HZ = 48000
 INTRO = 0.16
 GAP = 0.24
@@ -511,8 +513,8 @@ def scene_benefit(t: float, cfg: dict, duration: float) -> Image.Image:
                             outline=base.ACCENT_SOFT)
     draw = ImageDraw.Draw(layer)
     base.draw_check(draw, pad + 42, pad + 50, 28, base.ACCENT, 5)
-    put(layer, "Цена видна до оплаты", "onest-semibold", 30, base.ACCENT,
-        pad + 78, pad + 28)
+    put(layer, cfg.get("banner", "Цена видна до оплаты"), "onest-semibold", 30,
+        base.ACCENT, pad + 78, pad + 28)
     place(canvas, layer, 82 - pad, 1070 - pad, p_trust)
 
     p_teaser = base.ease_out(base.clamp((t - 1.38) / 0.45))
@@ -664,13 +666,15 @@ def fade_edges(samples: array.array, seconds: float = 0.012) -> None:
         samples[-1 - i] = int(samples[-1 - i] * factor)
 
 
-async def synthesize(text: str, mp3: Path, rate: str, pitch: str) -> None:
+async def synthesize(text: str, mp3: Path, rate: str, pitch: str,
+                    volume: str = "+0%") -> None:
     last: Exception | None = None
     delays = (3.0, 3.0, 4.0, 5.0, 6.0, 8.0, 8.0, 10.0, 10.0, 12.0, 12.0)
     for attempt in range(len(delays) + 1):
         try:
             mp3.unlink(missing_ok=True)
-            await edge_tts.Communicate(text, VOICE_NAME, rate=rate, pitch=pitch).save(str(mp3))
+            await edge_tts.Communicate(text, VOICE_NAME, rate=rate, pitch=pitch,
+                                       volume=volume).save(str(mp3))
             if mp3.is_file() and mp3.stat().st_size > 0:
                 return
             raise RuntimeError("Edge TTS returned an empty file")
@@ -683,58 +687,185 @@ async def synthesize(text: str, mp3: Path, rate: str, pitch: str) -> None:
     raise RuntimeError("Edge TTS failed")
 
 
-async def _render_lines(video: dict, out_dir: Path, refresh: bool) -> list[Path]:
+PHRASE_SPLIT = re.compile(r"[^.!?…:;]+[.!?…:;]?")
+EMOTION_STYLES = {
+    "calm": {"rate": -1, "pitch": 0, "volume": "+2%", "pause": 0.14},
+    "skeptic": {"rate": 1, "pitch": 3, "volume": "+4%", "pause": 0.15},
+    "alarm": {"rate": 5, "pitch": 7, "volume": "+12%", "pause": 0.12},
+    "concern": {"rate": -3, "pitch": -2, "volume": "+3%", "pause": 0.18},
+    "frustrated": {"rate": 3, "pitch": 5, "volume": "+9%", "pause": 0.13},
+    "confused": {"rate": -4, "pitch": 2, "volume": "+3%", "pause": 0.18},
+    "confident": {"rate": -2, "pitch": -3, "volume": "+5%", "pause": 0.16},
+}
+DEFAULT_EMOTIONS = ("calm", "calm", "calm", "calm", "calm", "calm")
+
+
+def parse_adjust(value: str) -> int:
+    match = re.search(r"[+-]?\d+", value)
+    return int(match.group()) if match else 0
+
+
+def split_phrases(text: str) -> list[str]:
+    parts = [part.strip() for part in PHRASE_SPLIT.findall(text) if part.strip()]
+    result: list[str] = []
+    for part in parts:
+        words = part.split()
+        if " — " in part and len(words) > 4:
+            left, right = part.split(" — ", 1)
+            result.extend([left.strip() + " —", right.strip()])
+        elif len(words) > 7 and ", " in part:
+            left, right = part.split(", ", 1)
+            if len(left.split()) >= 2 and len(right.split()) >= 3:
+                result.extend([left.strip() + ",", right.strip()])
+            else:
+                result.append(part)
+        else:
+            result.append(part)
+    return result or [text.strip()]
+
+
+def phrase_style(text: str, index: int, count: int, rate: str, pitch: str,
+                 emotion: str) -> tuple[str, str, str, float]:
+    style = EMOTION_STYLES.get(emotion, EMOTION_STYLES["calm"])
+    rate_value = parse_adjust(rate) + style["rate"]
+    pitch_value = parse_adjust(pitch) + style["pitch"]
+    volume = style["volume"]
+    pause = style["pause"]
+    stripped = text.rstrip()
+    if stripped.endswith("?"):
+        rate_value -= 3
+        pitch_value += 12
+        volume = "+10%"
+        pause = 0.18
+    elif stripped.endswith("!"):
+        rate_value += 4
+        pitch_value += 7
+        volume = "+12%"
+        pause = 0.14
+    elif stripped.endswith((":", ";")):
+        pause = 0.16
+    elif stripped.endswith(("—", "–")):
+        pause = 0.22
+    elif stripped.endswith(","):
+        pause = 0.12
+    elif stripped.endswith((".", "…")):
+        pause = 0.15
+    if index == count - 1 and count > 1 and not stripped.endswith(("?", "!")):
+        rate_value -= 2
+        pitch_value -= 3
+        volume = "+3%"
+    if len(stripped.split()) <= 3 and not stripped.endswith(("?", "!")):
+        rate_value += 2
+        pitch_value += 1
+    rate_value = max(-20, min(30, rate_value))
+    pitch_value = max(-40, min(40, pitch_value))
+    return f"{rate_value:+d}%", f"{pitch_value:+d}Hz", volume, pause
+
+
+async def _render_lines(video: dict, out_dir: Path,
+                        refresh: bool) -> tuple[list[Path], list[list[dict]]]:
     segments = out_dir / "segments"
     segments.mkdir(parents=True, exist_ok=True)
     files: list[Path] = []
+    phrase_timings: list[list[dict]] = []
+    emotions = video.get("emotions") or DEFAULT_EMOTIONS
     for index, text in enumerate(video["voice"], start=1):
-        mp3 = segments / f"line{index:02d}.mp3"
-        wav = segments / f"line{index:02d}.wav"
-        meta_path = segments / f"line{index:02d}.json"
-        signature = {
-            "voice": VOICE_NAME,
-            "text": text,
-            "rate": video["rates"][index - 1],
-            "pitch": video["pitches"][index - 1],
-        }
-        cached = False
-        if not refresh and mp3.is_file() and mp3.stat().st_size > 0 and wav.is_file():
-            try:
-                cached = json.loads(meta_path.read_text(encoding="utf-8")) == signature
-            except (OSError, ValueError):
-                cached = False
-        if not cached:
-            await synthesize(text, mp3, signature["rate"], signature["pitch"])
-            subprocess.run(
-                [base.ffmpeg_binary(), "-y", "-loglevel", "error", "-i", str(mp3),
-                 "-ac", "1", "-ar", str(RATE_HZ), "-sample_fmt", "s16", str(wav)],
-                check=True,
+        phrases = split_phrases(text)
+        emotion = emotions[index - 1] if index - 1 < len(emotions) else "calm"
+        line_pieces: list[array.array] = []
+        line_phrases: list[dict] = []
+        cursor = 0.0
+        for phrase_index, phrase in enumerate(phrases, start=1):
+            rate, pitch, volume, pause = phrase_style(
+                phrase, phrase_index, len(phrases),
+                video["rates"][index - 1], video["pitches"][index - 1], emotion,
             )
-            meta_path.write_text(json.dumps(signature, ensure_ascii=False, indent=2),
-                                 encoding="utf-8")
-            if index < len(video["voice"]):
-                await asyncio.sleep(1.5)
-        files.append(wav)
-    return files
+            stem = f"line{index:02d}-p{phrase_index:02d}"
+            mp3 = segments / f"{stem}.mp3"
+            wav = segments / f"{stem}.wav"
+            meta_path = segments / f"{stem}.json"
+            signature = {
+                "engine": "prosody-v2",
+                "voice": VOICE_NAME,
+                "text": phrase,
+                "rate": rate,
+                "pitch": pitch,
+                "volume": volume,
+            }
+            cached = False
+            if not refresh and mp3.is_file() and mp3.stat().st_size > 0 and wav.is_file():
+                try:
+                    cached = json.loads(meta_path.read_text(encoding="utf-8")) == signature
+                except (OSError, ValueError):
+                    cached = False
+            if not cached:
+                await synthesize(phrase, mp3, rate, pitch, volume)
+                subprocess.run(
+                    [base.ffmpeg_binary(), "-y", "-loglevel", "error", "-i", str(mp3),
+                     "-ac", "1", "-ar", str(RATE_HZ), "-sample_fmt", "s16", str(wav)],
+                    check=True,
+                )
+                meta_path.write_text(json.dumps(signature, ensure_ascii=False, indent=2),
+                                     encoding="utf-8")
+                await asyncio.sleep(1.2)
+            samples = trim_silence(read_wav(wav))
+            fade_edges(samples)
+            duration = len(samples) / RATE_HZ
+            line_phrases.append({
+                "text": phrase,
+                "start": round(cursor, 3),
+                "end": round(cursor + duration, 3),
+                "rate": rate,
+                "pitch": pitch,
+                "volume": volume,
+            })
+            line_pieces.append(samples)
+            cursor += duration
+            if phrase_index < len(phrases):
+                line_pieces.append(silence(pause))
+                cursor += pause
+        line = array.array("h")
+        for piece in line_pieces:
+            line.extend(piece)
+        line_wav = segments / f"line{index:02d}.wav"
+        with wave.open(str(line_wav), "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(RATE_HZ)
+            handle.writeframes(line.tobytes())
+        files.append(line_wav)
+        phrase_timings.append(line_phrases)
+    return files, phrase_timings
 
 
 def make_voice(video: dict, out_dir: Path, refresh: bool = False) -> dict:
-    files = asyncio.run(_render_lines(video, out_dir, refresh))
+    files, phrase_timings = asyncio.run(_render_lines(video, out_dir, refresh))
     gaps = (0.30, GAP, GAP, GAP, GAP)
     pieces = [silence(INTRO)]
     cursor = INTRO
     timings = []
     for index, path in enumerate(files):
-        samples = trim_silence(read_wav(path))
+        samples = read_wav(path)
         fade_edges(samples)
         start = cursor
         end = start + len(samples) / RATE_HZ
+        phrases = []
+        for phrase in phrase_timings[index]:
+            phrases.append({
+                "text": phrase["text"],
+                "start": round(start + float(phrase["start"]), 3),
+                "end": round(start + float(phrase["end"]), 3),
+                "rate": phrase["rate"],
+                "pitch": phrase["pitch"],
+                "volume": phrase["volume"],
+            })
         timings.append({
             "line": index + 1,
             "name": SCENE_KEYS[index],
             "start": round(start, 3),
             "end": round(end, 3),
             "duration": round(end - start, 3),
+            "phrases": phrases,
         })
         pieces.append(samples)
         cursor = end
@@ -773,6 +904,7 @@ def make_voice(video: dict, out_dir: Path, refresh: bool = False) -> dict:
         "voice": VOICE_NAME,
         "rate": video["rates"],
         "pitch": video["pitches"],
+        "emotions": video.get("emotions", list(DEFAULT_EMOTIONS)),
         "lines": timings,
         "scenes": scenes,
     }
@@ -944,6 +1076,8 @@ def load_videos() -> list[dict]:
             raise SystemExit(f"{video['slug']}: нужно 6 строк озвучки")
         if len(video["rates"]) != 6 or len(video["pitches"]) != 6:
             raise SystemExit(f"{video['slug']}: нужно 6 rates и 6 pitches")
+        if video.get("emotions") and len(video["emotions"]) != 6:
+            raise SystemExit(f"{video['slug']}: нужно 6 emotions или поле без него")
     return videos
 
 
@@ -954,6 +1088,8 @@ def main() -> int:
     parser.add_argument("--skip-voice", action="store_true")
     parser.add_argument("--skip-music", action="store_true")
     parser.add_argument("--refresh-voice", action="store_true")
+    parser.add_argument("--voice-only", action="store_true",
+                        help="render voice.wav and timings.json, skip music and video")
     parser.add_argument("--stills", action="store_true")
     parser.add_argument("--cover-only", action="store_true")
     parser.add_argument("--time", type=float, default=None)
@@ -992,6 +1128,8 @@ def main() -> int:
             timings = json.loads(timings_path.read_text(encoding="utf-8"))
         else:
             timings = make_voice(video, out_dir, refresh=args.refresh_voice)
+        if args.voice_only:
+            continue
         if not args.skip_music:
             make_music(video, out_dir, timings)
 
