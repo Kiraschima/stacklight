@@ -154,7 +154,8 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
         parsed_url = urlsplit(site_url)
     except ValueError:
         parsed_url = urlsplit("")
-    if parsed_url.path not in ("", "/") or parsed_url.query or parsed_url.fragment:
+    is_pages = bool(parsed_url.hostname and parsed_url.hostname.endswith(".github.io"))
+    if parsed_url.query or parsed_url.fragment or (not is_pages and parsed_url.path not in ("", "/")):
         errors.append("site.json: url должен указывать на корень домена, без пути, query и fragment")
 
     telegram = str(site.get("telegram", "")).strip()
@@ -548,15 +549,19 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
     if htaccess.is_file():
         text = htaccess.read_text(encoding="utf-8")
         host = urlsplit(base).hostname or ""
-        for marker, message in (
-            ("RewriteEngine On", "нет RewriteEngine On"),
-            ("ErrorDocument 404 /404.html", "нет ErrorDocument 404 /404.html"),
-            (f"https://{host}", f"нет переадресации на https://{host}"),
-            ("application/manifest+json", "нет MIME для .webmanifest"),
-            ("X-Content-Type-Options", "нет security-заголовков"),
-        ):
-            if marker not in text:
-                errors.append(f".htaccess: {message}")
+        if host.endswith(".github.io"):
+            if "GitHub Pages" not in text:
+                errors.append(".htaccess: для GitHub Pages ожидается заглушка без Apache-правил")
+        else:
+            for marker, message in (
+                ("RewriteEngine On", "нет RewriteEngine On"),
+                ("ErrorDocument 404 /404.html", "нет ErrorDocument 404 /404.html"),
+                (f"https://{host}", f"нет переадресации на https://{host}"),
+                ("application/manifest+json", "нет MIME для .webmanifest"),
+                ("X-Content-Type-Options", "нет security-заголовков"),
+            ):
+                if marker not in text:
+                    errors.append(f".htaccess: {message}")
     else:
         errors.append("docs: нет .htaccess — сайт не получит HTTPS/www-редиректы и 404")
 
@@ -601,7 +606,7 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
         if not path.is_file() or path.suffix.lower() not in suffixes:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        if "kiraschima.github.io" in text or "hello@stacklight.site" in text:
+        if "hello@stacklight.site" in text:
             stale.append(str(path.relative_to(docs)).replace("\\", "/"))
     if stale:
         errors.append(

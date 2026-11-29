@@ -3,7 +3,7 @@
   "wordmark": "stacklight",
   "tagline": "AI-стек, в котором видно смысл",
   "description": "Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.",
-  "url": "https://stacklight.by",
+  "url": "https://kiraschima.github.io/stacklight",
   "lang": "ru",
   "locale": "ru_RU",
   "issue": "Выпуск 01 · ноябрь 2026",
@@ -14,7 +14,6 @@
     "yandex": "",
     "google": ""
   },
-  "github": "https://github.com/Kiraschima/stacklight",
   "telegram": "https://t.me/stachkligh",
   "twitter": "",
   "nav": [

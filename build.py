@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import json
+import os
 import re
 import shutil
 import sys
@@ -110,7 +111,6 @@ def build_tools_data(ctx: Ctx) -> str:
         "site": {
             "url": ctx.site["url"],
             "contactEmail": ctx.site["contactEmail"],
-            "github": ctx.site.get("github", ""),
             "pricing": ctx.site.get("pricing", {}),
         },
         "categories": ctx.categories,
@@ -208,7 +208,14 @@ def build_sitemap(ctx: Ctx) -> str:
     paths += [f"guides/{g['slug']}.html" for g in ctx.guides]
     seen = set()
     rows = []
-    today = dt.date.today().isoformat()
+    dated = [
+        str(item.get("date", ""))
+        for group in (ctx.changelog, ctx.guides, ctx.newsletters)
+        for item in group
+        if item.get("date")
+    ]
+    dated += [str(t.get("updated", "")) for t in ctx.tools if t.get("updated")]
+    lastmod = max(dated) if dated else "2026-11-20"
     for path in paths:
         if path in seen:
             continue
@@ -216,7 +223,7 @@ def build_sitemap(ctx: Ctx) -> str:
         loc = base + "/" if path == "index.html" else f"{base}/{path}"
         priority = "1.0" if path == "index.html" else ("0.8" if path.endswith("index.html") else "0.7")
         rows.append(
-            f"  <url><loc>{xml_escape(loc)}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>{priority}</priority></url>"
+            f"  <url><loc>{xml_escape(loc)}</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>{priority}</priority></url>"
         )
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(rows) + "\n</urlset>\n"
 
@@ -256,6 +263,12 @@ def build_rss(ctx: Ctx) -> str:
 
 def build_htaccess(ctx: Ctx) -> str:
     host = str(ctx.site["url"]).replace("https://", "").replace("http://", "").rstrip("/")
+    if ".github.io" in host:
+        return (
+            "# Stacklight — статическая сборка для GitHub Pages.\n"
+            "# GitHub Pages не читает .htaccess; правила для Apache не генерируются.\n"
+            "AddDefaultCharset UTF-8\n"
+        )
     template = """# Stacklight — конфигурация Apache для hoster.by.
 # Файл собирается build.py. Правьте шаблон в build.py, а не docs/.htaccess.
 
@@ -345,6 +358,13 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     site = load_json("site.json")
+    site_url = os.environ.get("STACKLIGHT_SITE_URL", "").strip()
+    if site_url:
+        site["url"] = site_url.rstrip("/")
+    if os.environ.get("STACKLIGHT_STATIC_DEMO", "").strip().lower() in {"1", "true", "yes"}:
+        monetization = site.setdefault("monetization", {})
+        for key in ("newsletterEndpoint", "leadEndpoint", "contactEndpoint"):
+            monetization[key] = ""
     categories = load_json("categories.json")
     tools = load_json("tools.json")
     glossary = load_json("glossary.json")

@@ -2,78 +2,78 @@
 <rss version="2.0">
   <channel>
     <title>Stacklight — гайды</title>
-    <link>https://stacklight.by/</link>
+    <link>https://kiraschima.github.io/stacklight/</link>
     <description>Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.</description>
     <language>ru</language>
     <lastBuildDate>Tue, 17 Nov 2026 12:00:00 +0300</lastBuildDate>
     <item>
       <title>AI из Беларуси: оплата, доступ и цены в BYN</title>
-      <link>https://stacklight.by/guides/oplata-i-dostup-ai-v-belarusi.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/oplata-i-dostup-ai-v-belarusi.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/oplata-i-dostup-ai-v-belarusi.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/oplata-i-dostup-ai-v-belarusi.html</guid>
       <description>Практический разбор: какие AI-сервисы открываются из Беларуси, как оплатить подписку, сколько это в белорусских рублях и где не переплатить.</description>
       <pubDate>Thu, 19 Nov 2026 00:00:00 +0300</pubDate>
       <category>Практика</category>
     </item>
     <item>
       <title>9 AI-инструментов для малого бизнеса, которые окупаются</title>
-      <link>https://stacklight.by/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/luchshie-ai-instrumenty-dlya-malogo-biznesa.html</guid>
       <description>Не рейтинг хайпа, а рабочий набор: ассистент, визуал, автоматизация, рассылки, поддержка и встречи. С бюджетами и логикой выбора.</description>
       <pubDate>Sat, 14 Nov 2026 00:00:00 +0300</pubDate>
       <category>Стратегия</category>
     </item>
     <item>
       <title>ChatGPT или Claude: что выбрать для работы</title>
-      <link>https://stacklight.by/guides/chatgpt-ili-claude.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/chatgpt-ili-claude.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/chatgpt-ili-claude.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/chatgpt-ili-claude.html</guid>
       <description>Сравниваем два главных AI-ассистента по письму, анализу, цене и интеграциям. Без фанатства и бенчмарков ради бенчмарков.</description>
       <pubDate>Fri, 13 Nov 2026 00:00:00 +0300</pubDate>
       <category>Сравнение</category>
     </item>
     <item>
       <title>AI-стек до 50 $ в месяц: что взять, а что подождёт</title>
-      <link>https://stacklight.by/guides/ai-stek-do-50-dollarov.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/ai-stek-do-50-dollarov.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/ai-stek-do-50-dollarov.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/ai-stek-do-50-dollarov.html</guid>
       <description>Один ассистент, один визуальный редактор, один планировщик и один инструмент для видео. Как собрать рабочий стек и не платить за воздух.</description>
       <pubDate>Thu, 12 Nov 2026 00:00:00 +0300</pubDate>
       <category>Бюджет</category>
     </item>
     <item>
       <title>Автоматизация заявок в Zapier: сценарий, который не стыдно оставить на год</title>
-      <link>https://stacklight.by/guides/avtomatizaciya-zayavok-zapier.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/avtomatizaciya-zayavok-zapier.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/avtomatizaciya-zayavok-zapier.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/avtomatizaciya-zayavok-zapier.html</guid>
       <description>Пошаговая сборка: форма → CRM → уведомление → письмо. С проверками, лимитами и защитой от мусорных заявок.</description>
       <pubDate>Wed, 11 Nov 2026 00:00:00 +0300</pubDate>
       <category>Практика</category>
     </item>
     <item>
       <title>Проверка AI-инструмента перед загрузкой рабочих данных</title>
-      <link>https://stacklight.by/guides/bezopasnost-ai-instrumentov.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/bezopasnost-ai-instrumentov.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/bezopasnost-ai-instrumentov.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/bezopasnost-ai-instrumentov.html</guid>
       <description>12 вопросов, которые стоит задать до того, как отправить в сервис клиентскую базу, договор или переписку.</description>
       <pubDate>Tue, 10 Nov 2026 00:00:00 +0300</pubDate>
       <category>Безопасность</category>
     </item>
     <item>
       <title>За что реально платить в AI, а за что — нет</title>
-      <link>https://stacklight.by/guides/za-chto-platit-ai.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/za-chto-platit-ai.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/za-chto-platit-ai.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/za-chto-platit-ai.html</guid>
       <description>Пять вопросов, которые отделяют полезную подписку от красивого счёта. Разбираем на примерах и без корпоративного оптимизма.</description>
       <pubDate>Mon, 09 Nov 2026 00:00:00 +0300</pubDate>
       <category>Мнение</category>
     </item>
     <item>
       <title>AI-стек фрилансера: 0 $, 50 $ и 200 $ в месяц</title>
-      <link>https://stacklight.by/guides/ai-stek-frilansera.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/ai-stek-frilansera.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/ai-stek-frilansera.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/ai-stek-frilansera.html</guid>
       <description>Три бюджета, три образа работы. Что покупать, когда вы только начинаете, и что — когда очередь клиентов уже не влезает в календарь.</description>
       <pubDate>Sun, 08 Nov 2026 00:00:00 +0300</pubDate>
       <category>Бюджет</category>
     </item>
     <item>
       <title>AI в поддержке клиентов: где он экономит время, а где бесит людей</title>
-      <link>https://stacklight.by/guides/ai-v-podderzhke-klientov.html</link>
-      <guid isPermaLink="true">https://stacklight.by/guides/ai-v-podderzhke-klientov.html</guid>
+      <link>https://kiraschima.github.io/stacklight/guides/ai-v-podderzhke-klientov.html</link>
+      <guid isPermaLink="true">https://kiraschima.github.io/stacklight/guides/ai-v-podderzhke-klientov.html</guid>
       <description>Практическая рамка для малого бизнеса: какие вопросы отдать боту, как передавать человеку и какие метрики смотреть.</description>
       <pubDate>Sat, 07 Nov 2026 00:00:00 +0300</pubDate>
       <category>Практика</category>
