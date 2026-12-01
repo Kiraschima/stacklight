@@ -1,5 +1,7 @@
 # Публикация Stacklight на hoster.by
 
+> Перед production-деплоем верните в `content/site.json` поле `url` на `https://stacklight.by` и пересоберите сайт: сейчас там стоит адрес GitHub Pages, поэтому `.htaccess` создаётся как заглушка.
+
 Production-сборка — папка `docs/`. Она рассчитана на Apache, PHP 8.1+ и тариф «Лайт»: 5 сайтов, 3 ГБ NVMe, почта на домене и бесплатный Let's Encrypt. Корень сайта на hoster.by — `public_html/` (симлинк `www/`).
 
 ## 1. Домен и площадка
