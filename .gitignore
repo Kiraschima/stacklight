@@ -14,6 +14,7 @@ desktop.ini
 
 # Local test artifacts
 /scripts/__pycache__/
+/dist/
 
 # Backend secrets and runtime data
 backend/config.php
@@ -25,3 +26,16 @@ stacklight-data/
 docs/api/config.php
 docs/api/data/
 docs/api/*.sqlite*
+
+# Backups, logs and SQLite sidecars must never enter a public repository
+/backups/
+**/mail.log
+**/ip-salt
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db-wal
+*.db-shm

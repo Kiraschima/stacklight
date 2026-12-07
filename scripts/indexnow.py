@@ -1,7 +1,7 @@
 """Submit Stacklight URLs to IndexNow (Bing, Yandex and partners).
 
-IndexNow needs a public key file at the site root. ``build.py`` writes
-``docs/<indexNowKey>.txt`` from ``content/site.json``. Run this script only
+IndexNow needs a public key file at the site root. ``build.py`` writes it
+from ``content/site.json``. Run this script only
 after the new build is uploaded: search engines fetch the key file and pages
 over HTTPS immediately.
 
@@ -12,7 +12,7 @@ Usage:
     python scripts/indexnow.py --skip-yandex
 
 Environment:
-    STACKLIGHT_INDEXNOW_ENDPOINT  override the default IndexNow endpoint
+    STACKLIGHT_SITE_URL  canonical URL used for the build
 """
 from __future__ import annotations
 
@@ -26,17 +26,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DOCS = ROOT / "docs"
+sys.path.insert(0, str(ROOT))
+from build import load_site  # noqa: E402
+
 DEFAULT_SITE = ROOT / "content" / "site.json"
 ENDPOINTS = (
     "https://api.indexnow.org/indexnow",
     "https://yandex.com/indexnow",
 )
 SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-
-
-def load_site(path: Path) -> dict:
-    return json.loads(path.read_text("utf-8"))
 
 
 def sitemap_urls(path: Path) -> list[str]:
@@ -73,21 +71,21 @@ def submit(endpoint: str, payload: dict, *, timeout: int = 30) -> tuple[bool, st
 def main() -> int:
     parser = argparse.ArgumentParser(description="Submit Stacklight URLs to IndexNow")
     parser.add_argument("--site", default=str(DEFAULT_SITE), help="path to site.json")
-    parser.add_argument("--docs", default=str(DEFAULT_DOCS), help="path to the built site")
+    parser.add_argument("--docs", help="path to the built site")
     parser.add_argument("--url", action="append", default=[], help="URL to submit (repeatable)")
     parser.add_argument("--dry-run", action="store_true", help="print URLs without sending them")
     parser.add_argument("--skip-yandex", action="store_true", help="send only to api.indexnow.org")
     parser.add_argument("--timeout", type=int, default=30)
     args = parser.parse_args()
 
-    site = load_site(Path(args.site))
+    site, static_demo = load_site(Path(args.site))
     base = str(site.get("url", "")).rstrip("/")
     key = str(site.get("indexNowKey", "")).strip()
     if not base.startswith("https://") or not key:
         print("site.json: url and indexNowKey are required", file=sys.stderr)
         return 1
 
-    docs = Path(args.docs)
+    docs = Path(args.docs) if args.docs else ROOT / ("docs" if static_demo else "dist")
     key_file = docs / f"{key}.txt"
     if not key_file.is_file():
         print(f"missing key file: {key_file}. Run python build.py first.", file=sys.stderr)

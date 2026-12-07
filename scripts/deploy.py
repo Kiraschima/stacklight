@@ -13,9 +13,9 @@ Environment:
     STACKLIGHT_HOST        FTP/SFTP server, e.g. ftp.stacklight.by
     STACKLIGHT_USER        hosting account login
     STACKLIGHT_PASS        password (optional; otherwise asked interactively)
-    STACKLIGHT_PORT        21 for FTPS/FTP, 22 for SFTP
+    STACKLIGHT_PORT        21 for FTPS, 22 for SFTP
     STACKLIGHT_REMOTE_DIR  site root; hoster.by uses /public_html by default
-    STACKLIGHT_PROTOCOL    ftps (default), ftp or sftp
+    STACKLIGHT_PROTOCOL    ftps (default) or sftp
     STACKLIGHT_KNOWN_HOSTS optional known_hosts file for SFTP host-key checks
 
 SFTP needs paramiko: ``pip install paramiko``. FTPS uses the standard library.
@@ -34,7 +34,10 @@ import sys
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DOCS = ROOT / "docs"
+sys.path.insert(0, str(ROOT))
+from build import API_FILES, is_link, is_release_file  # noqa: E402
+
+DEFAULT_DOCS = ROOT / "dist"
 DEFAULT_REMOTE_DIR = "/public_html"
 
 
@@ -50,12 +53,22 @@ def human_size(size: int) -> str:
 def collect_files(docs: Path) -> list[Path]:
     if not docs.is_dir():
         raise SystemExit(f"Нет папки {docs}. Сначала выполните: python build.py")
-    for required in ("index.html", ".htaccess", "404.html"):
+    for required in ("index.html", ".htaccess", "404.html", "api/admin.php"):
         if not (docs / required).is_file():
             raise SystemExit(f"В {docs} нет {required}. Сначала выполните: python build.py")
-    files = sorted(path for path in docs.rglob("*") if path.is_file())
-    if not files:
-        raise SystemExit(f"В {docs} нет файлов.")
+    for name in API_FILES:
+        if not (docs / "api" / name).is_file():
+            raise SystemExit(f"В production-сборке нет api/{name}. Пересоберите сайт.")
+    files = []
+    for path in sorted(docs.rglob("*")):
+        if is_link(path):
+            raise SystemExit(f"В сборке найдена ссылка: {path}")
+        if not path.is_file():
+            continue
+        relative = path.relative_to(docs)
+        if not is_release_file(relative):
+            raise SystemExit(f"Файл отсутствует в списке ресурсов для публикации: {relative}")
+        files.append(path)
     return files
 
 
@@ -92,17 +105,12 @@ def ensure_ftp_dir(ftp: ftplib.FTP, remote_dir: str) -> None:
         ) from exc
 
 
-def connect_ftp(host: str, port: int, user: str, password: str, *, tls: bool) -> ftplib.FTP:
-    if tls:
-        context = ssl.create_default_context()
-        ftp: ftplib.FTP = ftplib.FTP_TLS(context=context, timeout=45)
-    else:
-        ftp = ftplib.FTP(timeout=45)
+def connect_ftp(host: str, port: int, user: str, password: str) -> ftplib.FTP_TLS:
+    ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=45)
     ftp.encoding = "utf-8"
     ftp.connect(host, port)
     ftp.login(user, password)
-    if tls:
-        ftp.prot_p()  # type: ignore[attr-defined]
+    ftp.prot_p()
     ftp.set_pasv(True)
     return ftp
 
@@ -235,8 +243,9 @@ def upload_sftp(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Выгрузка docs/ на hoster.by")
-    parser.add_argument("--protocol", choices=("ftps", "ftp", "sftp"), default=env("STACKLIGHT_PROTOCOL", "ftps"))
+    parser = argparse.ArgumentParser(description="Выгрузка dist/ на hoster.by")
+    protocol = env("STACKLIGHT_PROTOCOL", "ftps")
+    parser.add_argument("--protocol", choices=("ftps", "sftp"), default=protocol)
     parser.add_argument("--host", default=env("STACKLIGHT_HOST"))
     parser.add_argument("--user", default=env("STACKLIGHT_USER"))
     parser.add_argument("--port", type=int, default=0)
@@ -246,6 +255,8 @@ def main() -> int:
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--indexnow", action="store_true", help="submit sitemap URLs to IndexNow after upload")
     args = parser.parse_args()
+    if args.protocol not in ("ftps", "sftp"):
+        parser.error("STACKLIGHT_PROTOCOL должен быть ftps или sftp")
 
     docs = Path(args.docs).resolve()
     files = collect_files(docs)
@@ -254,8 +265,6 @@ def main() -> int:
 
     print("Stacklight -> hoster.by")
     print(f"Протокол: {args.protocol.upper()}")
-    if args.protocol == "ftp":
-        print("Внимание: обычный FTP передаёт пароль открытым текстом; используйте FTPS или SFTP.", file=sys.stderr)
     print(f"Каталог:  {args.remote_dir}")
     print(f"Файлов:   {len(files)} ({human_size(total_size)})")
 
@@ -276,7 +285,7 @@ def main() -> int:
                 host, port, user, password, files, docs, args.remote_dir, verbose=args.verbose
             )
         else:
-            ftp = connect_ftp(host, port, user, password, tls=args.protocol == "ftps")
+            ftp = connect_ftp(host, port, user, password)
             try:
                 uploaded, uploaded_size = upload_ftp(
                     ftp, files, docs, args.remote_dir, verbose=args.verbose
@@ -294,7 +303,10 @@ def main() -> int:
     print("Проверьте https://stacklight.by/ и код ответа 301 для http/www.")
     if args.indexnow:
         print("IndexNow: отправляю sitemap…")
-        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "indexnow.py")], check=False)
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "indexnow.py"), "--docs", str(docs)],
+            check=False,
+        )
         if result.returncode:
             print("IndexNow завершился с ошибкой; сайт уже загружен.", file=sys.stderr)
             return 1

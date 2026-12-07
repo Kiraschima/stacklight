@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import random
+import shutil
 import socket
 import struct
 import subprocess
@@ -24,6 +25,8 @@ SHOTS = Path(tempfile.gettempdir()) / "stacklight-shots"
 PORT = 9333 + random.randint(0, 200)
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG_COUNT = len(json.loads((ROOT / "content" / "changelog.json").read_text(encoding="utf-8")))
+TOOLS = json.loads((ROOT / "content" / "tools.json").read_text(encoding="utf-8"))
+COMPARISONS = json.loads((ROOT / "content" / "comparisons.json").read_text(encoding="utf-8"))
 
 
 class WS:
@@ -229,7 +232,7 @@ def main() -> None:
         # Home
         navigate(ws, BASE_URL + "/")
         check("home: title", "Stacklight" in (ws.eval("document.title") or ""))
-        check("home: cards", ws.eval("document.querySelectorAll('.tool-card').length") == 6)
+        check("home: cards", ws.eval("document.querySelectorAll('.section-shortlist .tool-card').length") == 6)
         check("home: search index", (ws.eval("document.querySelectorAll('.search-result').length") or 0) > 0)
         check("home: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "home-light-full", full=True)
@@ -285,7 +288,8 @@ def main() -> None:
             "var i=document.querySelector('[data-directory-search]');i.value='chatgpt';i.dispatchEvent(new Event('input',{bubbles:true}));"
         )
         time.sleep(0.4)
-        check("catalog: search", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 1)
+        matches = ws.eval("[...document.querySelectorAll('.tool-card:not(.is-filtered)')].map(card => card.dataset.slug)")
+        check("catalog: search", "chatgpt" in matches and len(matches) < len(TOOLS))
         ws.eval("document.querySelector('[data-category-filter=\"design\"]').click()")
         time.sleep(0.3)
         check("catalog: category", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == 0)
@@ -388,7 +392,7 @@ def main() -> None:
 
         # Free tools page
         navigate(ws, BASE_URL + "/free.html")
-        check("free: table rows", ws.eval("document.querySelectorAll('.free-table tbody tr').length") == 35)
+        check("free: table rows", ws.eval("document.querySelectorAll('.free-table tbody tr').length") == sum(bool(tool.get("freePlan")) for tool in TOOLS))
         check("free: table caption", ws.eval("document.querySelectorAll('.free-table caption').length") == 1)
         check("free: column scope", ws.eval("document.querySelectorAll('.free-table thead th[scope=\"col\"]').length") == 5)
         check("free: top cards", ws.eval("document.querySelectorAll('.tools-grid .tool-card').length") == 6)
@@ -432,7 +436,7 @@ def main() -> None:
         # Alternatives index and detail
         navigate(ws, BASE_URL + "/alternatives/index.html")
         check("alternatives: groups", ws.eval("document.querySelectorAll('.alt-index-group').length") == 8)
-        check("alternatives: links", ws.eval("document.querySelectorAll('.alt-index-link').length") == 40)
+        check("alternatives: links", ws.eval("document.querySelectorAll('.alt-index-link').length") == len(TOOLS))
         check("alternatives: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "alternatives-light", full=True)
         navigate(ws, BASE_URL + "/alternatives/chatgpt.html")
@@ -450,7 +454,7 @@ def main() -> None:
 
         # Comparisons index and detail
         navigate(ws, BASE_URL + "/comparisons/index.html")
-        check("comparisons: cards", ws.eval("document.querySelectorAll('.vs-index-card').length") == 24)
+        check("comparisons: cards", ws.eval("document.querySelectorAll('.vs-index-card').length") == len(COMPARISONS))
         check("comparisons: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "comparisons-light", full=True)
         navigate(ws, BASE_URL + "/comparisons/chatgpt-vs-claude.html")
@@ -625,6 +629,8 @@ def main() -> None:
             raise SystemExit(1)
     finally:
         proc.terminate()
+        proc.wait(timeout=10)
+        shutil.rmtree(profile, ignore_errors=True)
 
 
 if __name__ == "__main__":

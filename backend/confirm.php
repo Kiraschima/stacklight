@@ -4,7 +4,13 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
 $config = stacklight_config();
-$token = trim((string) ($_GET['token'] ?? ''));
+$method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+    header('Allow: GET, HEAD, POST');
+    stacklight_fail(405, 'method_not_allowed', 'Метод запроса не поддерживается.');
+}
+$submitted = $method === 'POST' ? ($_POST['token'] ?? '') : ($_GET['token'] ?? '');
+$token = is_string($submitted) ? trim($submitted) : '';
 
 if ($token === '' || strlen($token) > 128) {
     stacklight_public_page(
@@ -17,8 +23,9 @@ if ($token === '' || strlen($token) > 128) {
 }
 
 $db = stacklight_db();
+$tokenHash = stacklight_token_hash($token);
 $stmt = $db->prepare('SELECT * FROM subscribers WHERE confirm_hash = ? LIMIT 1');
-$stmt->execute([stacklight_token_hash($token)]);
+$stmt->execute([$tokenHash]);
 $subscriber = $stmt->fetch();
 
 if (!$subscriber) {
@@ -53,8 +60,8 @@ if ($status === 'unsubscribed') {
     );
 }
 
-$expires = trim((string) ($subscriber['confirm_expires_at'] ?? ''));
-if ($expires !== '' && strtotime($expires) !== false && strtotime($expires) < time()) {
+$expires = strtotime((string) ($subscriber['confirm_expires_at'] ?? ''));
+if ($expires === false || $expires <= time()) {
     stacklight_public_page(
         'Срок ссылки истёк',
         '<h1>Срок ссылки истёк</h1>'
@@ -64,21 +71,36 @@ if ($expires !== '' && strtotime($expires) !== false && strtotime($expires) < ti
     );
 }
 
+if ($method !== 'POST') {
+    stacklight_public_page(
+        'Подтвердите подписку',
+        '<h1>Подтвердите подписку</h1>'
+        . '<p>Нажмите кнопку, чтобы начать получать дайджест Stacklight.</p>'
+        . '<form method="post" action="confirm.php">'
+        . '<input type="hidden" name="token" value="' . stacklight_h($token) . '">'
+        . '<button class="button" type="submit">Подтвердить подписку</button></form>'
+    );
+}
+
 $now = gmdate('c');
 $stmt = $db->prepare(
     'UPDATE subscribers
      SET status = \'subscribed\', confirmed_at = ?, confirm_expires_at = \'\',
-         welcome_step = 1, last_sent_at = ?, updated_at = ?
-     WHERE id = ?'
+         welcome_step = 0, last_sent_at = \'\', updated_at = ?
+     WHERE id = ? AND status = \'pending\' AND confirm_hash = ? AND confirm_expires_at = ?'
 );
-$stmt->execute([$now, $now, $now, (int) $subscriber['id']]);
+$stmt->execute([$now, $now, (int) $subscriber['id'], $tokenHash, $subscriber['confirm_expires_at']]);
+if ($stmt->rowCount() !== 1) {
+    stacklight_public_page(
+        'Ссылка больше не действует',
+        '<h1>Ссылка больше не действует</h1><p>Статус подписки уже изменился.</p>',
+        409
+    );
+}
 
 $site = stacklight_site_url($config);
 $unsubscribeToken = (string) ($subscriber['unsubscribe_token'] ?? '');
-$unsubscribeUrl = $site . '/api/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
-
-[$subject, $html, $text] = stacklight_welcome_email(1, $unsubscribeUrl);
-stacklight_send_mail((string) $subscriber['email'], $subject, $html, $text, $unsubscribeUrl);
+stacklight_send_welcome_step($db, (string) $subscriber['email'], 1, $unsubscribeToken, $site);
 stacklight_notify(
     'Stacklight: подписка подтверждена',
     "Email: {$subscriber['email']}\nИсточник: {$subscriber['source']}\nСтраница: {$subscriber['page']}\nДата: {$now}"
@@ -87,7 +109,7 @@ stacklight_notify(
 stacklight_public_page(
     'Подписка подтверждена',
     '<h1>Готово, подписка подтверждена</h1>'
-    . '<p>Теперь вы будете получать короткий дайджест Stacklight. Первое письмо уже летит на '
+    . '<p>Теперь вы будете получать короткий дайджест Stacklight на '
     . stacklight_h((string) $subscriber['email']) . '.</p>'
     . '<p>Пока можно подобрать стек под свою задачу — это пять вопросов и конкретный список инструментов.</p>'
     . '<a class="button" href="' . stacklight_h($site . '/quiz.html') . '">Подобрать стек</a>',

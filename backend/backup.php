@@ -5,7 +5,7 @@ require __DIR__ . '/lib.php';
 
 $config = stacklight_config();
 $isCli = stacklight_is_cli();
-$key = trim((string) ($_GET['key'] ?? ($_SERVER['HTTP_X_BACKUP_KEY'] ?? '')));
+$key = trim((string) ($_SERVER['HTTP_X_BACKUP_KEY'] ?? ''));
 $expected = (string) $config['backup_key'];
 
 if (!$isCli) {
@@ -42,10 +42,24 @@ if ($isTemp) {
         . 'backup-' . bin2hex(random_bytes(8)) . '.sqlite';
 }
 
-try {
-    if (file_exists((string) $target)) {
-        @unlink((string) $target);
+$file = @fopen((string) $target, 'x+b');
+if ($file === false) {
+    if ($isCli) {
+        fwrite(STDERR, 'Backup destination already exists or is not writable' . PHP_EOL);
+        exit(1);
     }
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Backup failed');
+}
+@chmod((string) $target, 0600);
+fclose($file);
+if ($isTemp) {
+    register_shutdown_function(static function () use ($target): void {
+        @unlink((string) $target);
+    });
+}
+try {
     $db->exec('VACUUM INTO ' . $db->quote((string) $target));
 } catch (Throwable $e) {
     @unlink((string) $target);
@@ -81,5 +95,4 @@ header('Content-Type: application/vnd.sqlite3');
 header('Content-Disposition: attachment; filename="' . $name . '"');
 header('Content-Length: ' . filesize((string) $target));
 readfile((string) $target);
-@unlink((string) $target);
 exit;

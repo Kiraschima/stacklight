@@ -6,8 +6,10 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +51,38 @@ CONTENT = ROOT / "content"
 ASSETS = ROOT / "assets"
 BACKEND = ROOT / "backend"
 OUT = ROOT / "docs"
+API_FILES = frozenset({
+    ".htaccess", "admin.php", "backup.php", "confirm.php", "contact.php",
+    "cron.php", "health.php", "lead.php", "lib.php", "reset_2fa.php",
+    "subscribe.php", "unsubscribe.php",
+})
+ASSET_SUFFIXES = {".css", ".gif", ".ico", ".jpeg", ".jpg", ".js", ".png", ".svg", ".webp", ".woff2"}
+PAGE_DIRS = {"alternatives", "categories", "comparisons", "guides", "newsletter", "stacks", "tools"}
+ROOT_FILES = {".htaccess", ".nojekyll", "CNAME", "manifest.webmanifest", "rss.xml", "sitemap.xml", "robots.txt"}
+LEGACY_OUTPUT = {"api/README.md", "api/config.example.php", "assets/logos/README.md"}
+
+
+def load_site(path: Path) -> tuple[dict, bool]:
+    site = json.loads(path.read_text(encoding="utf-8"))
+    url = (os.environ.get("STACKLIGHT_SITE_URL", "").strip() or site["url"]).rstrip("/")
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    github_pages = host.endswith(".github.io")
+    if (
+        parts.scheme != "https"
+        or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", host)
+        or parts.netloc.lower() != host
+        or parts.query
+        or parts.fragment
+        or (parts.path and not github_pages)
+    ):
+        raise SystemExit("Укажите канонический HTTPS-адрес сайта без порта, логина или параметров.")
+    site["url"] = url
+    static_demo = github_pages or os.environ.get("STACKLIGHT_STATIC_DEMO", "").strip().lower() in {"1", "true", "yes"}
+    if static_demo:
+        for key in ("newsletterEndpoint", "leadEndpoint", "contactEndpoint"):
+            site.setdefault("monetization", {})[key] = ""
+    return site, static_demo
 
 
 def load_json(name: str):
@@ -152,7 +186,6 @@ def build_tools_data(ctx: Ctx) -> str:
 
 
 def build_manifest(ctx: Ctx) -> str:
-    base = str(ctx.site["url"]).rstrip("/")
     payload = {
         "name": "Stacklight — AI-инструменты, которые окупаются",
         "short_name": "Stacklight",
@@ -167,7 +200,7 @@ def build_manifest(ctx: Ctx) -> str:
         "icons": [
             {"src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": "./assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
     }
     return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
@@ -262,8 +295,8 @@ def build_rss(ctx: Ctx) -> str:
 
 
 def build_htaccess(ctx: Ctx) -> str:
-    host = str(ctx.site["url"]).replace("https://", "").replace("http://", "").rstrip("/")
-    if ".github.io" in host:
+    host = urlsplit(ctx.site["url"]).hostname
+    if host.endswith(".github.io"):
         return (
             "# Stacklight — статическая сборка для GitHub Pages.\n"
             "# GitHub Pages не читает .htaccess; правила для Apache не генерируются.\n"
@@ -291,10 +324,10 @@ DirectoryIndex index.html
   RewriteCond %{HTTP_HOST} ^www\\. [NC]
   RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
 
-  # http -> https. Учитываем nginx перед Apache: он может отдавать X-Forwarded-Proto.
+  # Проверяем адрес соединения, даже если mod_remoteip заменил REMOTE_ADDR.
   RewriteCond %{HTTPS} !=on
-  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
-  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=301]
+  RewriteCond expr "!(%{CONN_REMOTE_ADDR} -ipmatch '127.0.0.0/8' || %{CONN_REMOTE_ADDR} == '::1') || req('X-Forwarded-Proto') != 'https'"
+  RewriteRule ^ https://__HOST__%{REQUEST_URI} [L,R=308]
 
   # Любой чужой Host (включая подставной) -> канонический домен.
   RewriteCond %{HTTP_HOST} !=__HOST__
@@ -329,6 +362,7 @@ ErrorDocument 404 /404.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
   Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://www.googletagmanager.com https://plausible.io https://pagead2.googlesyndication.com https://adservice.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://mc.yandex.ru https://www.google-analytics.com https://region1.google-analytics.com https://plausible.io https://pagead2.googlesyndication.com; frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
 
 AddType application/manifest+json .webmanifest
@@ -338,33 +372,53 @@ AddType image/svg+xml .svg
     return template.replace("__HOST__", host)
 
 
+def is_link(path: Path) -> bool:
+    return path.is_symlink() or (
+        os.name == "nt" and path.lstat().st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    )
+
+
+def is_release_file(path: Path) -> bool:
+    if path.parts[0] == "api":
+        return len(path.parts) == 2 and path.name in API_FILES
+    if path.parts[0] == "assets":
+        return path.suffix.lower() in ASSET_SUFFIXES
+    if len(path.parts) == 1:
+        return (
+            path.suffix == ".html"
+            or path.name in ROOT_FILES
+            or bool(re.fullmatch(r"[A-Za-z0-9-]{8,128}\.txt", path.name))
+        )
+    return len(path.parts) == 2 and path.parts[0] in PAGE_DIRS and path.suffix == ".html"
+
+
 def clean_output() -> None:
-    """Best-effort clean. OneDrive can turn folders into cloud reparse points
-    that refuse deletion; in that case we keep the folder and overwrite files."""
+    """Rebuild only a generated directory. Keep local credentials and data intact."""
     if not OUT.exists():
         return
-    shutil.rmtree(OUT, ignore_errors=True)
-    if not OUT.exists():
-        return
-    for old in OUT.rglob("*.html"):
-        try:
-            old.unlink()
-        except OSError:
-            pass
+    if OUT.resolve() != OUT or is_link(OUT):
+        raise SystemExit(f"Папка сборки не должна быть ссылкой: {OUT}")
+    for path in OUT.rglob("*"):
+        if is_link(path):
+            raise SystemExit(f"Папка сборки содержит ссылку: {path}")
+        if path.is_file():
+            relative = path.relative_to(OUT)
+            if not is_release_file(relative) and relative.as_posix() not in LEGACY_OUTPUT:
+                raise SystemExit(f"Перенесите локальный файл за пределы сборки: {path}")
+    def remove_readonly(operation, path, error_info):
+        error = error_info[1]
+        if os.name != "nt" or not isinstance(error, PermissionError):
+            raise error
+        os.chmod(path, stat.S_IWRITE)
+        operation(path)
+
+    shutil.rmtree(OUT, onerror=remove_readonly)
 
 
 def main() -> None:
-    clean_output()
-    OUT.mkdir(parents=True, exist_ok=True)
-
-    site = load_json("site.json")
-    site_url = os.environ.get("STACKLIGHT_SITE_URL", "").strip()
-    if site_url:
-        site["url"] = site_url.rstrip("/")
-    if os.environ.get("STACKLIGHT_STATIC_DEMO", "").strip().lower() in {"1", "true", "yes"}:
-        monetization = site.setdefault("monetization", {})
-        for key in ("newsletterEndpoint", "leadEndpoint", "contactEndpoint"):
-            monetization[key] = ""
+    global OUT
+    site, static_demo = load_site(CONTENT / "site.json")
+    OUT = ROOT / ("docs" if static_demo else "dist")
     categories = load_json("categories.json")
     tools = load_json("tools.json")
     glossary = load_json("glossary.json")
@@ -381,6 +435,8 @@ def main() -> None:
         required=["title", "slug", "description"],
     )
 
+    clean_output()
+    OUT.mkdir(parents=True)
     ctx = Ctx(ROOT, OUT, site, categories, tools, guides, pages, glossary, changelog, stacks, comparisons, newsletters)
 
     # root pages
@@ -457,24 +513,15 @@ def main() -> None:
     write("404.html", not_found(ctx))
 
     # assets & generated files
-    if ASSETS.exists():
-        shutil.copytree(ASSETS, OUT / "assets", dirs_exist_ok=True)
-    if BACKEND.exists():
-        shutil.copytree(
-            BACKEND,
-            OUT / "api",
-            dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns(
-                "config.php",
-                "stacklight-config.php",
-                "data",
-                "*.sqlite",
-                "*.sqlite3",
-                "*.db",
-                "*.db-wal",
-                "*.db-shm",
-            ),
-        )
+    for asset in ASSETS.rglob("*"):
+        if asset.is_file() and asset.suffix.lower() in ASSET_SUFFIXES:
+            target = OUT / "assets" / asset.relative_to(ASSETS)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(asset, target)
+    if not static_demo:
+        (OUT / "api").mkdir()
+        for name in sorted(API_FILES):
+            shutil.copyfile(BACKEND / name, OUT / "api" / name)
     write("assets/tools-data.js", build_tools_data(ctx))
     write("manifest.webmanifest", build_manifest(ctx))
     write("sitemap.xml", build_sitemap(ctx))

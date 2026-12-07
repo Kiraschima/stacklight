@@ -7,11 +7,11 @@
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Apply the root HTTPS and canonical host redirects before the API rules.
+  RewriteOptions InheritBefore
 
   # SQLite и резервные копии не должны отдаваться как статика.
-  RewriteRule ^(?:data|stacklight-data)(?:/|$) - [F,L]
-  RewriteRule ^(?:config|lib|reset_2fa)\.php$ - [F,L]
-  RewriteRule \.(?:sqlite|sqlite3|db|db-wal|db-shm|log|md|py)$ - [F,L]
+  RewriteRule ^(?:data|stacklight-data|backups)(?:/|$) - [F,L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -22,13 +22,13 @@
 </IfModule>
 
 <IfModule mod_authz_core.c>
-  <FilesMatch "^(?:config|lib|reset_2fa)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
+  <FilesMatch "(?i)^(?:\.|ip-salt$|(?:config(?:\.example)?|stacklight-config|lib|reset_2fa)\.php$)|\.(?:sqlite3?|db)(?:-(?:wal|shm|journal))?$|\.(?:log|lock|bak|zip|md|py)$">
     Require all denied
   </FilesMatch>
 </IfModule>
 
 <IfModule !mod_authz_core.c>
-  <FilesMatch "^(?:config|lib|reset_2fa)\.php$|\.(?:sqlite|sqlite3|db|log|md|py)$">
+  <FilesMatch "(?i)^(?:\.|ip-salt$|(?:config(?:\.example)?|stacklight-config|lib|reset_2fa)\.php$)|\.(?:sqlite3?|db)(?:-(?:wal|shm|journal))?$|\.(?:log|lock|bak|zip|md|py)$">
     Deny from all
   </FilesMatch>
 </IfModule>

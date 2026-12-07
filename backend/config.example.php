@@ -15,19 +15,28 @@ declare(strict_types=1);
 return [
     'admin_token' => '',
     'ip_salt' => '',
+    // Отдельный ключ для шифрования TOTP-секрета в SQLite. Если пусто,
+    // используется ip_salt или сгенерированный ip-salt. Меняйте только
+    // вместе с перевыпуском 2FA.
+    'secret_key' => '',
+    // Абсолютный путь вне public_html. Пустое значение использует соседний stacklight-data/.
     'data_dir' => '',
     'notify_email' => '',
     'from_email' => '',
     'telegram_bot_token' => '',
     'telegram_chat_id' => '',
+    // Доверять X-Forwarded-* разрешено только в сочетании с точным списком
+    // IP прокси. Пустой список означает «не доверять никому».
     'trust_proxy' => false,
+    'trusted_proxies' => [],
 
     // mail: PHP mail() через почтовый сервер хостинга.
     // log: письма пишутся в stacklight-data/mail.log (только для локальных тестов).
     'mail_transport' => 'mail',
 
     // Рассылка: двойное подтверждение, приветственная серия и ссылки в письмах.
-    // site_url нужен для корректных ссылок из cron и писем.
+    // site_url обязателен для production: из него строятся ссылки в письмах,
+    // иначе API откажется отправлять письма с чужим Host.
     'newsletter' => [
         'double_opt_in' => true,
         'welcome_sequence' => true,
@@ -36,8 +45,9 @@ return [
     ],
 
     // Случайные строки для резервного копирования и веб-запуска cron.
-    // backup_key: GET /api/backup.php?key=... отдаёт снимок SQLite.
-    // cron_key: GET /api/cron.php?key=... запускает приветственную серию.
+    // backup_key: заголовок X-Backup-Key в GET /api/backup.php отдаёт снимок SQLite.
+    // cron_key: заголовок X-Cron-Key в GET /api/cron.php запускает серию писем.
+    // Ключи в URL не принимаются: они попадают в логи и историю shell.
     // Если пусто — соответствующий веб-доступ закрыт; CLI работает всегда.
     'backup_key' => '',
     'cron_key' => '',

@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 const STACKLIGHT_API_VERSION = '1.0.0';
+ini_set('display_errors', '0');
 
 function stacklight_config(): array
 {
@@ -22,12 +23,14 @@ function stacklight_config(): array
     $defaults = [
         'admin_token' => '',
         'ip_salt' => '',
+        'secret_key' => '',
         'data_dir' => '',
         'notify_email' => '',
         'from_email' => '',
         'telegram_bot_token' => '',
         'telegram_chat_id' => '',
         'trust_proxy' => false,
+        'trusted_proxies' => [],
         'mail_transport' => 'mail',
         'backup_key' => '',
         'cron_key' => '',
@@ -42,6 +45,7 @@ function stacklight_config(): array
             'lead' => [3, 3600],
             'contact' => [5, 3600],
             'admin_login' => [5, 900],
+            'admin_2fa' => [8, 900],
         ],
     ];
 
@@ -67,12 +71,18 @@ function stacklight_config(): array
     $config = array_replace_recursive($defaults, $loaded);
     $config['admin_token'] = trim((string) $config['admin_token']);
     $config['ip_salt'] = trim((string) $config['ip_salt']);
+    $config['secret_key'] = trim((string) $config['secret_key']);
     $config['data_dir'] = trim((string) $config['data_dir']);
     $config['notify_email'] = trim((string) $config['notify_email']);
     $config['from_email'] = trim((string) $config['from_email']);
     $config['telegram_bot_token'] = trim((string) $config['telegram_bot_token']);
     $config['telegram_chat_id'] = trim((string) $config['telegram_chat_id']);
     $config['trust_proxy'] = filter_var($config['trust_proxy'], FILTER_VALIDATE_BOOLEAN);
+    $proxies = is_array($config['trusted_proxies']) ? $config['trusted_proxies'] : [];
+    $config['trusted_proxies'] = array_values(array_filter(
+        array_map(static fn ($value): string => trim((string) $value), $proxies),
+        static fn (string $value): bool => $value !== ''
+    ));
     $config['mail_transport'] = strtolower(trim((string) $config['mail_transport']));
     if (!in_array($config['mail_transport'], ['mail', 'log'], true)) {
         $config['mail_transport'] = 'mail';
@@ -102,14 +112,35 @@ function stacklight_config(): array
     return $config;
 }
 
+function stacklight_trust_proxy(): bool
+{
+    $config = stacklight_config();
+    if (!$config['trust_proxy']) {
+        return false;
+    }
+    $proxies = $config['trusted_proxies'];
+    if (!is_array($proxies) || $proxies === []) {
+        return false;
+    }
+    $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    if ($remote === '') {
+        return false;
+    }
+    foreach ($proxies as $proxy) {
+        if (is_string($proxy) && hash_equals($proxy, $remote)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function stacklight_is_https(): bool
 {
     $https = strtolower((string) ($_SERVER['HTTPS'] ?? ''));
     if ($https !== '' && $https !== 'off' && $https !== '0') {
         return true;
     }
-    $config = stacklight_config();
-    if ($config['trust_proxy']) {
+    if (stacklight_trust_proxy()) {
         $proto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
         if ($proto === 'https') {
             return true;
@@ -125,36 +156,38 @@ function stacklight_data_dir(array $config): string
         return $dir;
     }
 
-    $candidates = [];
     $configured = trim((string) $config['data_dir']);
-    if ($configured !== '') {
-        $candidates[] = $configured;
+    $candidate = $configured !== ''
+        ? $configured
+        : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'stacklight-data';
+    if (
+        $configured === ''
+        && !is_file($candidate . DIRECTORY_SEPARATOR . 'stacklight.sqlite')
+        && is_file(__DIR__ . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'stacklight.sqlite')
+    ) {
+        throw new RuntimeException('Move the existing data directory outside the web root and configure data_dir');
     }
-    $candidates[] = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'stacklight-data';
-    $candidates[] = __DIR__ . DIRECTORY_SEPARATOR . 'data';
-
-    foreach ($candidates as $candidate) {
-        $candidate = rtrim($candidate, DIRECTORY_SEPARATOR);
-        if (!is_dir($candidate)) {
-            @mkdir($candidate, 0700, true);
+    if (!is_dir($candidate)) {
+        @mkdir($candidate, 0700, true);
+    }
+    $resolved = realpath($candidate);
+    if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
+        throw new RuntimeException('Data directory is not writable');
+    }
+    $path = DIRECTORY_SEPARATOR === '\\' ? strtolower($resolved) : $resolved;
+    $roots = [dirname(__DIR__), (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')];
+    foreach ($roots as $root) {
+        $webRoot = $root === '' ? false : realpath($root);
+        if ($webRoot !== false) {
+            $webRoot = DIRECTORY_SEPARATOR === '\\' ? strtolower($webRoot) : $webRoot;
+            if ($path === $webRoot || str_starts_with($path, rtrim($webRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('Data directory must be outside the web root');
+            }
         }
-        if (!is_dir($candidate) || !is_writable($candidate)) {
-            continue;
-        }
-        $deny = $candidate . DIRECTORY_SEPARATOR . '.htaccess';
-        if (!is_file($deny)) {
-            @file_put_contents(
-                $deny,
-                "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n"
-                . "<IfModule !mod_authz_core.c>\n  Deny from all\n</IfModule>\n",
-                LOCK_EX
-            );
-        }
-        $dir = $candidate;
-        return $dir;
     }
 
-    throw new RuntimeException('Data directory is not writable');
+    $dir = $resolved;
+    return $dir;
 }
 
 function stacklight_db(): PDO
@@ -175,8 +208,8 @@ function stacklight_db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
-    $db->exec('PRAGMA journal_mode = WAL');
     $db->exec('PRAGMA busy_timeout = 5000');
+    $db->exec('PRAGMA journal_mode = WAL');
     $db->exec('PRAGMA foreign_keys = ON');
     stacklight_migrate($db);
 
@@ -316,7 +349,6 @@ function stacklight_fail(int $status, string $code, string $message): void
 
 function stacklight_handle(callable $handler): void
 {
-    ini_set('display_errors', '0');
     try {
         $handler();
     } catch (Throwable $e) {
@@ -405,13 +437,17 @@ function stacklight_json_body(): array
 function stacklight_client_ip(): string
 {
     $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
-    $config = stacklight_config();
-    if ($config['trust_proxy']) {
-        $forwarded = trim((string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
-        if ($forwarded !== '') {
-            $first = trim(explode(',', $forwarded)[0]);
-            if (filter_var($first, FILTER_VALIDATE_IP) !== false) {
-                $remote = $first;
+    if (stacklight_trust_proxy()) {
+        $trusted = stacklight_config()['trusted_proxies'];
+        $chain = explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+        foreach (array_reverse($chain) as $hop) {
+            $hop = trim($hop);
+            if (filter_var($hop, FILTER_VALIDATE_IP) === false) {
+                break;
+            }
+            $remote = $hop;
+            if (!in_array($hop, $trusted, true)) {
+                break;
             }
         }
     }
@@ -422,18 +458,36 @@ function stacklight_ip_hash(string $ip): string
 {
     $config = stacklight_config();
     $salt = trim((string) $config['ip_salt']);
-    if ($salt === '') {
-        $file = stacklight_data_dir($config) . DIRECTORY_SEPARATOR . 'ip-salt';
-        if (is_file($file)) {
-            $salt = trim((string) file_get_contents($file));
-        }
-        if ($salt === '') {
-            $salt = bin2hex(random_bytes(32));
-            @file_put_contents($file, $salt, LOCK_EX);
-            @chmod($file, 0600);
-        }
-    }
+    $salt = $salt !== '' ? $salt : stacklight_persistent_salt($config);
     return hash('sha256', $salt . '|' . $ip);
+}
+
+function stacklight_persistent_salt(array $config): string
+{
+    $path = stacklight_data_dir($config) . DIRECTORY_SEPARATOR . 'ip-salt';
+    $file = @fopen($path, 'c+b');
+    if ($file === false) {
+        throw new RuntimeException('Cannot open IP salt');
+    }
+    try {
+        @chmod($path, 0600);
+        if (!flock($file, LOCK_EX)) {
+            throw new RuntimeException('Cannot lock IP salt');
+        }
+        $salt = trim((string) stream_get_contents($file));
+        if ($salt !== '') {
+            return $salt;
+        }
+        $salt = bin2hex(random_bytes(32));
+        rewind($file);
+        if (!ftruncate($file, 0) || fwrite($file, $salt) !== strlen($salt) || !fflush($file)) {
+            ftruncate($file, 0);
+            throw new RuntimeException('Cannot save IP salt');
+        }
+        return $salt;
+    } finally {
+        fclose($file);
+    }
 }
 
 function stacklight_client_meta(array $data): array
@@ -691,19 +745,53 @@ function stacklight_setting_delete(PDO $db, string $key): void
     $stmt->execute([$key]);
 }
 
+function stacklight_write_transaction(PDO $db, callable $write)
+{
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+        $result = $write();
+        $db->exec('COMMIT');
+        return $result;
+    } catch (Throwable $e) {
+        $db->exec('ROLLBACK');
+        throw $e;
+    }
+}
+
 function stacklight_site_url(array $config): string
 {
     $url = rtrim(trim((string) ($config['newsletter']['site_url'] ?? '')), '/');
     if ($url !== '') {
+        $parts = parse_url($url);
+        $scheme = is_array($parts) ? strtolower((string) ($parts['scheme'] ?? '')) : '';
+        $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
+        $path = is_array($parts) ? (string) ($parts['path'] ?? '') : '';
+        if (
+            !is_array($parts)
+            || !in_array($scheme, ['http', 'https'], true)
+            || $host === ''
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])
+            || ($path !== '' && $path !== '/')
+        ) {
+            throw new RuntimeException('newsletter.site_url is invalid');
+        }
         return $url;
     }
+
     $host = stacklight_host_only((string) ($_SERVER['HTTP_HOST'] ?? ''));
     $host = strtolower((string) preg_replace('/[^a-z0-9.-]/i', '', $host));
-    if ($host !== '' && strpos($host, '.') !== false) {
+    $local = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+        || str_ends_with($host, '.localhost')
+        || str_ends_with($host, '.test');
+    if ($local) {
         $scheme = stacklight_is_https() ? 'https' : 'http';
         return $scheme . '://' . $host;
     }
-    return 'https://stacklight.by';
+
+    throw new RuntimeException('newsletter.site_url must be configured');
 }
 
 function stacklight_from_email(array $config): string
@@ -712,9 +800,14 @@ function stacklight_from_email(array $config): string
     if ($from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL) !== false) {
         return $from;
     }
-    $host = stacklight_host_only((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = '';
+    try {
+        $host = (string) (parse_url(stacklight_site_url($config), PHP_URL_HOST) ?: '');
+    } catch (Throwable $e) {
+        $host = '';
+    }
     $host = strtolower((string) preg_replace('/[^a-z0-9.-]/i', '', $host));
-    if ($host === '' || strpos($host, '.') === false) {
+    if ($host === '') {
         $host = 'stacklight.by';
     }
     return 'no-reply@' . $host;
@@ -905,13 +998,48 @@ function stacklight_welcome_email(int $step, string $unsubscribeUrl): array
     return [$subject, stacklight_email_html('Соберите свой стек за пять минут', $body, $unsubscribeUrl, 'Калькулятор, стеки и бесплатные тарифы'), $text];
 }
 
+function stacklight_send_welcome_step(
+    PDO $db,
+    string $email,
+    int $step,
+    string $unsubscribeToken,
+    string $site
+): bool {
+    $current = $db->prepare(
+        "SELECT id FROM subscribers WHERE email = ? AND status = 'subscribed'
+         AND welcome_step = ? AND unsubscribe_token = ?"
+    );
+    $current->execute([$email, $step - 1, $unsubscribeToken]);
+    $id = $current->fetchColumn();
+    $current->closeCursor();
+    if ($id === false) {
+        return false;
+    }
+
+    $unsubscribeUrl = $site . '/api/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
+    [$subject, $html, $text] = stacklight_welcome_email($step, $unsubscribeUrl);
+    if (!stacklight_send_mail($email, $subject, $html, $text, $unsubscribeUrl)) {
+        return false;
+    }
+
+    $stamp = gmdate('c');
+    $update = $db->prepare(
+        "UPDATE subscribers SET welcome_step = ?, last_sent_at = ?, updated_at = ?
+         WHERE id = ? AND status = 'subscribed' AND welcome_step = ? AND unsubscribe_token = ?"
+    );
+    $update->execute([$step, $stamp, $stamp, $id, $step - 1, $unsubscribeToken]);
+    return true;
+}
+
 function stacklight_public_page(string $title, string $bodyHtml, int $status = 200): void
 {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: no-referrer');
     header('X-Robots-Tag: noindex, nofollow');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     $site = stacklight_site_url(stacklight_config());
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -922,7 +1050,7 @@ function stacklight_public_page(string $title, string $bodyHtml, int $status = 2
         . '.card{max-width:560px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px}'
         . '.brand{display:inline-block;margin-bottom:22px;color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}'
         . '.brand span{color:var(--accent)}h1{margin:0 0 14px;font-size:28px;line-height:1.15}p{margin:0 0 14px;color:var(--muted)}'
-        . 'a.button{display:inline-block;margin-top:8px;padding:11px 18px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}'
+        . 'a.button,button.button{display:inline-block;margin-top:8px;padding:11px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font:inherit;font-weight:600;cursor:pointer}'
         . 'a{color:var(--accent)}.small{font-size:13px}</style></head><body><main class="card">'
         . '<a class="brand" href="' . stacklight_h($site) . '">stacklight<span>.</span></a>'
         . $bodyHtml
@@ -983,20 +1111,123 @@ function stacklight_totp_code(string $secret, ?int $time = null): string
     return str_pad((string) ($value % 1000000), 6, '0', STR_PAD_LEFT);
 }
 
-function stacklight_totp_verify(string $secret, string $code, int $window = 1): bool
+function stacklight_totp_counter(string $secret, string $code, int $window = 1): ?int
 {
     $code = preg_replace('/\D/', '', $code) ?? '';
     if (strlen($code) !== 6) {
-        return false;
+        return null;
     }
     $now = time();
     for ($offset = -$window; $offset <= $window; $offset++) {
-        $expected = stacklight_totp_code($secret, $now + ($offset * 30));
+        $counter = intdiv($now, 30) + $offset;
+        $expected = stacklight_totp_code($secret, $counter * 30);
         if ($expected !== '' && hash_equals($expected, $code)) {
-            return true;
+            return $counter;
         }
     }
-    return false;
+    return null;
+}
+
+function stacklight_totp_verify(string $secret, string $code, int $window = 1): bool
+{
+    return stacklight_totp_counter($secret, $code, $window) !== null;
+}
+
+function stacklight_secret_key(array $config): string
+{
+    $material = trim((string) ($config['secret_key'] ?? ''));
+    if ($material === '') {
+        $material = trim((string) ($config['ip_salt'] ?? ''));
+    }
+    if ($material === '') {
+        $material = stacklight_persistent_salt($config);
+    }
+    return hash('sha256', 'stacklight-secret-v1|' . $material, true);
+}
+
+function stacklight_secret_encrypt(string $plain, array $config): string
+{
+    if ($plain === '' || str_starts_with($plain, 'enc:v1:')) {
+        return $plain;
+    }
+    $key = stacklight_secret_key($config);
+    if (!function_exists('openssl_encrypt')) {
+        throw new RuntimeException('TOTP encryption requires OpenSSL');
+    }
+    $nonce = random_bytes(12);
+    $tag = '';
+    $cipher = openssl_encrypt(
+        $plain,
+        'aes-256-gcm',
+        $key,
+        OPENSSL_RAW_DATA,
+        $nonce,
+        $tag,
+        'stacklight-totp',
+        16
+    );
+    if (!is_string($cipher) || $cipher === '' || strlen($tag) !== 16) {
+        throw new RuntimeException('TOTP encryption failed');
+    }
+    return 'enc:v1:' . base64_encode($nonce . $tag . $cipher);
+}
+
+function stacklight_secret_decrypt(string $value, array $config): string
+{
+    if ($value === '' || !str_starts_with($value, 'enc:v1:')) {
+        return $value;
+    }
+    $key = stacklight_secret_key($config);
+    if ($key === '' || !function_exists('openssl_decrypt')) {
+        return '';
+    }
+    $raw = base64_decode(substr($value, 7), true);
+    if (!is_string($raw) || strlen($raw) < 29) {
+        return '';
+    }
+    $nonce = substr($raw, 0, 12);
+    $tag = substr($raw, 12, 16);
+    $cipher = substr($raw, 28);
+    $plain = openssl_decrypt(
+        $cipher,
+        'aes-256-gcm',
+        $key,
+        OPENSSL_RAW_DATA,
+        $nonce,
+        $tag,
+        'stacklight-totp'
+    );
+    return is_string($plain) ? $plain : '';
+}
+
+function stacklight_totp_secret_get(PDO $db): string
+{
+    $config = stacklight_config();
+    $stored = stacklight_setting_get($db, 'admin_totp_secret');
+    if ($stored === '') {
+        return '';
+    }
+    if (!str_starts_with($stored, 'enc:v1:')) {
+        // Avoid overwriting a secret changed concurrently during this migration.
+        $encrypted = stacklight_secret_encrypt($stored, $config);
+        $stmt = $db->prepare("UPDATE settings SET value = ? WHERE key = 'admin_totp_secret' AND value = ?");
+        $stmt->execute([$encrypted, $stored]);
+        $stored = stacklight_setting_get($db, 'admin_totp_secret');
+    }
+    $secret = stacklight_secret_decrypt($stored, $config);
+    if ($secret === '' || stacklight_base32_decode($secret) === '') {
+        throw new RuntimeException('Stored TOTP secret is unavailable');
+    }
+    return $secret;
+}
+
+function stacklight_totp_secret_set(PDO $db, string $secret): void
+{
+    stacklight_setting_set(
+        $db,
+        'admin_totp_secret',
+        stacklight_secret_encrypt($secret, stacklight_config())
+    );
 }
 
 function stacklight_totp_secret(): string
@@ -1039,4 +1270,36 @@ function stacklight_recovery_verify(array $hashes, string $code): ?int
         }
     }
     return null;
+}
+
+// Call within a write transaction so a code can only be used by one request.
+function stacklight_consume_admin_code(PDO $db, string $code, bool $allowRecovery = true): bool
+{
+    $secret = stacklight_totp_secret_get($db);
+    if ($secret === '') {
+        return false;
+    }
+    $counter = stacklight_totp_counter($secret, $code);
+    if ($counter !== null && $counter > (int) stacklight_setting_get($db, 'admin_totp_last_counter')) {
+        stacklight_setting_set($db, 'admin_totp_last_counter', (string) $counter);
+        return true;
+    }
+    if (!$allowRecovery) {
+        return false;
+    }
+    $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
+    $index = is_array($hashes) ? stacklight_recovery_verify($hashes, $code) : null;
+    if ($index === null) {
+        return false;
+    }
+    array_splice($hashes, $index, 1);
+    stacklight_setting_set($db, 'admin_recovery_hashes', json_encode($hashes, JSON_THROW_ON_ERROR));
+    return true;
+}
+
+function stacklight_clear_admin_2fa(PDO $db): void
+{
+    stacklight_setting_delete($db, 'admin_totp_secret');
+    stacklight_setting_delete($db, 'admin_recovery_hashes');
+    stacklight_setting_delete($db, 'admin_totp_last_counter');
 }

@@ -171,7 +171,7 @@ document.documentElement.classList.add('js');
         </ul>
         <p class="impl-contact">Или напишите на <a href="mailto:hello@stacklight.by?subject=%D0%92%D0%BD%D0%B5%D0%B4%D1%80%D0%B5%D0%BD%D0%B8%D0%B5%20AI">hello@stacklight.by</a>.</p>
       </div>
-      <form class="lead-form" data-lead-form data-endpoint="/api/lead.php" data-email="hello@stacklight.by" novalidate>
+      <form class="lead-form" method="post" data-lead-form data-endpoint="" data-email="hello@stacklight.by" novalidate>
         <div class="lead-form-grid">
           <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
           <label>Email или Telegram<input type="text" name="contact" placeholder="you@company.com" required></label>
@@ -249,7 +249,7 @@ document.documentElement.classList.add('js');
         <a class="footer-newsletter-archive" href="newsletter/index.html">Читать архив выпусков <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
       </div>
       
-<form class="newsletter-form is-compact" data-newsletter data-endpoint="/api/subscribe.php" data-email="hello@stacklight.by" novalidate>
+<form class="newsletter-form is-compact" method="post" data-newsletter data-endpoint="" data-email="hello@stacklight.by" novalidate>
   <label class="sr-only" for="newsletter-email-compact">Email</label>
   <input id="newsletter-email-compact" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-compact">Сайт</label><input id="newsletter-site-compact" type="text" name="website" tabindex="-1" autocomplete="off"></div>

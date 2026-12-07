@@ -29,6 +29,7 @@ from site_lib import (
     price_line,
     reading_label,
     rub_price,
+    safe_url,
     score_bars,
     tool_card,
     tool_mark,
@@ -353,7 +354,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   <h3>{esc(g['title'])}</h3>
   <span class="guide-meta">{reading_label(g['reading'])}</span>
 </a>"""
-    out_url = tool.get("affiliateUrl") or tool["website"]
+    out_url = safe_url(tool.get("affiliateUrl") or tool["website"], external_only=True)
     affiliate = bool(tool.get("affiliateUrl") or tool.get("affiliate"))
     rel = "sponsored nofollow noopener" if affiliate else "noopener"
     disclosure = (
@@ -934,7 +935,7 @@ def contact_page(ctx: Ctx) -> str:
   </div>
   <div class="contact-form-wrap">
     <div><span class="eyebrow">Форма</span><h2>Или напишите здесь.</h2><p>Сообщение придёт в редакцию. Если сервис недоступен, откроется почтовый клиент с готовым письмом.</p></div>
-    <form class="contact-form" data-contact-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
+    <form class="contact-form" method="post" data-contact-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
       <label>Ваше имя<input type="text" name="name" placeholder="Как к вам обращаться" autocomplete="name" required></label>
       <label>Email<input type="email" name="email" placeholder="you@company.com" autocomplete="email" required></label>
       <label>Тема<select name="topic"><option>Предложить инструмент</option><option>Сообщить об ошибке</option><option>Партнёрство</option><option>Другое</option></select></label>
@@ -1476,7 +1477,7 @@ def implementation_page(ctx: Ctx) -> str:
         </ul>
         <p class="impl-contact">Или напишите на <a href="mailto:{esc(email)}?subject={quote('Внедрение AI')}">{esc(email)}</a>.</p>
       </div>
-      <form class="lead-form" data-lead-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
+      <form class="lead-form" method="post" data-lead-form data-endpoint="{esc(endpoint)}" data-email="{esc(email)}" novalidate>
         <div class="lead-form-grid">
           <label>Имя<input type="text" name="name" placeholder="Как к вам обращаться" required></label>
           <label>Email или Telegram<input type="text" name="contact" placeholder="you@company.com" required></label>

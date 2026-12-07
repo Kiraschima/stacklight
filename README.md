@@ -84,7 +84,7 @@ python scripts/check_site.py
 python scripts/check_links.py
 ```
 
-`build.py` полностью пересобирает `docs/`. Файл `.htaccess` генерируется только для обычного домена; для GitHub Pages создаётся заглушка, потому что Pages не читает Apache-правила.
+`build.py` пересобирает `docs/` для GitHub Pages и `dist/` для PHP-хостинга. Для GitHub Pages создаётся заглушка `.htaccess`, потому что Pages не читает Apache-правила.
 
 ## Проверка
 
@@ -108,18 +108,19 @@ python scripts/smoke_test.py
 
 Канонический URL демо — `https://kiraschima.github.io/stacklight`. Он записан в `content/site.json`, поэтому canonical, Open Graph, sitemap и robots указывают на Pages.
 
-Формы на Pages требуют PHP API и на статическом хостинге не работают. Для production верните в `content/site.json` адрес `https://stacklight.by`, пересоберите сайт и выложите `docs/` на hoster.by по [DEPLOY.md](DEPLOY.md).
+На Pages формы открывают письмо в почтовом клиенте. Для отправки через PHP API соберите версию для hoster.by по [DEPLOY.md](DEPLOY.md).
 
 ## Публикация на hoster.by
 
-Production-сборка лежит в `docs/` и рассчитана на Apache/PHP 8.1+. Подробная инструкция — в [DEPLOY.md](DEPLOY.md).
+Production-сборка лежит в `dist/` и рассчитана на Apache и PHP. Подробная инструкция — в [DEPLOY.md](DEPLOY.md).
 
 Коротко:
 
-```bash
+```powershell
+$env:STACKLIGHT_SITE_URL="https://stacklight.by"
 python build.py
 python scripts/check_site.py
-python scripts/check_links.py
+python scripts/check_links.py --docs dist
 
 $env:STACKLIGHT_HOST="ftp.example.com"
 $env:STACKLIGHT_USER="your-login"

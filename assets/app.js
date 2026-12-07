@@ -952,7 +952,7 @@
     var started = Number(form.getAttribute("data-started") || 0);
     var elapsed = started ? Date.now() - started : 1000;
     var hp = form.querySelector('input[name="website"]');
-    var page = window.location.pathname + window.location.search;
+    var page = window.location.pathname;
     return {
       website: hp ? String(hp.value || "").trim() : "",
       elapsed_ms: elapsed,

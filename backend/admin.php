@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/lib.php';
 
+$config = stacklight_config();
+
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
@@ -10,21 +12,24 @@ header('Cache-Control: no-store, max-age=0');
 header('X-Robots-Tag: noindex, nofollow');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    $siteUrl = (string) ($config['newsletter']['site_url'] ?? '');
+    $secureCookie = stacklight_is_https() || str_starts_with($siteUrl, 'https://');
     session_name('stacklight_admin');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/api/',
-        'secure' => stacklight_is_https(),
+        'secure' => $secureCookie,
         'httponly' => true,
         'samesite' => 'Strict',
     ]);
     ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     session_start();
 }
 
 function h($value): string
 {
-    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return stacklight_h($value);
 }
 
 function admin_url(string $view, array $params = []): string
@@ -43,8 +48,8 @@ function admin_csrf(): string
 
 function admin_check_csrf(): void
 {
-    $sent = (string) ($_POST['csrf'] ?? $_GET['csrf'] ?? '');
-    if ($sent === '' || !hash_equals(admin_csrf(), $sent)) {
+    $sent = $_POST['csrf'] ?? '';
+    if (!is_string($sent) || $sent === '' || !hash_equals(admin_csrf(), $sent)) {
         http_response_code(403);
         exit('CSRF check failed');
     }
@@ -54,6 +59,7 @@ function admin_page(string $title, string $body, int $status = 200): void
 {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     $csrf = h(admin_csrf());
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -63,6 +69,7 @@ function admin_page(string $title, string $body, int $status = 200): void
         . '*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}'
         . 'a{color:var(--accent)}header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}'
         . 'header strong{font-size:18px}nav a{margin-right:14px;text-decoration:none;color:var(--ink)}nav a.active{color:var(--accent);font-weight:600}'
+        . 'nav .nav-export{display:inline;margin-right:14px}nav .nav-export button{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}'
         . 'main{max-width:1200px;margin:0 auto;padding:24px}'
         . '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}'
         . '.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}.card b{display:block;font-size:28px}.card span{color:var(--muted)}'
@@ -90,7 +97,6 @@ function admin_page(string $title, string $body, int $status = 200): void
         . '</style></head><body>' . $body . '</body></html>';
 }
 
-$config = stacklight_config();
 $configured = trim((string) $config['admin_token']);
 
 if ($configured === '') {
@@ -98,27 +104,26 @@ if ($configured === '') {
         'Пароль не задан',
         '<main><div class="login"><h1>Пароль не задан</h1>'
         . '<p>Создайте <code>api/config.php</code> или <code>stacklight-config.php</code> вне сайта и задайте <code>admin_token</code> случайной строкой длиной не менее 24 символов.</p>'
-        . '<p class="muted">Файл <code>config.example.php</code> лежит рядом с API и не является действующей конфигурацией.</p>'
+        . '<p class="muted">Образец конфигурации находится в <code>backend/config.example.php</code> в репозитории.</p>'
         . '</div></main>',
         503
     );
     exit;
 }
 
-$db = null;
 try {
     $db = stacklight_db();
+    $totpSecret = stacklight_totp_secret_get($db);
 } catch (Throwable $e) {
-    error_log('Stacklight admin DB error: ' . $e->getMessage());
+    error_log('Stacklight admin setup error: ' . $e->getMessage());
     admin_page(
-        'База недоступна',
-        '<main><div class="login"><h1>База недоступна</h1><p>Проверьте права на каталог <code>stacklight-data</code> и наличие <code>pdo_sqlite</code>.</p></div></main>',
+        'Вход недоступен',
+        '<main><div class="login"><h1>Вход недоступен</h1><p>Проверьте журнал PHP, доступ к базе и настройки шифрования 2FA.</p></div></main>',
         503
     );
     exit;
 }
 
-$totpSecret = trim(stacklight_setting_get($db, 'admin_totp_secret'));
 $loggedIn = !empty($_SESSION['admin']);
 $error = '';
 
@@ -134,6 +139,15 @@ if ($loggedIn) {
     }
 }
 
+if (!$loggedIn && !empty($_SESSION['admin_2fa_pending'])) {
+    $started = (int) ($_SESSION['admin_2fa_started'] ?? 0);
+    if ($started === 0 || time() - $started > 900) {
+        $_SESSION['admin_2fa_pending'] = false;
+        unset($_SESSION['admin_2fa_started']);
+        $error = 'Время на ввод кода истекло. Войдите снова.';
+    }
+}
+
 if (
     !$loggedIn
     && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
@@ -141,7 +155,8 @@ if (
 ) {
     admin_check_csrf();
     $ipHash = stacklight_ip_hash(stacklight_client_ip());
-    $retry = stacklight_rate_limit($db, 'admin_login', $ipHash, 5, 900);
+    [$limit, $window] = stacklight_limit($config, 'admin_login');
+    $retry = stacklight_rate_limit($db, 'admin_login', $ipHash, $limit, $window);
     if ($retry > 0) {
         $error = 'Слишком много попыток. Повторите через ' . max(1, (int) ceil($retry / 60)) . ' мин.';
     } else {
@@ -174,37 +189,24 @@ if (
     && ($_POST['action'] ?? '') === 'verify_2fa'
 ) {
     admin_check_csrf();
+    [$limit, $window] = stacklight_limit($config, 'admin_2fa');
     $retry = stacklight_rate_limit(
         $db,
         'admin_2fa',
         stacklight_ip_hash(stacklight_client_ip()),
-        8,
-        900
+        $limit,
+        $window
     );
     if ($retry > 0) {
         $error = 'Слишком много попыток. Повторите через ' . max(1, (int) ceil($retry / 60)) . ' мин.';
     } else {
         $code = trim((string) ($_POST['code'] ?? ''));
-        $ok = stacklight_totp_verify($totpSecret, $code);
-        if (!$ok) {
-            $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
-            if (is_array($hashes)) {
-                $index = stacklight_recovery_verify($hashes, $code);
-                if ($index !== null) {
-                    array_splice($hashes, $index, 1);
-                    stacklight_setting_set(
-                        $db,
-                        'admin_recovery_hashes',
-                        json_encode(array_values($hashes), JSON_UNESCAPED_UNICODE)
-                    );
-                    $ok = true;
-                }
-            }
-        }
+        $ok = stacklight_write_transaction($db, static fn (): bool => stacklight_consume_admin_code($db, $code));
         if ($ok) {
             session_regenerate_id(true);
             $_SESSION['admin'] = true;
             $_SESSION['admin_2fa_pending'] = false;
+            unset($_SESSION['admin_2fa_started']);
             $_SESSION['last_seen'] = time();
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
             header('Location: admin.php');
@@ -222,6 +224,7 @@ if (
 ) {
     admin_check_csrf();
     $_SESSION['admin_2fa_pending'] = false;
+    unset($_SESSION['admin_2fa_started']);
     header('Location: admin.php');
     exit;
 }
@@ -269,45 +272,52 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     admin_check_csrf();
     $candidate = (string) ($_SESSION['totp_candidate'] ?? '');
     $code = trim((string) ($_POST['code'] ?? ''));
-    if ($candidate === '' || !stacklight_totp_verify($candidate, $code)) {
+    $counter = $candidate === '' ? null : stacklight_totp_counter($candidate, $code);
+    if ($counter === null) {
         $_SESSION['flash'] = 'Код не подошёл. Проверьте время на телефоне и попробуйте снова.';
         $_SESSION['flash_error'] = true;
         header('Location: ' . admin_url('security'));
         exit;
     }
     $codes = stacklight_recovery_codes();
-    stacklight_setting_set($db, 'admin_totp_secret', $candidate);
-    stacklight_setting_set(
-        $db,
-        'admin_recovery_hashes',
-        json_encode(stacklight_recovery_hashes($codes), JSON_UNESCAPED_UNICODE)
-    );
+    $hashes = json_encode(stacklight_recovery_hashes($codes), JSON_THROW_ON_ERROR);
+    $enabled = stacklight_write_transaction($db, static function () use ($db, $candidate, $counter, $hashes): bool {
+        if (stacklight_totp_secret_get($db) !== '') {
+            return false;
+        }
+        stacklight_totp_secret_set($db, $candidate);
+        stacklight_setting_set($db, 'admin_totp_last_counter', (string) $counter);
+        stacklight_setting_set($db, 'admin_recovery_hashes', $hashes);
+        return true;
+    });
     unset($_SESSION['totp_candidate']);
-    $_SESSION['recovery_codes'] = $codes;
-    $_SESSION['flash'] = 'Двухфакторная аутентификация включена. Сохраните резервные коды.';
+    if ($enabled) {
+        $_SESSION['recovery_codes'] = $codes;
+        $_SESSION['flash'] = 'Двухфакторная аутентификация включена. Сохраните резервные коды.';
+    } else {
+        $_SESSION['flash'] = 'Двухфакторная аутентификация уже включена.';
+        $_SESSION['flash_error'] = true;
+    }
     header('Location: ' . admin_url('security'));
     exit;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'disable_2fa') {
     admin_check_csrf();
-    $secret = stacklight_setting_get($db, 'admin_totp_secret');
     $code = trim((string) ($_POST['code'] ?? ''));
-    $ok = $secret !== '' && stacklight_totp_verify($secret, $code);
-    if (!$ok) {
-        $hashes = json_decode(stacklight_setting_get($db, 'admin_recovery_hashes'), true);
-        if (is_array($hashes) && stacklight_recovery_verify($hashes, $code) !== null) {
-            $ok = true;
+    $disabled = stacklight_write_transaction($db, static function () use ($db, $code): bool {
+        if (!stacklight_consume_admin_code($db, $code)) {
+            return false;
         }
-    }
-    if (!$ok) {
+        stacklight_clear_admin_2fa($db);
+        return true;
+    });
+    if (!$disabled) {
         $_SESSION['flash'] = 'Чтобы отключить 2FA, введите текущий код.';
         $_SESSION['flash_error'] = true;
         header('Location: ' . admin_url('security'));
         exit;
     }
-    stacklight_setting_delete($db, 'admin_totp_secret');
-    stacklight_setting_delete($db, 'admin_recovery_hashes');
     $_SESSION['flash'] = 'Двухфакторная аутентификация отключена.';
     header('Location: ' . admin_url('security'));
     exit;
@@ -315,20 +325,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'new_recovery') {
     admin_check_csrf();
-    $secret = stacklight_setting_get($db, 'admin_totp_secret');
     $code = trim((string) ($_POST['code'] ?? ''));
-    if ($secret === '' || !stacklight_totp_verify($secret, $code)) {
+    $codes = stacklight_write_transaction($db, static function () use ($db, $code): array {
+        if (!stacklight_consume_admin_code($db, $code, false)) {
+            return [];
+        }
+        $codes = stacklight_recovery_codes();
+        stacklight_setting_set(
+            $db,
+            'admin_recovery_hashes',
+            json_encode(stacklight_recovery_hashes($codes), JSON_THROW_ON_ERROR)
+        );
+        return $codes;
+    });
+    if ($codes === []) {
         $_SESSION['flash'] = 'Введите текущий код из приложения, чтобы выпустить новые резервные коды.';
         $_SESSION['flash_error'] = true;
         header('Location: ' . admin_url('security'));
         exit;
     }
-    $codes = stacklight_recovery_codes();
-    stacklight_setting_set(
-        $db,
-        'admin_recovery_hashes',
-        json_encode(stacklight_recovery_hashes($codes), JSON_UNESCAPED_UNICODE)
-    );
     $_SESSION['recovery_codes'] = $codes;
     $_SESSION['flash'] = 'Новые резервные коды выпущены. Старые больше не действуют.';
     header('Location: ' . admin_url('security'));
@@ -364,7 +379,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
     exit;
 }
 
-if (isset($_GET['export']) && $_GET['export'] === 'json') {
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && ($_POST['action'] ?? '') === 'export'
+) {
     admin_check_csrf();
     $payload = [
         'exported_at' => gmdate('c'),
@@ -420,7 +438,10 @@ foreach ($labels as $key => $label) {
     $nav .= '<a class="' . ($view === $key ? 'active' : '') . '" href="' . h(admin_url($key)) . '">'
         . h($label) . ' <span class="muted">' . $counts[$key] . '</span></a>';
 }
-$nav .= '<a href="' . h(admin_url($view, ['export' => 'json', 'csrf' => admin_csrf()])) . '">Экспорт JSON</a>';
+$nav .= '<form method="post" action="admin.php" class="nav-export">'
+    . '<input type="hidden" name="action" value="export">'
+    . '<input type="hidden" name="csrf" value="' . h(admin_csrf()) . '">'
+    . '<button type="submit">Экспорт JSON</button></form>';
 
 $header = '<header><strong>Stacklight · панель</strong><nav>' . $nav . '</nav>'
     . '<form method="post" action="admin.php" class="logout"><input type="hidden" name="action" value="logout">'

@@ -9,7 +9,7 @@ $isCli = stacklight_is_cli();
 if (!$isCli) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    $key = trim((string) ($_GET['key'] ?? ''));
+    $key = trim((string) ($_SERVER['HTTP_X_CRON_KEY'] ?? ''));
     $expected = (string) $config['cron_key'];
     if ($expected === '' || $key === '' || !hash_equals($expected, $key)) {
         http_response_code(403);
@@ -50,40 +50,37 @@ $failed = 0;
 $skipped = 0;
 $details = [];
 
-$stmt = $db->query(
+$stmt = $db->prepare(
     "SELECT * FROM subscribers
-     WHERE status = 'subscribed' AND welcome_step BETWEEN 1 AND 2
-     ORDER BY last_sent_at ASC LIMIT 50"
+     WHERE status = 'subscribed'
+       AND (
+           (welcome_step = 0 AND confirmed_at <> '' AND confirmed_at <= ?)
+           OR (welcome_step = 1 AND COALESCE(NULLIF(last_sent_at, ''), NULLIF(confirmed_at, '')) <= ?)
+           OR (welcome_step = 2 AND COALESCE(NULLIF(last_sent_at, ''), NULLIF(confirmed_at, '')) <= ?)
+       )
+     ORDER BY COALESCE(NULLIF(last_sent_at, ''), confirmed_at) ASC LIMIT 50"
 );
+$stmt->execute([gmdate('c', $now - 300), gmdate('c', $now - 86400), gmdate('c', $now - 259200)]);
 $subscribers = $stmt->fetchAll();
 
 foreach ($subscribers as $subscriber) {
     $step = (int) $subscriber['welcome_step'];
     $nextStep = $step + 1;
-    $delayHours = $nextStep === 2 ? 24 : 72;
-    $lastSent = strtotime((string) $subscriber['last_sent_at']);
-    if ($lastSent === false) {
-        $lastSent = strtotime((string) $subscriber['confirmed_at']);
-    }
-    if ($lastSent === false || $now < $lastSent + ($delayHours * 3600)) {
-        $skipped++;
-        continue;
-    }
-
     $unsubscribeToken = trim((string) $subscriber['unsubscribe_token']);
     if ($unsubscribeToken === '') {
         $unsubscribeToken = stacklight_token();
-        $update = $db->prepare('UPDATE subscribers SET unsubscribe_token = ? WHERE id = ?');
-        $update->execute([$unsubscribeToken, (int) $subscriber['id']]);
-    }
-    $unsubscribeUrl = $site . '/api/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
-    [$subject, $html, $text] = stacklight_welcome_email($nextStep, $unsubscribeUrl);
-
-    if (stacklight_send_mail((string) $subscriber['email'], $subject, $html, $text, $unsubscribeUrl)) {
         $update = $db->prepare(
-            'UPDATE subscribers SET welcome_step = ?, last_sent_at = ?, updated_at = ? WHERE id = ?'
+            "UPDATE subscribers SET unsubscribe_token = ?
+             WHERE id = ? AND status = 'subscribed' AND unsubscribe_token = ''"
         );
-        $update->execute([$nextStep, gmdate('c'), gmdate('c'), (int) $subscriber['id']]);
+        $update->execute([$unsubscribeToken, (int) $subscriber['id']]);
+        if ($update->rowCount() !== 1) {
+            $skipped++;
+            continue;
+        }
+    }
+
+    if (stacklight_send_welcome_step($db, (string) $subscriber['email'], $nextStep, $unsubscribeToken, $site)) {
         $sent++;
         $details[] = ['email' => $subscriber['email'], 'step' => $nextStep, 'status' => 'sent'];
     } else {
@@ -118,6 +115,5 @@ if ($isCli) {
         'failed' => $failed,
         'skipped' => $skipped,
         'pruned' => $pruned,
-        'details' => $details,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }

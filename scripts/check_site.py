@@ -17,6 +17,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build import API_FILES, load_site  # noqa: E402
+
 TOOL_REQUIRED = (
     "slug",
     "name",
@@ -131,11 +134,10 @@ def unique_slugs(items: list[dict], label: str, errors: list[str]) -> set[str]:
     return seen
 
 
-def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
+def check_content(content: Path, site: dict) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     counts: dict[str, int] = {}
 
-    site = load_json(content / "site.json")
     categories = load_json(content / "categories.json")
     tools = load_json(content / "tools.json")
     glossary = load_json(content / "glossary.json")
@@ -390,7 +392,7 @@ def check_content(content: Path) -> tuple[list[str], dict[str, int]]:
     return errors, counts
 
 
-def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
+def check_docs(docs: Path, counts: dict[str, int], site: dict, static_demo: bool) -> list[str]:
     errors: list[str] = []
     base = str(site.get("url", "")).rstrip("/")
     if not docs.is_dir():
@@ -424,12 +426,6 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
         "rss.xml",
         "robots.txt",
         ".htaccess",
-        "api/lib.php",
-        "api/subscribe.php",
-        "api/lead.php",
-        "api/contact.php",
-        "api/admin.php",
-        "api/.htaccess",
     )
     for name in required_files:
         if not (docs / name).is_file():
@@ -566,13 +562,15 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
         errors.append("docs: нет .htaccess — сайт не получит HTTPS/www-редиректы и 404")
 
     api_dir = docs / "api"
-    if api_dir.is_dir():
-        for secret in ("config.php", "stacklight-config.php", "data"):
-            if (api_dir / secret).exists():
-                errors.append(f"docs/api: секрет или база {secret} попали в сборку")
-        for pattern in ("*.sqlite", "*.sqlite3", "*.db"):
-            if any(api_dir.glob(pattern)):
-                errors.append(f"docs/api: база {pattern} попала в сборку")
+    if static_demo:
+        if api_dir.exists() or any(path.suffix.lower() == ".php" for path in docs.rglob("*")):
+            errors.append("Статическая сборка содержит PHP или каталог API.")
+        if any(re.search(r'data-endpoint="[^"]+"', page.read_text(encoding="utf-8")) for page in html_files):
+            errors.append("Статическая сборка содержит активный адрес API в форме.")
+    elif api_dir.is_dir():
+        published = {entry.name for entry in api_dir.iterdir() if entry.is_file()}
+        if published != API_FILES or any(entry.is_dir() for entry in api_dir.iterdir()):
+            errors.append("Состав каталога API отличается от списка файлов для публикации.")
         api_htaccess = api_dir / ".htaccess"
         if api_htaccess.is_file():
             api_rules = api_htaccess.read_text(encoding="utf-8")
@@ -580,7 +578,10 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
                 if marker not in api_rules:
                     errors.append(f"docs/api/.htaccess: нет защиты «{marker}»")
 
-    if (docs / "CNAME").exists():
+    else:
+        errors.append("В production-сборке нет каталога API.")
+
+    if (docs / "CNAME").exists() and not static_demo:
         errors.append("docs: CNAME не нужен на hoster.by")
 
     index_path = docs / "index.html"
@@ -618,14 +619,14 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--content", default="content")
-    parser.add_argument("--docs", default="docs")
+    parser.add_argument("--docs")
     args = parser.parse_args()
 
     content = Path(args.content).resolve()
-    docs = Path(args.docs).resolve()
-    site = load_json(content / "site.json")
-    errors, counts = check_content(content)
-    errors += check_docs(docs, counts, site)
+    site, static_demo = load_site(content / "site.json")
+    docs = Path(args.docs or ("docs" if static_demo else "dist")).resolve()
+    errors, counts = check_content(content, site)
+    errors += check_docs(docs, counts, site, static_demo)
     html_count = len(list(docs.rglob("*.html"))) if docs.is_dir() else 0
     print(
         "content: "

@@ -27,65 +27,42 @@ stacklight_handle(static function (): void {
     $doubleOptIn = (bool) $config['newsletter']['double_opt_in'];
     $site = stacklight_site_url($config);
 
-    $stmt = $db->prepare('SELECT * FROM subscribers WHERE email = ?');
-    $stmt->execute([$email]);
-    $existing = $stmt->fetch();
-
-    if ($existing && (string) $existing['status'] === 'subscribed') {
-        $stmt = $db->prepare(
-            'UPDATE subscribers SET source = ?, page = ?, updated_at = ? WHERE id = ?'
-        );
-        $stmt->execute([$source, $meta['page'], $now, (int) $existing['id']]);
-        stacklight_json(200, [
-            'ok' => true,
-            'status' => 'subscribed',
-            'message' => 'Вы уже подписаны на рассылку Stacklight.',
-        ]);
-    }
-
     $confirmToken = stacklight_token();
     $unsubscribeToken = stacklight_token();
-    $confirmExpires = gmdate('c', time() + 172800);
-    $confirmHash = stacklight_token_hash($confirmToken);
+    $status = $doubleOptIn ? 'pending' : 'subscribed';
+    $confirmHash = $doubleOptIn ? stacklight_token_hash($confirmToken) : '';
+    $confirmExpires = $doubleOptIn ? gmdate('c', time() + 172800) : '';
+    $confirmedAt = $doubleOptIn ? '' : $now;
 
-    if ($existing) {
-        $stmt = $db->prepare(
-            'UPDATE subscribers
-             SET source = ?, page = ?, status = \'pending\', confirm_hash = ?,
-                 confirm_expires_at = ?, unsubscribe_token = ?, confirmed_at = \'\',
-                 welcome_step = 0, last_sent_at = \'\', updated_at = ?
-             WHERE id = ?'
-        );
-        $stmt->execute([
-            $source,
-            $meta['page'],
-            $confirmHash,
-            $confirmExpires,
-            $unsubscribeToken,
-            $now,
-            (int) $existing['id'],
+    $stmt = $db->prepare(
+        'INSERT INTO subscribers
+            (email, source, page, status, confirm_hash, confirm_expires_at, unsubscribe_token,
+             confirmed_at, welcome_step, last_sent_at, ip_hash, user_agent, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, \'\', ?, ?, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET
+            source = excluded.source, page = excluded.page, status = excluded.status,
+            confirm_hash = excluded.confirm_hash, confirm_expires_at = excluded.confirm_expires_at,
+            unsubscribe_token = excluded.unsubscribe_token, confirmed_at = excluded.confirmed_at,
+            welcome_step = excluded.welcome_step, last_sent_at = excluded.last_sent_at,
+            ip_hash = excluded.ip_hash, user_agent = excluded.user_agent, updated_at = excluded.updated_at
+         WHERE subscribers.status <> \'subscribed\'
+           AND (excluded.status = \'subscribed\' OR subscribers.status <> \'pending\' OR subscribers.updated_at <= ?)'
+    );
+    $stmt->execute([
+        $email, $source, $meta['page'], $status, $confirmHash, $confirmExpires, $unsubscribeToken,
+        $confirmedAt, $meta['ip_hash'], $meta['user_agent'], $now, $now,
+        gmdate('c', time() - 600),
+    ]);
+
+    $message = $doubleOptIn
+        ? 'Спасибо! Если адрес ещё не подтверждён, мы отправили письмо — проверьте почту.'
+        : 'Спасибо! Подписка оформлена.';
+    if ($stmt->rowCount() === 0) {
+        stacklight_json(200, [
+            'ok' => true,
+            'status' => $status,
+            'message' => $message,
         ]);
-        $subscriberId = (int) $existing['id'];
-    } else {
-        $stmt = $db->prepare(
-            'INSERT INTO subscribers
-                (email, source, page, status, confirm_hash, confirm_expires_at,
-                 unsubscribe_token, welcome_step, ip_hash, user_agent, created_at, updated_at)
-             VALUES (?, ?, ?, \'pending\', ?, ?, ?, 0, ?, ?, ?, ?)'
-        );
-        $stmt->execute([
-            $email,
-            $source,
-            $meta['page'],
-            $confirmHash,
-            $confirmExpires,
-            $unsubscribeToken,
-            $meta['ip_hash'],
-            $meta['user_agent'],
-            $now,
-            $now,
-        ]);
-        $subscriberId = (int) $db->lastInsertId();
     }
 
     $unsubscribeUrl = $site . '/api/unsubscribe.php?token=' . rawurlencode($unsubscribeToken);
@@ -94,9 +71,11 @@ stacklight_handle(static function (): void {
         $confirmUrl = $site . '/api/confirm.php?token=' . rawurlencode($confirmToken);
         [$subject, $html, $text] = stacklight_confirmation_email($confirmUrl, $unsubscribeUrl);
         if (!stacklight_send_mail($email, $subject, $html, $text, $unsubscribeUrl)) {
+            $retry = $db->prepare("UPDATE subscribers SET updated_at = ? WHERE confirm_hash = ? AND status = 'pending'");
+            $retry->execute([gmdate('c', time() - 600), $confirmHash]);
             stacklight_notify(
                 'Stacklight: не удалось отправить подтверждение подписки',
-                "Email: {$email}\nID: {$subscriberId}\nИсточник: {$source}\nПроверьте mail_transport, from_email и почтовый сервер."
+                "Email: {$email}\nИсточник: {$source}\nПроверьте mail_transport, from_email и почтовый сервер."
             );
             stacklight_fail(
                 503,
@@ -105,31 +84,17 @@ stacklight_handle(static function (): void {
             );
         }
 
-        stacklight_json(200, [
-            'ok' => true,
-            'status' => 'pending',
-            'message' => 'Проверьте почту: мы отправили письмо для подтверждения подписки.',
-        ]);
+    } else {
+        stacklight_send_welcome_step($db, $email, 1, $unsubscribeToken, $site);
+        stacklight_notify(
+            'Stacklight: новая подписка',
+            "Email: {$email}\nИсточник: {$source}\nСтраница: {$meta['page']}\nДата: {$now}"
+        );
     }
-
-    $stmt = $db->prepare(
-        'UPDATE subscribers
-         SET status = \'subscribed\', confirmed_at = ?, confirm_hash = \'\',
-             confirm_expires_at = \'\', welcome_step = 1, last_sent_at = ?, updated_at = ?
-         WHERE id = ?'
-    );
-    $stmt->execute([$now, $now, $now, $subscriberId]);
-
-    [$subject, $html, $text] = stacklight_welcome_email(1, $unsubscribeUrl);
-    stacklight_send_mail($email, $subject, $html, $text, $unsubscribeUrl);
-    stacklight_notify(
-        'Stacklight: новая подписка',
-        "Email: {$email}\nИсточник: {$source}\nСтраница: {$meta['page']}\nДата: {$now}"
-    );
 
     stacklight_json(200, [
         'ok' => true,
-        'status' => 'subscribed',
-        'message' => 'Спасибо! Подписка оформлена.',
+        'status' => $status,
+        'message' => $message,
     ]);
 });

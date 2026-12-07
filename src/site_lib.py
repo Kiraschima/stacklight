@@ -815,7 +815,7 @@ def newsletter_form(ctx: Ctx, compact: bool = False) -> str:
     email = ctx.site.get("contactEmail", "")
     cls = "newsletter-form is-compact" if compact else "newsletter-form"
     return f"""
-<form class="{cls}" data-newsletter data-endpoint="{esc(ctx.site.get('monetization', {}).get('newsletterEndpoint', ''))}" data-email="{esc(email)}" novalidate>
+<form class="{cls}" method="post" data-newsletter data-endpoint="{esc(ctx.site.get('monetization', {}).get('newsletterEndpoint', ''))}" data-email="{esc(email)}" novalidate>
   <label class="sr-only" for="newsletter-email-{ 'compact' if compact else 'main' }">Email</label>
   <input id="newsletter-email-{ 'compact' if compact else 'main' }" type="email" name="email" placeholder="you@company.com" autocomplete="email" required>
   <div class="hp-field" aria-hidden="true"><label for="newsletter-site-{ 'compact' if compact else 'main' }">Сайт</label><input id="newsletter-site-{ 'compact' if compact else 'main' }" type="text" name="website" tabindex="-1" autocomplete="off"></div>
@@ -1026,6 +1026,25 @@ def score_bars(tool: dict) -> str:
 # ----------------------------- Markdown -----------------------------
 
 
+def safe_url(url: str, *, external_only: bool = False) -> str:
+    """Allow only http(s), mailto and relative links.
+
+    Control characters and whitespace are stripped before the scheme check so
+    that tricks such as ``java\\nscript:`` cannot bypass it.
+    """
+    value = url.strip()
+    probe = re.sub(r"[\s\x00-\x1f\x7f]+", "", value).lower()
+    match = re.match(r"^([a-z][a-z0-9+.-]*):", probe)
+    if match:
+        scheme = match.group(1)
+        allowed = {"http", "https"} if external_only else {"http", "https", "mailto"}
+        if scheme not in allowed:
+            return "#"
+    elif external_only:
+        return "#"
+    return value
+
+
 def inline_md(text: str) -> str:
     code_tokens: list[str] = []
 
@@ -1040,9 +1059,7 @@ def inline_md(text: str) -> str:
 
     def link(match: re.Match) -> str:
         label = match.group(1)
-        url = match.group(2).strip()
-        if re.match(r"^(?:javascript|data|vbscript):", url, re.IGNORECASE):
-            url = "#"
+        url = safe_url(match.group(2))
         return f'<a href="{url}">{label}</a>'
 
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)

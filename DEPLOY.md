@@ -1,8 +1,6 @@
 # Публикация Stacklight на hoster.by
 
-> Перед production-деплоем верните в `content/site.json` поле `url` на `https://stacklight.by` и пересоберите сайт: сейчас там стоит адрес GitHub Pages, поэтому `.htaccess` создаётся как заглушка.
-
-Production-сборка — папка `docs/`. Она рассчитана на Apache, PHP 8.1+ и тариф «Лайт»: 5 сайтов, 3 ГБ NVMe, почта на домене и бесплатный Let's Encrypt. Корень сайта на hoster.by — `public_html/` (симлинк `www/`).
+Для hoster.by собирайте сайт с `STACKLIGHT_SITE_URL=https://stacklight.by`. Файлы для Apache и PHP появятся в `dist/`. Корень сайта на хостинге — `public_html/` (симлинк `www/`).
 
 ## 1. Домен и площадка
 
@@ -11,19 +9,20 @@ Production-сборка — папка `docs/`. Она рассчитана на
 3. Включите Let's Encrypt для основного домена и `www`-версии.
 4. DNS: оставьте серверы hoster.by или пропишите A-запись на IP хостинга.
 
-`docs/.htaccess` из сборки делает `http → https`, `www → без www`, перенаправляет зеркала на основной домен, отдаёт `404.html`, включает gzip, кэш и security-заголовки.
+`dist/.htaccess` перенаправляет на HTTPS и канонический домен, отдаёт `404.html`, включает gzip, кэш и заголовки безопасности. Если TLS завершается на локальном nginx, он должен заменять заголовок `X-Forwarded-Proto` своим значением. Для прокси на другом сервере настройте передачу признака HTTPS в конфигурации виртуального хоста Apache. [Руководство Apache](https://httpd.apache.org/docs/2.4/rewrite/remapping.html)
 
 ## 2. Сборка и проверка
 
-```bash
+```powershell
+$env:STACKLIGHT_SITE_URL="https://stacklight.by"
 python build.py
 python scripts/check_site.py
-python scripts/check_links.py
+python scripts/check_links.py --docs dist
 ```
 
 ## 3. PHP и API
 
-В панели hoster.by выберите PHP 8.1+ и включите `pdo_sqlite`. Создайте `stacklight-config.php` рядом с `public_html` по образцу `backend/config.example.php`.
+В панели hoster.by выберите поддерживаемую версию PHP и включите `pdo_sqlite` и `openssl`. Создайте `stacklight-config.php` рядом с `public_html` по образцу `backend/config.example.php`.
 
 Задайте:
 
@@ -34,7 +33,7 @@ python scripts/check_links.py
 
 Если положить файл рядом с сайтом нельзя, используйте `public_html/api/config.php` — он закрыт `.htaccess`.
 
-Права на запись нужны для `stacklight-data/` (API создаст его сам). Не размещайте базу внутри `public_html` без защиты: `.htaccess` в `api/` уже запрещает `.sqlite`, `config.php` и каталоги данных.
+PHP должен иметь права записи в `stacklight-data/` вне `public_html`. Если существующая установка хранит данные в `api/data/`, перенесите весь каталог при остановленных запросах и cron, включая `ip-salt` и файлы SQLite, и укажите новый абсолютный путь в `data_dir`.
 
 ## 4. Выгрузка
 
@@ -64,12 +63,12 @@ python scripts/deploy.py --protocol sftp --port 22 --remote-dir /public_html
 
 FTPS проверяет TLS-сертификат, SFTP — SSH-ключ хоста. Скрипт не отключает эти проверки. Если ключ лежит в отдельном файле, укажите `STACKLIGHT_KNOWN_HOSTS`.
 
-Скрипт не удаляет файлы на сервере. Если нужно убрать устаревшие страницы, очистите `public_html` в панели или через SSH перед первой выгрузкой.
+Старые файлы на сервере остаются после выгрузки. Удаляйте устаревшие файлы выборочно, сохраняя конфигурацию и данные.
 
 ## 5. Проверка после выгрузки
 
 - основной домен открывается по HTTPS;
-- `http://` и `www` отдают 301 на канонический адрес;
+- `http://` и `www` перенаправляют на канонический HTTPS-адрес;
 - зеркала отдают 301 на основной домен;
 - несуществующая страница показывает `404.html`;
 - `sitemap.xml` и `robots.txt` доступны, а `.htaccess` — нет;
@@ -94,12 +93,15 @@ FTPS проверяет TLS-сертификат, SFTP — SSH-ключ хост
 
 ## Обновление сайта
 
-```bash
+```powershell
+$env:STACKLIGHT_SITE_URL="https://stacklight.by"
 python build.py
 python scripts/check_site.py
-python scripts/check_links.py
-git add -A
-git commit -m "content: update catalog"
-git push
+python scripts/check_links.py --docs dist
 python scripts/deploy.py --indexnow
 ```
+
+Правки для GitHub Pages публикуются из `docs/`. Перед коммитом соберите демо без `STACKLIGHT_SITE_URL`. Git игнорирует `dist/`, `backups/`, `*.sqlite`, `*-wal`, `*-shm`, `mail.log`
+и конфиги — они перечислены в `.gitignore`. Не используйте `git add -f` для
+этих файлов и не храните резервные копии внутри репозитория: в снимке есть
+персональные данные и секрет 2FA.

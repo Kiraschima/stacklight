@@ -3,6 +3,8 @@
 By default the script sends only requests that the API rejects before writing:
 wrong method, wrong content type, honeypot spam and invalid fields. Use
 ``--rate-limit`` to additionally check the limiter on a staging copy.
+Use ``--mail-log`` with a disposable local database and log mail transport
+to verify the subscription lifecycle.
 
 Usage:
     python scripts/test_api.py http://127.0.0.1:8080
@@ -15,6 +17,9 @@ import json
 import sys
 import urllib.error
 import urllib.request
+import uuid
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
 
 DEFAULT_BASE = "http://127.0.0.1:8080"
 
@@ -48,8 +53,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", nargs="?", default=DEFAULT_BASE, help="site root or local PHP server")
     parser.add_argument("--rate-limit", action="store_true", help="also test the subscribe limiter")
+    parser.add_argument("--mail-log", type=Path, help="mail.log from a disposable local API")
     parser.add_argument("--timeout", type=float, default=15.0)
     args = parser.parse_args()
+    if args.mail_log and urlsplit(args.base).hostname not in ("127.0.0.1", "::1", "localhost"):
+        parser.error("--mail-log requires a local API")
 
     failures = 0
     checks = 0
@@ -125,6 +133,63 @@ def main() -> int:
 
     status, text = request(args.base, "/api/admin.php", timeout=args.timeout)
     check("admin: reachable", status in (200, 503), f"status={status} body={text[:200]}")
+
+    status, text = request(args.base, "/api/unsubscribe.php?token=invalid", timeout=args.timeout)
+    check("unsubscribe: invalid token rejected", status == 400, f"status={status} body={text[:200]}")
+
+    status, text = request(args.base, "/api/backup.php?key=test", timeout=args.timeout)
+    check("backup: query key not accepted", status in (403, 404), f"status={status} body={text[:200]}")
+
+    status, text = request(args.base, "/api/cron.php?key=test", timeout=args.timeout)
+    check("cron: query key not accepted", status == 403, f"status={status} body={text[:200]}")
+
+    if args.mail_log:
+        email = f"stacklight-test-{uuid.uuid4().hex}@example.test"
+
+        def messages() -> list[dict]:
+            if not args.mail_log.is_file():
+                return []
+            entries = (json.loads(line) for line in args.mail_log.read_text(encoding="utf-8").splitlines())
+            return [entry for entry in entries if entry.get("to") == email]
+
+        for _ in range(2):
+            status, body = request(
+                args.base, "/api/subscribe.php", method="POST",
+                body=json_body({"email": email, "elapsed_ms": 2000}), timeout=args.timeout,
+            )
+            check("subscribe: returns pending for a request or retry", status == 200 and '"pending"' in body)
+        mail = messages()
+        check("subscribe: sends a single confirmation email during cooldown", len(mail) == 1)
+
+        if mail:
+            confirm = next(
+                (urlsplit(word) for word in mail[0]["text"].split() if "/api/confirm.php?" in word),
+                None,
+            )
+            check("subscribe: confirmation link is included", confirm is not None)
+            if confirm is not None:
+                status, body = request(args.base, f"{confirm.path}?{confirm.query}", timeout=args.timeout)
+                check("confirm: GET displays a form without sending mail", status == 200 and '<form method="post"' in body and len(messages()) == 1)
+                status, _ = request(
+                    args.base, confirm.path, method="POST", body=confirm.query.encode("ascii"),
+                    content_type="application/x-www-form-urlencoded", timeout=args.timeout,
+                )
+                check("confirm: POST sends the welcome email", status == 200 and len(messages()) == 2)
+                status, _ = request(
+                    args.base, confirm.path, method="POST", body=confirm.query.encode("ascii"),
+                    content_type="application/x-www-form-urlencoded", timeout=args.timeout,
+                )
+                check("confirm: resubmission does not resend the welcome email", status == 200 and len(messages()) == 2)
+
+            unsubscribe = urlsplit(mail[0]["unsubscribe"])
+            status, body = request(args.base, f"{unsubscribe.path}?{unsubscribe.query}", timeout=args.timeout)
+            check("unsubscribe: GET displays a form", status == 200 and '<form method="post"' in body)
+            status, body = request(
+                args.base, f"{unsubscribe.path}?{unsubscribe.query}", method="POST",
+                body=urlencode({"List-Unsubscribe": "One-Click"}).encode("ascii"),
+                content_type="application/x-www-form-urlencoded", timeout=args.timeout,
+            )
+            check("unsubscribe: one-click POST succeeds", status == 200 and "Вы отписаны" in body)
 
     if args.rate_limit:
         got_429 = False

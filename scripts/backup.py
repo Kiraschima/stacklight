@@ -1,8 +1,8 @@
 """Download and verify a Stacklight SQLite backup.
 
-The API exposes a consistent snapshot via ``/api/backup.php?key=...`` (the
-endpoint uses SQLite ``VACUUM INTO``). Configure ``backup_key`` in the server
-config and keep it out of shell history where possible.
+The API exposes a consistent snapshot via ``/api/backup.php`` (the endpoint
+uses SQLite ``VACUUM INTO``). Configure ``backup_key`` in the server config
+and pass it in the ``X-Backup-Key`` header; the key is never put into a URL.
 
 Examples:
     python scripts/backup.py --url https://stacklight.by/api/backup.php
@@ -15,49 +15,61 @@ import argparse
 import datetime as dt
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_URL = "https://stacklight.by/api/backup.php"
 
 
-def download(url: str, key: str, target: Path) -> str:
-    query = urllib.parse.urlencode({"key": key})
-    separator = "&" if "?" in url else "?"
+class RejectRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def download(url: str, key: str, target: Path) -> None:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.fragment:
+        raise SystemExit("Backup URL must be a direct HTTPS endpoint without credentials or a fragment")
     request = urllib.request.Request(
-        f"{url}{separator}{query}",
+        url,
         headers={
             "Accept": "application/vnd.sqlite3, application/octet-stream",
             "User-Agent": "Stacklight-Backup/1.0",
+            "X-Backup-Key": key,
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = response.read()
-            disposition = response.headers.get("Content-Disposition", "")
+        opener = urllib.request.build_opener(RejectRedirects())
+        with opener.open(request, timeout=120) as response:
+            header = response.read(16)
+            if header != b"SQLite format 3\x00":
+                raise SystemExit("Backup request returned something that is not SQLite")
+            with target.open("wb") as handle:
+                handle.write(header)
+                shutil.copyfileobj(response, handle, length=1024 * 1024)
     except urllib.error.HTTPError as exc:
         raise SystemExit(f"Backup request failed: HTTP {exc.code}") from exc
     except urllib.error.URLError as exc:
         raise SystemExit(f"Backup request failed: {exc.reason}") from exc
-    if not data.startswith(b"SQLite format 3\x00"):
-        raise SystemExit("Backup request returned something that is not SQLite")
-    target.write_bytes(data)
-    match = re.search(r'filename="([^"]+)"', disposition)
-    return match.group(1) if match else target.name
 
 
 def verify(path: Path) -> str:
     if not path.is_file() or path.stat().st_size < 512:
         raise SystemExit(f"Backup is empty: {path}")
-    if path.read_bytes()[:16] != b"SQLite format 3\x00":
-        raise SystemExit(f"Not a SQLite database: {path}")
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    with path.open("rb") as handle:
+        if handle.read(16) != b"SQLite format 3\x00":
+            raise SystemExit(f"Not a SQLite database: {path}")
+    # as_uri() percent-encodes spaces and Cyrillic characters, which the
+    # sqlite3 URI parser needs on Windows and OneDrive paths.
+    uri = f"{path.resolve().as_uri()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
     try:
         integrity = conn.execute("PRAGMA integrity_check").fetchone()
         if not integrity or integrity[0] != "ok":
@@ -99,23 +111,29 @@ def main() -> int:
             "Set STACKLIGHT_BACKUP_KEY or pass --key. The key is configured as backup_key on the server."
         )
 
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    args.out_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     target = args.out_dir / f"stacklight-{stamp}.sqlite"
-    fd, temp_name = tempfile.mkstemp(prefix="stacklight-backup-", suffix=".sqlite")
+    fd, temp_name = tempfile.mkstemp(prefix=".stacklight-backup-", suffix=".tmp", dir=args.out_dir)
     os.close(fd)
     temp = Path(temp_name)
     try:
         download(args.url, args.key, temp)
         details = verify(temp)
         temp.replace(target)
+        target.chmod(0o600)
     finally:
         temp.unlink(missing_ok=True)
 
     removed = 0
     cutoff = dt.datetime.now().timestamp() - max(1, args.keep) * 86400
     for old in args.out_dir.glob("stacklight-*.sqlite"):
-        if old != target and old.stat().st_mtime < cutoff:
+        if (
+            re.fullmatch(r"stacklight-\d{8}-\d{6}(?:-\d{6})?\.sqlite", old.name)
+            and not old.is_symlink()
+            and old.is_file()
+            and old.stat().st_mtime < cutoff
+        ):
             old.unlink(missing_ok=True)
             removed += 1
 

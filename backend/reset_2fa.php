@@ -9,6 +9,5 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/lib.php';
 
 $db = stacklight_db();
-stacklight_setting_delete($db, 'admin_totp_secret');
-stacklight_setting_delete($db, 'admin_recovery_hashes');
+stacklight_write_transaction($db, static fn () => stacklight_clear_admin_2fa($db));
 echo '2FA disabled for the admin panel.' . PHP_EOL;
