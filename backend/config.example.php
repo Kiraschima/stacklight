@@ -56,6 +56,7 @@ return [
         'subscribe' => [5, 600],
         'lead' => [3, 3600],
         'contact' => [5, 3600],
+        'metrics' => [60, 600],
         'admin_login' => [5, 900],
         'admin_2fa' => [8, 900],
     ],

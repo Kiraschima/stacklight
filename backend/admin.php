@@ -74,6 +74,7 @@ function admin_page(string $title, string $body, int $status = 200): void
         . '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}'
         . '.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}.card b{display:block;font-size:28px}.card span{color:var(--muted)}'
         . 'table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:14px}'
+        . '.table-scroll{overflow-x:auto}'
         . 'th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line)}th{background:#efe7d7;white-space:nowrap}'
         . 'td.message{white-space:pre-wrap;max-width:460px;overflow-wrap:anywhere}'
         . '.muted{color:var(--muted);font-size:12px}.status{display:inline-block;padding:2px 8px;border-radius:999px;background:#e5ddc9;font-size:12px}'
@@ -397,7 +398,7 @@ if (
 }
 
 $view = (string) ($_GET['view'] ?? 'leads');
-if (!in_array($view, ['leads', 'messages', 'subscribers', 'security'], true)) {
+if (!in_array($view, ['leads', 'messages', 'subscribers', 'stats', 'security'], true)) {
     $view = 'leads';
 }
 $flash = (string) ($_SESSION['flash'] ?? '');
@@ -421,6 +422,7 @@ $labels = [
     'leads' => 'Заявки',
     'messages' => 'Сообщения',
     'subscribers' => 'Подписчики',
+    'stats' => 'Статистика',
     'security' => 'Безопасность',
 ];
 
@@ -436,7 +438,7 @@ if ($view === 'leads') {
 $nav = '';
 foreach ($labels as $key => $label) {
     $nav .= '<a class="' . ($view === $key ? 'active' : '') . '" href="' . h(admin_url($key)) . '">'
-        . h($label) . ' <span class="muted">' . $counts[$key] . '</span></a>';
+        . h($label) . (isset($counts[$key]) ? ' <span class="muted">' . $counts[$key] . '</span>' : '') . '</a>';
 }
 $nav .= '<form method="post" action="admin.php" class="nav-export">'
     . '<input type="hidden" name="action" value="export">'
@@ -457,6 +459,43 @@ $body .= '<div class="cards">'
     . '<div class="card"><b>' . $counts['subscribers'] . '</b><span>активных подписчиков</span></div>'
     . '<div class="card"><b>' . $counts['pending'] . '</b><span>ждут подтверждения</span></div>'
     . '</div>';
+
+if ($view === 'stats') {
+    $metricLabels = [
+        'quiz_complete' => 'Завершения подбора',
+        'quiz_tool_click' => 'Переходы к инструментам',
+        'search_no_results' => 'Поиски без результатов',
+        'signup_confirmed' => 'Подтверждённые подписки',
+    ];
+    $days = [];
+    $metrics = $db->query(
+        "SELECT day, event, count FROM daily_metrics WHERE day BETWEEN date('now', '-29 days') AND date('now') ORDER BY day DESC"
+    );
+    foreach ($metrics as $metric) {
+        $days[$metric['day']][$metric['event']] = (int) $metric['count'];
+    }
+
+    $body .= '<h1>Статистика за 30 дней</h1>';
+    if (!$days) {
+        $body .= '<div class="empty">Событий пока нет.</div>';
+    } else {
+        $body .= '<div class="table-scroll"><table class="table"><thead><tr><th scope="col">Дата (UTC)</th>';
+        foreach ($metricLabels as $label) {
+            $body .= '<th scope="col">' . h($label) . '</th>';
+        }
+        $body .= '</tr></thead><tbody>';
+        foreach ($days as $day => $totals) {
+            $body .= '<tr><th scope="row">' . h($day) . '</th>';
+            foreach (array_keys($metricLabels) as $event) {
+                $body .= '<td>' . ($totals[$event] ?? 0) . '</td>';
+            }
+            $body .= '</tr>';
+        }
+        $body .= '</tbody></table></div>';
+    }
+    admin_page('Статистика', $body . '</main>');
+    exit;
+}
 
 if ($view === 'security') {
     $totpEnabled = $totpSecret !== '';

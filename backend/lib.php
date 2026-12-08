@@ -44,6 +44,7 @@ function stacklight_config(): array
             'subscribe' => [5, 600],
             'lead' => [3, 3600],
             'contact' => [5, 3600],
+            'metrics' => [60, 600],
             'admin_login' => [5, 900],
             'admin_2fa' => [8, 900],
         ],
@@ -219,12 +220,13 @@ function stacklight_db(): PDO
 function stacklight_migrate(PDO $db): void
 {
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version >= 2) {
+    if ($version >= 3) {
         return;
     }
 
     $db->exec('BEGIN IMMEDIATE');
     try {
+        $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
         if ($version < 1) {
             $db->exec(
                 'CREATE TABLE IF NOT EXISTS subscribers (
@@ -311,7 +313,17 @@ function stacklight_migrate(PDO $db): void
             $db->exec('CREATE INDEX IF NOT EXISTS idx_subscribers_status ON subscribers(status)');
         }
 
-        $db->exec('PRAGMA user_version = 2');
+        if ($version < 3) {
+            $db->exec(
+                'CREATE TABLE IF NOT EXISTS daily_metrics (
+                    day TEXT NOT NULL,
+                    event TEXT NOT NULL,
+                    count INTEGER NOT NULL,
+                    PRIMARY KEY (day, event)
+                ) WITHOUT ROWID'
+            );
+            $db->exec('PRAGMA user_version = 3');
+        }
         $db->exec('COMMIT');
     } catch (Throwable $e) {
         try {
@@ -376,11 +388,14 @@ function stacklight_host_only(string $host): string
     return $host;
 }
 
-function stacklight_check_origin(): void
+function stacklight_check_origin(bool $sameOrigin = false): void
 {
     $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+    $fetchSite = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
+    if ($sameOrigin && in_array($fetchSite, ['same-site', 'cross-site'], true)) {
+        stacklight_fail(403, 'cross_origin', 'Запрос с другого сайта отклонён.');
+    }
     if ($origin === '') {
-        $fetchSite = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
         if ($fetchSite === 'cross-site') {
             stacklight_fail(403, 'cross_origin', 'Запрос с другого сайта отклонён.');
         }
@@ -396,13 +411,37 @@ function stacklight_check_origin(): void
         stacklight_fail(403, 'bad_origin', 'Некорректный источник запроса.');
     }
     $originHost = stacklight_host_only((string) $parts['host']);
-    $requestHost = stacklight_host_only((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $authority = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    $requestHost = stacklight_host_only($authority);
     if ($originHost === '' || $requestHost === '' || !hash_equals($requestHost, $originHost)) {
         stacklight_fail(403, 'cross_origin', 'Запрос с другого сайта отклонён.');
     }
+    if ($sameOrigin) {
+        $requestScheme = stacklight_is_https() ? 'https' : 'http';
+        $requestParts = parse_url($requestScheme . '://' . $authority);
+        $canonical = parse_url(stacklight_config()['newsletter']['site_url']);
+        // The configured public origin stays stable when a proxy terminates TLS.
+        if (
+            is_array($canonical)
+            && in_array($canonical['scheme'] ?? '', ['https', 'http'], true)
+            && stacklight_host_only($canonical['host'] ?? '') === $requestHost
+        ) {
+            $requestParts = $canonical;
+            $requestScheme = $canonical['scheme'];
+        }
+        $defaultPort = $requestScheme === 'https' ? 443 : 80;
+        if (
+            $scheme !== $requestScheme
+            || ($parts['port'] ?? $defaultPort) !== ($requestParts['port'] ?? $defaultPort)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['path'])
+            || isset($parts['query']) || isset($parts['fragment'])
+        ) {
+            stacklight_fail(403, 'cross_origin', 'Запрос с другого сайта отклонён.');
+        }
+    }
 }
 
-function stacklight_json_body(): array
+function stacklight_json_body(bool $sameOrigin = false): array
 {
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
         header('Allow: POST');
@@ -424,7 +463,7 @@ function stacklight_json_body(): array
         stacklight_fail(415, 'unsupported_media_type', 'Ожидается application/json.');
     }
 
-    stacklight_check_origin();
+    stacklight_check_origin($sameOrigin);
 
     $data = json_decode((string) $raw, true, 8);
     if (!is_array($data)) {
@@ -622,6 +661,15 @@ function stacklight_is_spam(array $data): bool
         }
     }
     return false;
+}
+
+function stacklight_increment_metric(PDO $db, string $event, string $day): void
+{
+    $stmt = $db->prepare(
+        'INSERT INTO daily_metrics (day, event, count) VALUES (?, ?, 1)
+         ON CONFLICT(day, event) DO UPDATE SET count = count + 1'
+    );
+    $stmt->execute([$day, $event]);
 }
 
 function stacklight_too_many_links(string $text): bool

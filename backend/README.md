@@ -17,8 +17,9 @@
   почтовые сканеры не отписывают людей.
 - `POST /api/lead.php` — заявка `{name, contact, consent, task, budget, timeline, message}`.
 - `POST /api/contact.php` — сообщение `{name, email, topic, message}`.
+- `POST /api/metrics.php` — событие сайта `{"event":"..."}` после согласия на аналитику.
 - `GET /api/admin.php` — панель: заявки, сообщения, подписчики, смена статуса,
-  экспорт JSON (POST с CSRF). Пароль + опциональная 2FA (TOTP), сессия
+  статистика по дням, экспорт JSON (POST с CSRF). Пароль + опциональная 2FA (TOTP), сессия
   HttpOnly/SameSite=Strict.
 - `GET /api/health.php` — проверка БД и прав на запись для UptimeRobot.
 - `GET /api/backup.php` с заголовком `X-Backup-Key` — согласованный снимок SQLite
@@ -42,6 +43,7 @@ backend/
   unsubscribe.php      отписка
   lead.php             заявки
   contact.php          сообщения
+  metrics.php          дневные счётчики сайта
   admin.php            панель, 2FA и экспорт
   cron.php             приветственная серия
   health.php           health-check
@@ -93,10 +95,24 @@ backend/
 | `telegram_chat_id` | Чат или канал для уведомлений. |
 | `trust_proxy` | `true` только вместе с непустым `trusted_proxies`; иначе `X-Forwarded-*` игнорируются. |
 | `trusted_proxies` | Список IP доверенных прокси. Прокси должен устанавливать `X-Forwarded-Proto` сам и добавлять IP предыдущего узла в конец `X-Forwarded-For`. |
-| `rate_limits` | Лимиты `[запросов, секунд]` для `subscribe`, `lead`, `contact`, `admin_login`, `admin_2fa`. |
+| `rate_limits` | Лимиты `[запросов, секунд]` для `subscribe`, `lead`, `contact`, `metrics`, `admin_login`, `admin_2fa`. |
 
 Секреты не попадают в git: `config.php` и `stacklight-config.php` есть в
 `.gitignore`. Не коммитьте реальные токены и не вставляйте их в `site.json`.
+
+## Статистика
+
+После согласия на аналитику сайт отправляет `quiz_complete`, `quiz_tool_click`
+и `search_no_results` на `/api/metrics.php` в пределах того же источника.
+Сервер отдельно считает подтверждённые подписки при успешном переходе в
+`subscribed`, в том числе при отключённом double opt-in. Повтор существующей
+подписки не увеличивает счётчик.
+
+В SQLite записываются только дата UTC, тип события и число событий за день.
+Поисковые запросы, адреса страниц, email, геоданные и идентификаторы в эти
+записи не попадают. Для защиты от частых запросов отдельная таблица ограничений
+использует хеш IP с солью. Раздел «Статистика» доступен после входа в панель и
+показывает числа за последние 30 дней.
 
 ## Рассылка
 

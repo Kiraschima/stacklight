@@ -89,8 +89,15 @@ $stmt = $db->prepare(
          welcome_step = 0, last_sent_at = \'\', updated_at = ?
      WHERE id = ? AND status = \'pending\' AND confirm_hash = ? AND confirm_expires_at = ?'
 );
-$stmt->execute([$now, $now, (int) $subscriber['id'], $tokenHash, $subscriber['confirm_expires_at']]);
-if ($stmt->rowCount() !== 1) {
+$confirmed = stacklight_write_transaction($db, static function () use ($db, $stmt, $now, $subscriber, $tokenHash): bool {
+    $stmt->execute([$now, $now, (int) $subscriber['id'], $tokenHash, $subscriber['confirm_expires_at']]);
+    if ($stmt->rowCount() !== 1) {
+        return false;
+    }
+    stacklight_increment_metric($db, 'signup_confirmed', substr($now, 0, 10));
+    return true;
+});
+if (!$confirmed) {
     stacklight_public_page(
         'Ссылка больше не действует',
         '<h1>Ссылка больше не действует</h1><p>Статус подписки уже изменился.</p>',

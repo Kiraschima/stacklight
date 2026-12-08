@@ -48,16 +48,24 @@ stacklight_handle(static function (): void {
          WHERE subscribers.status <> \'subscribed\'
            AND (excluded.status = \'subscribed\' OR subscribers.status <> \'pending\' OR subscribers.updated_at <= ?)'
     );
-    $stmt->execute([
+    $params = [
         $email, $source, $meta['page'], $status, $confirmHash, $confirmExpires, $unsubscribeToken,
         $confirmedAt, $meta['ip_hash'], $meta['user_agent'], $now, $now,
         gmdate('c', time() - 600),
-    ]);
+    ];
+    $accepted = stacklight_write_transaction($db, static function () use ($db, $stmt, $params, $doubleOptIn, $now): bool {
+        $stmt->execute($params);
+        $changed = $stmt->rowCount() === 1;
+        if ($changed && !$doubleOptIn) {
+            stacklight_increment_metric($db, 'signup_confirmed', substr($now, 0, 10));
+        }
+        return $changed;
+    });
 
     $message = $doubleOptIn
         ? 'Спасибо! Если адрес ещё не подтверждён, мы отправили письмо — проверьте почту.'
         : 'Спасибо! Подписка оформлена.';
-    if ($stmt->rowCount() === 0) {
+    if (!$accepted) {
         stacklight_json(200, [
             'ok' => true,
             'status' => $status,
