@@ -1824,6 +1824,10 @@ html[data-theme="dark"] .chip.is-active {
 .catalog-grid .tool-card.is-filtered {
   display: none;
 }
+.catalog-grid:not([data-country="BY"]) [data-catalog-by],
+.catalog-grid[data-country]:not([data-country="RU"]) [data-catalog-ru] {
+  display: none;
+}
 .catalog-empty {
   display: grid;
   justify-items: center;

@@ -241,6 +241,31 @@ def check_content(content: Path, site: dict) -> tuple[list[str], dict[str, int]]
             errors.append(f"tools.json [{slug}]: affiliateUrl должен быть абсолютным https-адресом")
         if not parse_date(tool.get("updated", "")):
             errors.append(f"tools.json [{slug}]: updated не ISO-дата")
+        evidence = tool.get("pricingEvidence")
+        if evidence is not None and (
+            not isinstance(evidence, dict)
+            or not is_https_url(evidence.get("url", ""))
+            or not parse_date(evidence.get("checked", ""))
+            or evidence.get("freeKind") not in {"free", "trial", "none", "unknown"}
+            or not str(evidence.get("useExample", "")).strip()
+        ):
+            errors.append(f"tools.json [{slug}]: некорректный источник, дата, тариф или пример задачи")
+        regions = tool.get("regions")
+        if regions is not None:
+            if not isinstance(regions, dict):
+                errors.append(f"tools.json [{slug}]: regions должен быть объектом")
+            else:
+                for code, region in regions.items():
+                    if (
+                        not isinstance(region, dict)
+                        or not re.fullmatch(r"[A-Z]{2}", code)
+                        or region.get("access") not in ACCESS_VALUES | {"unknown"}
+                        or region.get("card") not in {"yes", "no", "unknown"}
+                        or not parse_date(region.get("checked", ""))
+                        or not is_https_url(region.get("source", ""))
+                        or ("paymentSource" in region and not is_https_url(region["paymentSource"]))
+                    ):
+                        errors.append(f"tools.json [{slug}]: некорректные данные для страны {code}")
         alts = tool.get("alternatives") or []
         if not alts:
             errors.append(f"tools.json [{slug}]: пустой alternatives")
@@ -420,6 +445,8 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict, static_demo: bool
         "assets/styles.css",
         "assets/app.js",
         "assets/tools-data.js",
+        "assets/interactive-data.js",
+        "assets/search-data.js",
         ".nojekyll",
         "manifest.webmanifest",
         "sitemap.xml",
@@ -587,6 +614,8 @@ def check_docs(docs: Path, counts: dict[str, int], site: dict, static_demo: bool
     index_path = docs / "index.html"
     index_text = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
     if index_text:
+        if "assets/search-data.js" in index_text or "assets/interactive-data.js" in index_text:
+            errors.append("index.html: полные данные каталога должны загружаться по запросу")
         if f'<link rel="canonical" href="{base}/">' not in index_text:
             errors.append("index.html: canonical не совпадает с site.json url")
         metrika = str((site.get("monetization") or {}).get("yandexMetrikaId", "")).strip()

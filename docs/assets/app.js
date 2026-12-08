@@ -4,7 +4,7 @@
 
   var BASE = window.STACKLIGHT_BASE || "";
   var DATA = window.STACKLIGHT || { tools: [], categories: [], guides: [], site: {} };
-  var TOOLS = DATA.tools || [];
+  var TOOLS = window.STACKLIGHT_INTERACTIVE || DATA.tools || [];
   var RUB_RATE = (DATA.site && DATA.site.pricing && DATA.site.pricing.usdRub) || 100;
   var BY_SLUG = {};
   TOOLS.forEach(function (t) {
@@ -146,6 +146,18 @@
   }
 
   function track(event, props) {
+    if (!analyticsAllowed()) return;
+    var config = window.__stacklightAnalytics || {};
+    if (config.metrics && ["quiz_complete", "quiz_tool_click", "search_no_results"].indexOf(event) !== -1) {
+      fetch(config.metrics, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: event }),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        keepalive: true
+      }).catch(function () {});
+    }
     if (!window.__stacklightAnalyticsLoaded) return;
     try {
       if (window.plausible) window.plausible(event, { props: props || {} });
@@ -514,6 +526,9 @@
   var lastFocus = null;
   var searchIndex = -1;
   var searchItems = [];
+  var searchData = null;
+  var searchLoading = null;
+  var lastSearchMiss = "";
 
   var STATIC_PAGES = [
     { title: "О Stacklight", desc: "Кто мы и как зарабатываем", href: "about.html", type: "Страница" },
@@ -522,7 +537,7 @@
     { title: "Контакты", desc: "Написать редакции", href: "contact.html", type: "Страница" },
     { title: "Раскрытие партнёрских ссылок", desc: "Как мы монетизируем сайт", href: "disclosure.html", type: "Страница" },
     { title: "Сравнение инструментов", desc: "Собрать стек из трёх сервисов", href: "compare.html", type: "Сервис" },
-    { title: "Готовые сравнения", desc: "24 пары с ценой, доступом из РФ и выводом", href: "comparisons/index.html", type: "Сравнения" },
+    { title: "Готовые сравнения", href: "comparisons/index.html", type: "Сравнения" },
     { title: "Альтернативы AI-инструментов", desc: "Чем заменить сервис по цене, доступу или задаче", href: "alternatives/index.html", type: "Подборка" },
     { title: "Готовые AI-стеки", desc: "Инструменты и план запуска под роль и задачу", href: "stacks/index.html", type: "Стеки" },
     { title: "Рассылка Stacklight", desc: "Архив выпусков: один стек, один разбор", href: "newsletter/index.html", type: "Рассылка" },
@@ -571,19 +586,22 @@
     return terms.some(function (term) { return text.indexOf(term) > -1; });
   }
 
-  function buildSearchIndex() {
+  function buildSearchIndex(data) {
     var items = [];
-    TOOLS.forEach(function (t) {
+    (data.tools || []).forEach(function (details) {
+      var t = BY_SLUG[details.slug];
+      if (!t) return;
       items.push({
         title: t.name,
         desc: t.tagline,
         href: "tools/" + t.slug + ".html",
         type: categoryName(t.category),
         mark: t,
-        haystack: (t.name + " " + t.tagline + " " + t.summary + " " + t.bestFor + " " + categoryName(t.category) + " " + (t.useCases || []).join(" ")).toLowerCase()
+        featured: Boolean(details.featured),
+        haystack: [t.name, t.tagline, details.summary, details.bestFor, categoryName(t.category), (details.useCases || []).join(" ")].join(" ").toLowerCase()
       });
     });
-    (DATA.guides || []).forEach(function (g) {
+    (data.guides || []).forEach(function (g) {
       items.push({
         title: g.title,
         desc: g.description,
@@ -592,7 +610,7 @@
         haystack: (g.title + " " + g.description + " " + (g.tag || "")).toLowerCase()
       });
     });
-    (DATA.categories || []).forEach(function (c) {
+    (data.categories || []).forEach(function (c) {
       items.push({
         title: c.name,
         desc: c.job,
@@ -601,7 +619,7 @@
         haystack: (c.name + " " + c.job + " " + c.description).toLowerCase()
       });
     });
-    (DATA.glossary || []).forEach(function (g) {
+    (data.glossary || []).forEach(function (g) {
       items.push({
         title: g.term,
         desc: g.definition,
@@ -610,7 +628,7 @@
         haystack: (g.term + " " + g.definition).toLowerCase()
       });
     });
-    (DATA.stacks || []).forEach(function (s) {
+    (data.stacks || []).forEach(function (s) {
       items.push({
         title: s.title,
         desc: s.description,
@@ -620,17 +638,49 @@
       });
     });
     STATIC_PAGES.forEach(function (p) {
+      var desc = p.href === "comparisons/index.html"
+        ? "Готовые разборы цен, доступа и различий (" + data.comparisonCount + ")"
+        : p.desc;
       items.push({
         title: p.title,
-        desc: p.desc,
+        desc: desc,
         href: p.href,
         type: p.type,
-        haystack: (p.title + " " + p.desc).toLowerCase()
+        haystack: (p.title + " " + desc).toLowerCase()
       });
     });
     return items;
   }
-  var SEARCH_INDEX = buildSearchIndex();
+
+  function loadSearch() {
+    if (searchData || searchLoading) return;
+    searchResults.textContent = "Загружаем каталог…";
+    searchResults.setAttribute("aria-busy", "true");
+    var script = document.createElement("script");
+    searchLoading = script;
+    function finish() {
+      searchLoading = null;
+      searchResults.removeAttribute("aria-busy");
+      script.remove();
+      if (window.STACKLIGHT_SEARCH) {
+        searchData = buildSearchIndex(window.STACKLIGHT_SEARCH);
+        if (!searchDialog.hidden) renderSearch(searchInput.value);
+        return;
+      }
+      searchResults.innerHTML = '<p class="search-empty" role="status">Не удалось загрузить поиск. <a href="' + esc(url("tools/index.html")) + '">Открыть каталог</a></p>';
+    }
+    script.onload = finish;
+    script.onerror = finish;
+    script.src = url("assets/search-data.js");
+    document.head.appendChild(script);
+  }
+
+  var reportSearchMiss = debounce(function (query) {
+    if (!searchDialog.hidden && !searchItems.length && searchInput.value.trim().toLowerCase() === query && query !== lastSearchMiss) {
+      lastSearchMiss = query;
+      track("search_no_results");
+    }
+  }, 800);
 
   function resultMark(item) {
     if (item.mark) {
@@ -640,18 +690,17 @@
   }
 
   function renderSearch(query) {
-    if (!searchResults) return;
+    if (!searchData) return;
     var q = (query || "").trim().toLowerCase();
     var items = q
-      ? SEARCH_INDEX.filter(function (item) { return matchesQuery(item.haystack, q); })
-      : TOOLS.filter(function (t) { return t.featured; }).slice(0, 6).map(function (t) {
-          return SEARCH_INDEX.filter(function (i) { return i.href === "tools/" + t.slug + ".html"; })[0];
-        }).filter(Boolean);
+      ? searchData.filter(function (item) { return matchesQuery(item.haystack, q); })
+      : searchData.filter(function (item) { return item.featured; }).slice(0, 6);
     items = items.slice(0, 12);
     searchItems = items;
     searchIndex = -1;
     if (!items.length) {
-      searchResults.innerHTML = '<p class="search-empty">Ничего не нашлось. Попробуйте «ChatGPT», «рассылки» или «встречи».</p>';
+      searchResults.innerHTML = '<p class="search-empty" role="status">Ничего не нашлось. Попробуйте «ChatGPT», «рассылки» или «встречи».</p>';
+      if (q.length >= 2 && analyticsAllowed()) reportSearchMiss(q);
       return;
     }
     searchResults.innerHTML =
@@ -671,11 +720,12 @@
     lastFocus = document.activeElement;
     searchDialog.hidden = false;
     document.body.style.overflow = "hidden";
-    renderSearch("");
     if (searchInput) {
       searchInput.value = "";
       setTimeout(function () { searchInput.focus(); }, 30);
     }
+    if (searchData) renderSearch("");
+    else loadSearch();
   }
   function closeSearch() {
     if (!searchDialog) return;
@@ -742,18 +792,26 @@
     var cards = $$("[data-tool-card]", grid);
     var search = $("[data-directory-search]", directory);
     var price = $("[data-price-filter]", directory);
+    var country = $("[data-country-filter]", directory);
     var free = $("[data-free-filter]", directory);
     var sort = $("[data-sort-filter]", directory);
     var chips = $$("[data-category-filter]", document);
     var withoutVpn = $('[data-access-filter="without_vpn"]', document);
     var ruUi = $("[data-ru-ui-filter]", document);
-    var ruCard = $("[data-ru-card-filter]", document);
+    var localCard = $("[data-ru-card-filter]", document);
+    var accessLabel = $("[data-access-label]");
+    var countryNote = $("[data-country-note]");
     var count = $("[data-filter-count]");
     var empty = $("[data-empty-state]");
     var reset = $("[data-reset-filters]");
     var share = $("[data-share-filters]");
     var activeCategory = "all";
     var order = cards.map(function (card) { return card; });
+    var markets = {
+      RU: { rate: RUB_RATE, low: 2000, high: 5000, label: "Доступ из России", currency: "₽" },
+      BY: { rate: Number(DATA.site.pricing.usdByn), low: 60, high: 150, label: "Доступ из Беларуси", currency: "BYN" },
+      OTHER: { rate: 1, low: 20, high: 50, label: "Доступ и оплата зависят от страны", currency: "$" }
+    };
     var params = null;
     try {
       params = new URLSearchParams(window.location.search);
@@ -770,17 +828,35 @@
       });
     }
 
+    function updateMarket() {
+      var selected = country.value;
+      var market = markets[selected];
+      grid.dataset.country = selected;
+      accessLabel.textContent = market.label;
+      countryNote.hidden = selected !== "BY";
+      [withoutVpn, localCard].forEach(function (control) {
+        control.disabled = selected === "OTHER";
+        control.closest("label").hidden = control.disabled;
+        if (control.disabled) control.checked = false;
+      });
+      [["under2000", market.low], ["under5000", market.high]].forEach(function (pair) {
+        price.querySelector('option[value="' + pair[0] + '"]').textContent =
+          "До " + pair[1].toLocaleString("ru-RU") + " " + market.currency + "/мес";
+      });
+    }
+
     function syncUrl() {
       if (!params) return;
       var next = new URLSearchParams();
       var q = (search && search.value ? search.value : "").trim();
       if (q) next.set("q", q);
       if (activeCategory !== "all") next.set("category", activeCategory);
+      if (country.value !== "RU") next.set("country", country.value);
       if (price && price.value !== "all") next.set("price", price.value);
       if (free && free.checked) next.set("free", "1");
       if (withoutVpn && withoutVpn.checked) next.set("vpn", "no");
       if (ruUi && ruUi.checked) next.set("ru", "1");
-      if (ruCard && ruCard.checked) next.set("card", "1");
+      if (localCard.checked) next.set("card", "1");
       if (sort && sort.value !== "recommended") next.set("sort", sort.value);
       var query = next.toString();
       var target = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
@@ -794,25 +870,30 @@
     function apply() {
       var q = (search && search.value ? search.value : "").trim().toLowerCase();
       var pricing = price ? price.value : "all";
+      var selected = country.value;
+      var market = markets[selected];
+      var limit = pricing === "under2000" ? market.low : pricing === "under5000" ? market.high : null;
       var onlyFree = free ? free.checked : false;
       var onlyWithoutVpn = withoutVpn ? withoutVpn.checked : false;
       var onlyRuUi = ruUi ? ruUi.checked : false;
-      var onlyRuCard = ruCard ? ruCard.checked : false;
+      var onlyLocalCard = localCard.checked;
       var visible = 0;
 
       cards.forEach(function (card) {
         var match = true;
         var usd = parseFloat(card.getAttribute("data-price-usd"));
+        var plan = card.getAttribute("data-plan");
+        var access = card.getAttribute(selected === "BY" ? "data-by-access" : "data-access");
+        var hasLocalCard = selected === "BY" ? card.getAttribute("data-by-card") === "yes" : card.getAttribute("data-ru-card") === "true";
         if (activeCategory !== "all" && card.getAttribute("data-category") !== activeCategory) match = false;
         if (q && !matchesQuery(card.getAttribute("data-name") || "", q)) match = false;
-        if (onlyFree && card.getAttribute("data-free") !== "true") match = false;
-        if (pricing === "free" && card.getAttribute("data-free") !== "true") match = false;
-        if (pricing === "paid" && card.getAttribute("data-free") === "true") match = false;
-        if (pricing === "under2000" && !(usd >= 0 && usd * RUB_RATE <= 2000)) match = false;
-        if (pricing === "under5000" && !(usd >= 0 && usd * RUB_RATE <= 5000)) match = false;
-        if (onlyWithoutVpn && card.getAttribute("data-access") !== "without_vpn") match = false;
+        if ((onlyFree || pricing === "free") && plan !== "free") match = false;
+        if (pricing === "paid" && plan !== "none" && plan !== "trial") match = false;
+        if (pricing === "trial" && plan !== "trial") match = false;
+        if (limit !== null && plan !== "free" && !(usd > 0 && usd * market.rate <= limit)) match = false;
+        if (onlyWithoutVpn && access !== "without_vpn") match = false;
         if (onlyRuUi && card.getAttribute("data-ru-ui") !== "true") match = false;
-        if (onlyRuCard && card.getAttribute("data-ru-card") !== "true") match = false;
+        if (onlyLocalCard && !hasLocalCard) match = false;
         card.classList.toggle("is-filtered", !match);
         card.setAttribute("aria-hidden", String(!match));
         if (match) visible++;
@@ -850,11 +931,15 @@
 
     if (params) {
       if (search && params.get("q")) search.value = params.get("q");
-      if (price && params.get("price")) price.value = params.get("price");
+      if (price && params.get("price")) {
+        price.value = params.get("price");
+        if (!price.value) price.value = "all";
+      }
+      if (Object.hasOwn(markets, params.get("country"))) country.value = params.get("country");
       if (free) free.checked = params.get("free") === "1";
       if (withoutVpn) withoutVpn.checked = params.get("vpn") === "no";
       if (ruUi) ruUi.checked = params.get("ru") === "1";
-      if (ruCard) ruCard.checked = params.get("card") === "1";
+      localCard.checked = params.get("card") === "1";
       if (sort && params.get("sort")) sort.value = params.get("sort");
       setCategory(params.get("category") || "all");
     } else {
@@ -866,7 +951,8 @@
     if (free) free.addEventListener("change", apply);
     if (withoutVpn) withoutVpn.addEventListener("change", apply);
     if (ruUi) ruUi.addEventListener("change", apply);
-    if (ruCard) ruCard.addEventListener("change", apply);
+    localCard.addEventListener("change", apply);
+    country.addEventListener("change", function () { updateMarket(); apply(); });
     if (sort) sort.addEventListener("change", function () { drawSort(); apply(); });
     chips.forEach(function (chip) {
       chip.addEventListener("click", function () {
@@ -881,9 +967,11 @@
         if (free) free.checked = false;
         if (withoutVpn) withoutVpn.checked = false;
         if (ruUi) ruUi.checked = false;
-        if (ruCard) ruCard.checked = false;
+        localCard.checked = false;
+        country.value = "RU";
         if (sort) sort.value = "recommended";
         setCategory("all");
+        updateMarket();
         drawSort();
         apply();
       });
@@ -903,6 +991,7 @@
         }
       });
     }
+    updateMarket();
     drawSort();
     apply();
   }
@@ -1113,9 +1202,45 @@
     var next = $("[data-quiz-next]", root);
     var note = $("[data-quiz-note]", root);
     var progress = $("[data-quiz-progress]", root);
+    var country = $("[data-quiz-country]", root);
+    var seats = $("[data-quiz-seats]", root);
+    var seatsField = $("[data-quiz-seats-field]", root);
     if (!form || !steps.length || !result) return;
     var current = 0;
     var answers = {};
+    var pricing = DATA.site && DATA.site.pricing || {};
+    var regions = {
+      RU: { label: "Россия", currency: "₽", rate: RUB_RATE, low: 2000, mid: 5000 },
+      BY: { label: "Беларусь", currency: "BYN", rate: pricing.usdByn || 2.995, low: 60, mid: 150 },
+      OTHER: { label: "Другая страна", currency: "USD", rate: 1, low: 20, mid: 50 }
+    };
+    var amountFormatter = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+
+    function regionCode() {
+      return country && regions[country.value] ? country.value : "RU";
+    }
+
+    function money(cents, region) {
+      return amountFormatter.format(cents / 100) + " " + region.currency;
+    }
+
+    function setupRegion() {
+      var code = regionCode();
+      var region = regions[code];
+      $$("[data-quiz-budget-label]", form).forEach(function (label) {
+        var amount = region[label.getAttribute("data-quiz-budget-label")];
+        label.textContent = "До " + money(amount * 100, region) + " в месяц";
+      });
+      $$("[data-quiz-local-access]", form).forEach(function (option) {
+        option.hidden = code === "OTHER";
+        option.querySelector("input").disabled = option.hidden;
+      });
+      var accessDefault = $("[data-access='any']", form);
+      if (code === "OTHER" && accessDefault) {
+        accessDefault.checked = true;
+        answers.access = readInput(accessDefault);
+      }
+    }
 
     function readInput(input) {
       var cats = {};
@@ -1134,182 +1259,273 @@
       };
     }
 
-    function currentAnswer() {
-      var input = form.querySelector("[data-quiz-step='" + current + "'] input:checked");
-      return input ? readInput(input) : null;
+    function currentInput() {
+      return form.querySelector("[data-quiz-step='" + current + "'] input:checked");
+    }
+
+    function setupSeats() {
+      if (!seats) return;
+      var team = answers.team && answers.team.team;
+      var enabled = team === "team" || team === "company";
+      if (seatsField) seatsField.hidden = !enabled;
+      seats.disabled = !enabled;
+      if (!enabled) return;
+      var minimum = team === "team" ? 2 : 6;
+      seats.min = String(minimum);
+      if (team === "team") seats.max = "5";
+      else seats.removeAttribute("max");
+      if (!seats.value || !seats.validity.valid) seats.value = String(minimum);
+    }
+
+    function validInput(input) {
+      if (!input) return false;
+      if (input.name !== "team" || !seats || seats.disabled) return true;
+      return Number.isSafeInteger(Number(seats.value)) && Number(seats.value) >= 2 && seats.validity.valid;
     }
 
     function drawStep() {
       steps.forEach(function (step, index) {
         step.classList.toggle("is-active", index === current);
       });
-      var answer = currentAnswer();
+      var input = currentInput();
+      var ready = validInput(input);
       if (back) back.disabled = current === 0;
       if (next) {
-        next.disabled = !answer;
+        next.disabled = !ready;
         next.innerHTML = (current === steps.length - 1 ? "Показать стек" : "Далее") +
           ' <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
       }
-      if (note) note.textContent = answer ? "Можно изменить ответ и вернуться" : "Выберите вариант, чтобы продолжить";
+      if (note) note.textContent = input && !ready ? "Укажите число участников" : ready ? "" : "Выберите вариант, чтобы продолжить";
       if (progress) progress.style.width = Math.round(((current + 1) / steps.length) * 100) + "%";
     }
 
-    function accessLabel(tool) {
-      if (tool.russiaAccess === "without_vpn") return "Без VPN";
-      if (tool.russiaAccess === "vpn") return "Нужен VPN";
-      if (tool.russiaAccess === "blocked") return "Недоступен из РФ";
-      return "Уточняйте доступ";
+    function regionalAccess(tool, code) {
+      if (code === "RU") {
+        return { access: tool.russiaAccess, card: tool.ruCard === true ? "yes" : tool.ruCard === false ? "no" : "unknown" };
+      }
+      return code === "BY" && tool.regions && tool.regions.BY || {};
     }
 
-    function toolPrice(tool) {
-      if (tool.priceRub) return tool.priceRub;
+    function accessLabel(status, code) {
+      if (code === "OTHER") return "Уточните доступ и оплату в своей стране";
+      var access = { without_vpn: "Без VPN", vpn: "Нужен VPN" }[status.access] || "Доступ не подтверждён";
+      var card = { yes: "принимает местную карту", no: "местная карта не принимается" }[status.card] || "оплата местной картой не подтверждена";
+      return access + " · " + card;
+    }
+
+    function monthlyPrice(tool, region, people) {
+      var evidence = tool.pricingEvidence || {};
+      var kind = evidence.freeKind;
+      if (!kind) {
+        kind = tool.pricingType === "trial" ? "trial" : tool.freePlan === true ? "free" : "unknown";
+      }
+      if (kind === "free") return { cost: 0, label: "Бесплатный тариф", note: evidence.freeLimit };
+
+      var unit = tool.priceUnit || "мес";
       var usd = Number(tool.priceUsd);
-      if (!isNaN(usd) && usd > 0) return "≈ " + rub(usd * RUB_RATE) + "/" + (tool.priceUnit || "мес");
-      if (tool.freePlan) return "Есть free-тариф";
-      return "Цена на сайте";
+      var count = unit === "место/мес" ? people : 1;
+      var cost = Number.isFinite(usd) && usd > 0 && ["мес", "место/мес", "канал/мес"].indexOf(unit) !== -1
+        ? Math.max(1, Math.round(usd * region.rate * count * 100))
+        : null;
+      if (!Number.isSafeInteger(cost)) cost = null;
+      var label = cost === null ? "Месячную цену нужно уточнить" : "≈ " + money(cost, region) + "/мес";
+      if (cost !== null && unit === "место/мес") label += people === 1 ? " за одно место" : " · число мест — " + people;
+      if (cost !== null && unit === "канал/мес") label += " за один канал";
+      if (kind === "trial") label += " · есть пробный период";
+      var annual = /при оплате за год|при годовой оплате|при оплате на год|billed annually/i.test(tool.pricing || "");
+      return { cost: cost, label: label, note: annual ? "Эта цена действует при оплате за год." : "" };
     }
 
-    function card(tool) {
+    function card(item, code) {
+      var tool = item.tool;
       var color = tool.color || "#191811";
       var ink = isLight(color) ? "#11130f" : "#ffffff";
       return (
-        '<a class="quiz-result-card" href="' + url("tools/" + tool.slug + ".html") + '">' +
+        '<a class="quiz-result-card" href="' + url("tools/" + tool.slug + ".html") + '" data-quiz-tool="' + esc(tool.slug) + '">' +
         '<span class="quiz-result-mark' + (tool.logo ? " tool-mark-logo" : "") + '" style="--brand:' + esc(color) + ";--brand-ink:" + ink + '">' + (tool.logo ? '<img src="' + url(tool.logo) + '" alt="" loading="lazy" decoding="async">' : esc(tool.mark || tool.name.slice(0, 2))) + "</span>" +
         '<span class="quiz-result-copy"><span class="quiz-result-cat">' + esc(categoryName(tool.category)) + "</span>" +
-        "<strong>" + esc(tool.name) + "</strong><span>" + esc(tool.tagline) + "</span>" +
-        '<span class="quiz-result-meta">' + esc(toolPrice(tool)) + " · " + esc(accessLabel(tool)) + "</span></span>" +
-        '<span class="quiz-result-rating">' + tool.rating + "</span></a>"
+        "<strong>" + esc(tool.name) + "</strong>" +
+        '<span class="quiz-result-meta">' + esc(tool.bestFor || tool.tagline) + "</span>" +
+        '<span class="quiz-result-meta">' + esc(item.price.label) + " · " + esc(accessLabel(item.status, code)) + "</span>" +
+        (item.price.note ? '<span class="quiz-result-meta">' + esc(item.price.note) + "</span>" : "") +
+        '</span><span class="quiz-result-rating">' + esc(tool.rating) + "</span></a>"
       );
+    }
+
+    function chooseStack(candidates, limit) {
+      var best = { items: [], total: 0, score: 0 };
+      candidates.sort(function (a, b) { return b.score - a.score; });
+
+      function search(start, items, total, score) {
+        var betterScore = score > best.score || (score === best.score && total < best.total);
+        if (items.length > best.items.length || (items.length === best.items.length && betterScore)) {
+          best = { items: items, total: total, score: score };
+        }
+        if (items.length === 3) return;
+        // Check combinations so a high-scoring tool cannot crowd out a larger affordable stack.
+        for (var index = start; index < candidates.length; index++) {
+          var item = candidates[index];
+          var nextTotal = total + (item.price.cost || 0);
+          if (nextTotal > limit || !Number.isSafeInteger(nextTotal)) continue;
+          var newCategory = !items.some(function (pick) { return pick.tool.category === item.tool.category; });
+          search(index + 1, items.concat(item), nextTotal, score + item.score + (newCategory ? 12 : 0));
+        }
+      }
+
+      search(0, [], 0, 0);
+      return best;
     }
 
     function recommend() {
       var task = answers.task || { cats: {}, label: "" };
-      var ease = answers.ease || {};
-      var budget = answers.budget || {};
-      var access = answers.access || {};
-      var team = answers.team || {};
-      var pool = TOOLS.slice();
-      var accessFiltered = false;
+      var ease = answers.ease && answers.ease.ease;
+      var budget = answers.budget && answers.budget.budget || "any";
+      var access = answers.access && answers.access.access || "any";
+      var team = answers.team && answers.team.team;
+      var people = seats && !seats.disabled ? Number(seats.value) : 1;
+      var code = regionCode();
+      var region = regions[code];
+      var limit = budget === "free" ? 0 : region[budget] ? region[budget] * 100 : Infinity;
+      var accessExcluded = false;
+      var priceExcluded = false;
+      var candidates = [];
 
-      if (access.access === "strict") {
-        var strict = TOOLS.filter(function (t) { return t.russiaAccess === "without_vpn" && t.ruCard; });
-        if (strict.length >= 3) {
-          pool = strict;
-          accessFiltered = true;
+      TOOLS.forEach(function (tool) {
+        var relevance = task.cats[tool.category];
+        if (!relevance) return;
+        var status = regionalAccess(tool, code);
+        if (status.access === "blocked" || (access === "strict" && (status.access !== "without_vpn" || status.card !== "yes"))) {
+          accessExcluded = true;
+          return;
         }
-      }
-
-      if (budget.budget === "free") {
-        pool = pool.filter(function (t) { return t.freePlan; });
-      } else if (budget.budget && budget.budget !== "any") {
-        var max = Number(budget.budget);
-        pool = pool.filter(function (t) {
-          var usd = Number(t.priceUsd) || 0;
-          return t.freePlan || usd === 0 || usd * RUB_RATE <= max;
-        });
-      }
-
-      if (pool.length < 3) pool = TOOLS.slice();
-
-      var scored = pool.map(function (tool) {
-        var score = 0;
-        Object.keys(task.cats || {}).forEach(function (slug) {
-          if (tool.category === slug) score += task.cats[slug] * 10;
-        });
-        score += (Number(tool.rating) - 4) * 6;
-        if (tool.featured) score += 1;
-
-        if (ease.ease === "high") score += (Number(tool.scores && tool.scores.ease) || 0) * 1.3;
-        if (ease.ease === "low") score += (Number(tool.scores && tool.scores.depth) || 0) * 1.3;
-
-        var usd = Number(tool.priceUsd) || 0;
-        if (budget.budget === "free") score += 8;
-        else if (budget.budget && budget.budget !== "any") {
-          if (usd === 0 || usd * RUB_RATE <= Number(budget.budget)) score += 8;
-          else score -= 20;
+        var price = monthlyPrice(tool, region, people);
+        if (limit !== Infinity && (price.cost === null || price.cost > limit)) {
+          priceExcluded = true;
+          return;
         }
 
-        if (access.access === "strict") {
-          score += tool.russiaAccess === "without_vpn" ? 10 : -40;
-          if (tool.ruCard) score += 6;
-        } else if (access.access === "prefer") {
-          if (tool.russiaAccess === "without_vpn") score += 7;
+        var scores = tool.scores || {};
+        var score = relevance * 10 + ((Number(tool.rating) || 4) - 4) * 6 + (tool.featured ? 1 : 0);
+        if (ease === "high") score += (Number(scores.ease) || 0) * 1.3;
+        if (ease === "low") score += (Number(scores.depth) || 0) * 1.3;
+        if (access === "prefer") {
+          if (status.access === "without_vpn") score += 7;
           if (tool.russianUI) score += 3;
-          if (tool.ruCard) score += 3;
-          if (tool.russiaAccess === "blocked") score -= 12;
+          if (status.card === "yes") score += 3;
         }
-
-        if (team.team === "team" || team.team === "company") {
-          if (["sales-support", "automation", "productivity"].indexOf(tool.category) > -1) score += 4;
-        }
-        if (team.team === "clients" && tool.category === "sales-support") score += 5;
-        if (team.team === "solo") {
-          if ((Number(tool.scores && tool.scores.ease) || 0) >= 9) score += 3;
-          if (usd > 30) score -= 4;
-        }
-        return { tool: tool, score: score };
+        if ((team === "team" || team === "company") && ["sales-support", "automation", "productivity"].indexOf(tool.category) !== -1) score += 4;
+        if (team === "clients" && tool.category === "sales-support") score += 5;
+        if (team === "solo" && Number(scores.ease) >= 9) score += 3;
+        if (price.cost === null) score -= 3;
+        candidates.push({ tool: tool, score: score, price: price, status: status });
       });
 
-      scored.sort(function (a, b) { return b.score - a.score; });
-      var picked = [];
-      scored.forEach(function (item) {
-        if (picked.length >= 3) return;
-        if (picked.length < 2 && picked.some(function (p) { return p.tool.category === item.tool.category; })) return;
-        picked.push(item);
-      });
-      scored.forEach(function (item) {
-        if (picked.length < 3 && picked.indexOf(item) === -1) picked.push(item);
-      });
-      return { items: picked, accessFiltered: accessFiltered, budget: budget.budget, access: access.access };
+      var stack = chooseStack(candidates, limit);
+      return {
+        items: stack.items,
+        total: stack.total,
+        totalKnown: stack.items.every(function (item) { return item.price.cost !== null; }),
+        priceExcluded: priceExcluded || candidates.length > stack.items.length,
+        accessExcluded: accessExcluded,
+        region: region,
+        code: code,
+        budget: budget,
+        limit: limit,
+        access: access,
+        people: people,
+        task: task.label
+      };
     }
 
     function showResult() {
       var data = recommend();
-      var labels = Object.keys(answers).map(function (key) { return answers[key].label; }).filter(Boolean);
-      var reasons = [];
-      if (data.accessFiltered) reasons.push("только сервисы без VPN и с оплатой картой РФ");
-      if (data.budget === "free") reasons.push("только бесплатные тарифы");
-      else if (data.budget && data.budget !== "any") reasons.push("бюджет до " + rub(data.budget) + " в месяц");
+      var count = data.items.length;
+      var title = ["Подходящих инструментов нет", "Найден 1 инструмент", "Найдены 2 инструмента", "Ваш стек из трёх инструментов"][count];
+      var details = [data.task, data.region.label];
+      if (data.limit !== Infinity) details.push("лимит " + money(data.limit, data.region) + "/мес");
+      var notes = [];
+      if (count < 3) {
+        if (data.access === "strict" && data.accessExcluded) notes.push("У некоторых сервисов нет подтверждения доступа без VPN и оплаты местной картой.");
+        if (data.budget === "free" && data.priceExcluded) notes.push("Для подбора нужны бесплатные тарифы без ограничения срока.");
+        if (data.budget !== "free" && data.limit !== Infinity && data.priceExcluded) notes.push("Часть сервисов не укладывается в общий бюджет или требует уточнения цены.");
+        notes.push("Измените ответы, чтобы пересчитать подбор.");
+      }
+      if (data.people > 1 && data.items.some(function (item) { return item.price.cost === 0; })) {
+        notes.push("Проверьте, доступны ли всей команде нужные функции на бесплатных тарифах.");
+      }
+      var summary = (data.total > 0 ? "≈ " : "") + money(data.total, data.region) + " в месяц за весь стек.";
+      if (!data.totalKnown) {
+        summary = data.total > 0 ? "Известная часть — ≈ " + money(data.total, data.region) + "/мес. " : "";
+        summary += "Итоговую стоимость нужно уточнить по тарифам.";
+      }
+      var calcBudget = Math.round(data.total * RUB_RATE / data.region.rate / 100);
+      var calcQuery = data.totalKnown && Number.isSafeInteger(calcBudget) && Number.isSafeInteger(data.people)
+        ? "?budget=" + calcBudget + "&people=" + data.people : "";
+      var calculator = url("calculator.html" + calcQuery);
       form.hidden = true;
       result.hidden = false;
       if (progress) progress.style.width = "100%";
       result.innerHTML =
-        '<span class="eyebrow">Ваш стек</span>' +
-        "<h2>Три инструмента, с которых стоит начать</h2>" +
-        '<p class="quiz-result-lead">Вы выбрали: <strong>' + esc(labels.join(" · ")) + "</strong>." +
-        (reasons.length ? " Учли: " + esc(reasons.join(", ")) + "." : "") + "</p>" +
-        '<div class="quiz-result-list">' + data.items.map(function (item) { return card(item.tool); }).join("") + "</div>" +
-        '<div class="quiz-result-note">Проверьте первый инструмент на реальной задаче. Если не подойдёт — вернитесь и измените ответы: подбор пересчитается.</div>' +
-        '<div class="quiz-result-actions"><a class="btn btn-accent" href="' + url("tools/index.html") + '">Открыть каталог</a>' +
-        '<a class="btn btn-outline" href="' + url("compare.html") + '">Сравнить вручную</a>' +
+        "<h2>" + esc(title) + "</h2>" +
+        '<p class="quiz-result-lead">' + esc(details.filter(Boolean).join(" · ")) +
+        (count ? "<br><strong>" + esc(summary) + "</strong>" : "") + "</p>" +
+        (count ? '<div class="quiz-result-list">' + data.items.map(function (item) { return card(item, data.code); }).join("") + "</div>" : "") +
+        (notes.length ? '<div class="quiz-result-note">' + esc(notes.join(" ")) + "</div>" : "") +
+        '<div class="quiz-result-actions">' +
+        (count ? '<a class="btn btn-accent" href="' + esc(calculator) + '">Рассчитать окупаемость</a>' : "") +
+        '<button class="btn btn-outline" type="button" data-quiz-edit>Изменить ответы</button>' +
+        '<a class="btn btn-ghost" href="' + url("tools/index.html") + '">Открыть каталог</a>' +
         '<button class="btn btn-ghost" type="button" data-quiz-restart>Пройти заново</button></div>';
+      result.focus();
       track("quiz_complete", {
         tools: data.items.map(function (item) { return item.tool.slug; }).join(","),
-        budget: data.budget || "any",
-        access: data.access || "any"
+        budget: data.limit > 0 && data.limit !== Infinity ? String(data.limit / 100) : data.budget,
+        access: data.access,
+        country: data.code
       });
     }
 
-    function restart() {
-      form.reset();
-      answers = {};
+    function edit(restart) {
+      if (restart) {
+        form.reset();
+        answers = {};
+        setupRegion();
+        setupSeats();
+      }
       current = 0;
       form.hidden = false;
       result.hidden = true;
       result.innerHTML = "";
       drawStep();
+      var first = currentInput() || $("input", steps[0]);
+      if (first) first.focus();
     }
 
     form.addEventListener("change", function (event) {
+      if (event.target === country) {
+        var priorBudget = $("input[name='budget']:checked", form);
+        if (priorBudget) priorBudget.checked = false;
+        delete answers.budget;
+        setupRegion();
+        drawStep();
+        return;
+      }
       var input = event.target.closest("input[type='radio']");
       if (!input) return;
-      answers[current] = readInput(input);
+      answers[input.name] = readInput(input);
+      if (input.name === "team") setupSeats();
       drawStep();
     });
-
+    if (seats) seats.addEventListener("input", drawStep);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (next && !next.disabled) next.click();
+    });
     if (next) {
       next.addEventListener("click", function () {
-        if (!currentAnswer()) return;
+        var input = currentInput();
+        if (!validInput(input)) return;
+        answers[input.name] = readInput(input);
         if (current === steps.length - 1) {
           showResult();
           return;
@@ -1327,9 +1543,14 @@
       });
     }
     result.addEventListener("click", function (event) {
-      if (event.target.closest("[data-quiz-restart]")) restart();
+      if (event.target.closest("[data-quiz-restart]")) edit(true);
+      if (event.target.closest("[data-quiz-edit]")) edit(false);
+      var link = event.target.closest("[data-quiz-tool]");
+      if (link) track("quiz_tool_click", { slug: link.dataset.quizTool, country: regionCode() });
     });
 
+    setupRegion();
+    setupSeats();
     drawStep();
   }
 
@@ -1347,6 +1568,16 @@
     var defaults = { hours: 8, people: 2, share: 30, rate: 1500, budget: 3000 };
     var usdRub = parseFloat(root.getAttribute("data-usd-rub")) || 100;
     var usdByn = parseFloat(root.getAttribute("data-usd-byn")) || 2.995;
+    var stackParams = new URLSearchParams(window.location.search);
+    ["budget", "people"].forEach(function (name) {
+      var value = stackParams.get(name);
+      var input = inputs[name];
+      if (!input || value === null || !/^\d+$/.test(value)) return;
+      var amount = Number(value);
+      if (!Number.isSafeInteger(amount) || amount < Number(input.min)) return;
+      input.max = Math.max(Number(input.max), amount);
+      input.value = amount;
+    });
 
     function byn(value) {
       var amount = value * usdByn / usdRub;
@@ -1622,7 +1853,6 @@
   initCopyLink();
   initReveal();
   initHeader();
-  renderSearch("");
   document.addEventListener("stacklight:savedchange", renderSavedPage);
 })();
 

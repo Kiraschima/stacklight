@@ -148,6 +148,23 @@ def price_line(ctx: Ctx, tool: dict) -> str:
     return rub or byn
 
 
+PLAN_LABELS = {
+    "free": "Бесплатный тариф",
+    "trial": "Пробный период",
+    "none": "Только платный тариф",
+    "unknown": "Требует проверки",
+}
+
+
+def plan_kind(tool: dict) -> str:
+    evidence = tool.get("pricingEvidence") or {}
+    if evidence.get("freeKind") in PLAN_LABELS:
+        return evidence["freeKind"]
+    if tool.get("freePlan"):
+        return "free"
+    return "trial" if tool.get("pricingType") == "trial" else "none"
+
+
 ACCESS_LABELS = {
     "without_vpn": "Без VPN",
     "vpn": "Нужен VPN",
@@ -159,9 +176,9 @@ def access_pills(tool: dict) -> str:
     pills = []
     access = tool.get("russiaAccess", "")
     if access == "without_vpn":
-        pills.append('<span class="access-pill is-ok">Без VPN</span>')
+        pills.append('<span class="access-pill is-ok">Без VPN в РФ</span>')
     elif access == "vpn":
-        pills.append('<span class="access-pill is-warn">Нужен VPN</span>')
+        pills.append('<span class="access-pill is-warn">Нужен VPN в РФ</span>')
     elif access == "blocked":
         pills.append('<span class="access-pill is-bad">Недоступен из РФ</span>')
     if tool.get("russianUI"):
@@ -313,6 +330,7 @@ def consent_required(site: dict) -> bool:
     monetization = site.get("monetization", {})
     return bool(
         monetization.get("consentBanner")
+        or monetization.get("metricsEndpoint")
         or monetization.get("adsenseClient")
         or monetization.get("yandexMetrikaId")
         or monetization.get("ga4Id")
@@ -329,6 +347,8 @@ def analytics_head(ctx: Ctx) -> str:
     """
     m = ctx.site.get("monetization", {})
     config = {}
+    if m.get("metricsEndpoint") == "/api/metrics.php":
+        config["metrics"] = m["metricsEndpoint"]
     adsense = str(m.get("adsenseClient", "")).strip()
     if adsense:
         config["adsense"] = adsense
@@ -603,6 +623,9 @@ def layout(
   <p><strong>Коротко о cookies.</strong> Настройки, сохранённые инструменты и сравнения хранятся локально. Обезличенная аналитика включается только после вашего согласия. Партнёрские ссылки могут ставить cookie сервисов, на которые вы переходите. <a href="{ctx.u('privacy.html')}">Подробнее</a>.</p>
   <div class="cookie-actions"><button class="btn btn-sm btn-dark" type="button" data-cookie-accept>Принять всё</button><button class="btn btn-sm btn-outline" type="button" data-cookie-reject>Только необходимое</button></div>
 </div>"""
+    interactive_script = ""
+    if ctx.page_path in {"compare.html", "quiz.html"}:
+        interactive_script = f'<script src="{ctx.u("assets/interactive-data.js")}" defer></script>'
     return f"""<!doctype html>
 <html lang="ru" data-theme="light">
 <head>
@@ -656,6 +679,7 @@ def layout(
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 <script>window.STACKLIGHT_BASE="{ctx.prefix}";</script>
 <script src="{ctx.u('assets/tools-data.js')}" defer></script>
+{interactive_script}
 <script src="{ctx.u('assets/app.js')}" defer></script>
 </body>
 </html>"""
@@ -949,12 +973,26 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     for b in tool.get("badges", []):
         badges.append(f'<span class="badge">{esc(b)}</span>')
     badge_html = f'\n    <div class="tool-badges">{"".join(badges)}</div>' if badges else ""
-    free = '<span class="meta-item meta-free">Free tier</span>' if tool.get("freePlan") else '<span class="meta-item">Без free-тарифа</span>'
+    plan = plan_kind(tool)
+    free = f'<span class="meta-item{" meta-free" if plan == "free" else ""}">{PLAN_LABELS[plan]}</span>'
+    belarus = (tool.get("regions") or {}).get("BY", {})
+    access_badges = access_pills(tool)
+    if ctx.page_path == "tools/index.html":
+        by_access = {
+            "without_vpn": ("is-ok", "Доступен из Беларуси"),
+            "vpn": ("is-warn", "Нужен VPN в Беларуси"),
+            "blocked": ("is-bad", "Недоступен из Беларуси"),
+        }
+        tone, label = by_access.get(belarus.get("access"), ("is-warn", "Доступ из Беларуси не проверен"))
+        access_badges = (
+            f'<div data-catalog-ru>{access_badges}</div>'
+            f'<div class="tool-access" data-catalog-by><span class="access-pill {tone}">{label}</span></div>'
+        )
     compare_btn = ""
     if show_compare:
         compare_btn = f'<button class="card-icon" type="button" data-compare="{esc(tool["slug"])}" aria-label="Добавить {esc(tool["name"])} к сравнению" title="К сравнению">{icon("plus", "icon icon-xs")}</button>'
     return f"""
-<article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-free="{str(bool(tool.get("freePlan"))).lower()}" data-access="{esc(tool.get("russiaAccess", ""))}" data-ru-ui="{str(bool(tool.get("russianUI"))).lower()}" data-ru-card="{str(bool(tool.get("ruCard"))).lower()}" data-price-usd="{esc(tool.get("priceUsd", ""))}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
+<article class="tool-card{" is-compact" if compact else ""}{" is-sponsored" if tool.get("sponsored") else ""}" data-tool-card data-slug="{esc(tool["slug"])}" data-category="{esc(tool["category"])}" data-pricing="{esc(tool["pricingType"])}" data-plan="{plan}" data-free="{str(plan == 'free').lower()}" data-access="{esc(tool.get("russiaAccess", ""))}" data-ru-ui="{str(bool(tool.get("russianUI"))).lower()}" data-ru-card="{str(bool(tool.get("ruCard"))).lower()}" data-by-access="{esc(belarus.get('access', 'unknown'))}" data-by-card="{esc(belarus.get('card', 'unknown'))}" data-price-usd="{esc(tool.get("priceUsd", ""))}" data-rating="{tool["rating"]}" data-name="{esc((tool["name"] + " " + tool["tagline"] + " " + cat + " " + tool.get("bestFor", "")).lower())}">
   <div class="tool-card-head">
     {tool_mark(ctx, tool)}
     <div class="tool-score"><span>{tool["rating"]}</span><small>/5</small></div>
@@ -963,7 +1001,7 @@ def tool_card(ctx: Ctx, tool: dict, *, compact: bool = False, show_compare: bool
     <div class="tool-kicker"><span>{esc(cat)}</span></div>
     <h3><a href="{ctx.u('tools/' + tool['slug'] + '.html')}">{esc(tool["name"])}</a></h3>
     <p class="tool-tagline">{esc(tool["tagline"])}</p>{badge_html}
-    {access_pills(tool)}
+    {access_badges}
     <div class="tool-meta"><span class="meta-item">{esc(tool["pricing"])}</span>{free}</div>
     <div class="tool-rub">{price_line(ctx, tool)}</div>
   </div>

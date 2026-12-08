@@ -53,7 +53,7 @@ BACKEND = ROOT / "backend"
 OUT = ROOT / "docs"
 API_FILES = frozenset({
     ".htaccess", "admin.php", "backup.php", "confirm.php", "contact.php",
-    "cron.php", "health.php", "lead.php", "lib.php", "reset_2fa.php",
+    "cron.php", "health.php", "lead.php", "lib.php", "metrics.php", "reset_2fa.php",
     "subscribe.php", "unsubscribe.php",
 })
 ASSET_SUFFIXES = {".css", ".gif", ".ico", ".jpeg", ".jpg", ".js", ".png", ".svg", ".webp", ".woff2"}
@@ -80,7 +80,7 @@ def load_site(path: Path) -> tuple[dict, bool]:
     site["url"] = url
     static_demo = github_pages or os.environ.get("STACKLIGHT_STATIC_DEMO", "").strip().lower() in {"1", "true", "yes"}
     if static_demo:
-        for key in ("newsletterEndpoint", "leadEndpoint", "contactEndpoint"):
+        for key in ("newsletterEndpoint", "leadEndpoint", "contactEndpoint", "metricsEndpoint"):
             site.setdefault("monetization", {})[key] = ""
     return site, static_demo
 
@@ -140,24 +140,32 @@ def write(path: str, content: str) -> None:
     target.write_text(content, encoding="utf-8", newline="\n")
 
 
+def script_data(global_name: str, payload: dict | list) -> str:
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f"window.{global_name}={data};\n"
+
+
 def build_tools_data(ctx: Ctx) -> str:
-    payload = {
-        "site": {
-            "url": ctx.site["url"],
-            "contactEmail": ctx.site["contactEmail"],
-            "pricing": ctx.site.get("pricing", {}),
-        },
+    card_fields = ("slug", "name", "category", "tagline", "pricing", "logo", "mark", "color")
+    return script_data("STACKLIGHT", {
+        "site": {"pricing": ctx.site.get("pricing", {})},
+        "categories": [{"slug": c["slug"], "name": c["name"]} for c in ctx.categories],
+        "tools": [{key: tool.get(key, "") for key in card_fields} for tool in ctx.tools],
+    })
+
+
+def build_search_data(ctx: Ctx) -> str:
+    tool_fields = ("slug", "summary", "bestFor", "useCases", "featured")
+    return script_data("STACKLIGHT_SEARCH", {
+        "comparisonCount": len(ctx.comparisons),
         "categories": ctx.categories,
-        "tools": ctx.tools,
+        "tools": [{key: tool.get(key) for key in tool_fields} for tool in ctx.tools],
         "guides": [
             {
                 "title": g["title"],
                 "slug": g["slug"],
                 "description": g["description"],
-                "date": g.get("date", ""),
                 "tag": g.get("tag", ""),
-                "reading": g.get("reading", 5),
-                "featured": bool(g.get("featured")),
             }
             for g in ctx.guides
         ],
@@ -179,10 +187,7 @@ def build_tools_data(ctx: Ctx) -> str:
             }
             for s in ctx.stacks
         ],
-    }
-    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    data = data.replace("</", "<\\/")
-    return f"window.STACKLIGHT={data};\n"
+    })
 
 
 def build_manifest(ctx: Ctx) -> str:
@@ -523,6 +528,8 @@ def main() -> None:
         for name in sorted(API_FILES):
             shutil.copyfile(BACKEND / name, OUT / "api" / name)
     write("assets/tools-data.js", build_tools_data(ctx))
+    write("assets/interactive-data.js", script_data("STACKLIGHT_INTERACTIVE", tools))
+    write("assets/search-data.js", build_search_data(ctx))
     write("manifest.webmanifest", build_manifest(ctx))
     write("sitemap.xml", build_sitemap(ctx))
     write("rss.xml", build_rss(ctx))

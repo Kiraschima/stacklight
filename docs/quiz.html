@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Подобрать AI-стек под задачу — Stacklight</title>
-<meta name="description" content="Квиз на пять вопросов: подберём три AI-инструмента под вашу задачу, бюджет и доступ из России. Без регистрации.">
+<meta name="description" content="Подберите до трёх AI-инструментов под свою задачу, страну и общий месячный бюджет. Без регистрации.">
 <link rel="canonical" href="https://kiraschima.github.io/stacklight/quiz.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stacklight">
 <meta property="og:title" content="Подобрать AI-стек под задачу — Stacklight">
-<meta property="og:description" content="Квиз на пять вопросов: подберём три AI-инструмента под вашу задачу, бюджет и доступ из России. Без регистрации.">
+<meta property="og:description" content="Подберите до трёх AI-инструментов под свою задачу, страну и общий месячный бюджет. Без регистрации.">
 <meta property="og:url" content="https://kiraschima.github.io/stacklight/quiz.html">
 <meta property="og:image" content="https://kiraschima.github.io/stacklight/assets/og/pages/quiz.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Подобрать AI-стек под задачу — Stacklight">
-<meta name="twitter:description" content="Квиз на пять вопросов: подберём три AI-инструмента под вашу задачу, бюджет и доступ из России. Без регистрации.">
+<meta name="twitter:description" content="Подберите до трёх AI-инструментов под свою задачу, страну и общий месячный бюджет. Без регистрации.">
 <meta name="twitter:image" content="https://kiraschima.github.io/stacklight/assets/og/pages/quiz.png">
 <meta name="twitter:image:alt" content="Подобрать AI-стек под задачу — Stacklight">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@ document.documentElement.classList.add('js');
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","logo":"https://kiraschima.github.io/stacklight/assets/icon-512.png","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.","sameAs":["https://t.me/stachkligh","https://www.instagram.com/stak.light/"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Stacklight","url":"https://kiraschima.github.io/stacklight/","description":"Независимый каталог AI-инструментов для малого бизнеса и фрилансеров: честные обзоры, реальная стоимость и готовые рабочие стеки.","inLanguage":"ru-RU","publisher":{"@type":"Organization","name":"Stacklight"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://kiraschima.github.io/stacklight/"},{"@type":"ListItem","position":2,"name":"Подбор стека","item":"https://kiraschima.github.io/stacklight/quiz.html"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Подбор AI-стека Stacklight","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://kiraschima.github.io/stacklight/quiz.html","description":"Квиз, который подбирает AI-инструменты под задачу, бюджет и доступ из России.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Подбор AI-стека Stacklight","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://kiraschima.github.io/stacklight/quiz.html","description":"Квиз, который подбирает AI-инструменты под задачу, страну и общий месячный бюджет.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}</script>
 
 </head>
 <body class="page-quiz">
@@ -104,7 +104,7 @@ document.documentElement.classList.add('js');
       <div>
         <span class="eyebrow">Подбор · 5 вопросов</span>
         <h1>Соберите стек<br><em>под свою работу.</em></h1>
-        <p class="page-deck">Не «топ-10 нейросетей», а три инструмента под задачу, бюджет и доступ из России. Без регистрации и рассылки на почту.</p>
+        <p class="page-deck">Подберите до трёх инструментов под задачу, страну и общий бюджет на месяц. Без регистрации.</p>
       </div>
       <div class="page-head-note"><span class="note-number">2</span><p>минуты на прохождение. В конце — ссылки на обзоры, цены и сравнение.</p></div>
     </div>
@@ -170,49 +170,58 @@ document.documentElement.classList.add('js');
         </label></div>
       </fieldset>
       <fieldset class="quiz-step" data-quiz-step="2">
-        <legend class="sr-only">Какой бюджет на инструменты в месяц?</legend>
-        <div class="quiz-step-top"><span class="quiz-step-index">03 / 05</span><span class="quiz-step-hint">Считаем по ориентировочным рублёвым ценам. Free-тариф тоже вариант.</span></div>
-        <h2>Какой бюджет на инструменты в месяц?</h2>
+        <legend class="sr-only">Откуда будете пользоваться инструментами?</legend>
+        <div class="quiz-step-top"><span class="quiz-step-index">03 / 05</span><span class="quiz-step-hint">Страна определяет валюту бюджета и условия доступа.</span></div>
+        <h2>Откуда будете пользоваться инструментами?</h2>
         <div class="quiz-options">
-        <label class="quiz-option">
-          <input type="radio" name="budget" value="Только бесплатно" data-label="Только бесплатно" data-budget="free">
-          <span class="quiz-option-body"><strong>Только бесплатно</strong><span>Хочу проверить без подписки</span></span>
+        <label class="select-wrap">
+          <span class="sr-only">Страна использования</span>
+          <select data-quiz-country>
+            <option value="RU">Россия</option>
+            <option value="BY">Беларусь</option>
+            <option value="OTHER">Другая страна</option>
+          </select>
+          <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+        <label class="quiz-option" data-quiz-local-access>
+          <input type="radio" name="access" value="Желательно без VPN" data-label="Желательно без VPN" data-access="prefer">
+          <span class="quiz-option-body"><strong>Желательно без VPN</strong><span>Покажите подходящие варианты с условиями доступа</span></span>
+          <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
+        </label>
+        <label class="quiz-option" data-quiz-local-access>
+          <input type="radio" name="access" value="Только без VPN и с местной картой" data-label="Только без VPN и с местной картой" data-access="strict">
+          <span class="quiz-option-body"><strong>Только без VPN и с местной картой</strong><span>Нужны подтверждения доступа и оплаты картой выбранной страны</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
         </label>
         <label class="quiz-option">
-          <input type="radio" name="budget" value="До 2 000 ₽/мес" data-label="До 2 000 ₽/мес" data-budget="2000">
-          <span class="quiz-option-body"><strong>До 2 000 ₽/мес</strong><span>Один-два недорогих сервиса</span></span>
-          <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
-        </label>
-        <label class="quiz-option">
-          <input type="radio" name="budget" value="До 5 000 ₽/мес" data-label="До 5 000 ₽/мес" data-budget="5000">
-          <span class="quiz-option-body"><strong>До 5 000 ₽/мес</strong><span>Небольшой рабочий набор</span></span>
-          <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
-        </label>
-        <label class="quiz-option">
-          <input type="radio" name="budget" value="Бюджет не главное" data-label="Бюджет не главное" data-budget="any">
-          <span class="quiz-option-body"><strong>Бюджет не главное</strong><span>Важнее результат и глубина</span></span>
+          <input type="radio" name="access" value="Доступ и оплату проверю сам" data-label="Доступ и оплату проверю сам" data-access="any">
+          <span class="quiz-option-body"><strong>Доступ и оплату проверю сам</strong><span>Готов рассмотреть сервисы с VPN или зарубежной картой</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
         </label></div>
       </fieldset>
       <fieldset class="quiz-step" data-quiz-step="3">
-        <legend class="sr-only">Насколько важен доступ из России?</legend>
-        <div class="quiz-step-top"><span class="quiz-step-index">04 / 05</span><span class="quiz-step-hint">Если критично — оставим только сервисы без VPN и с оплатой картой РФ.</span></div>
-        <h2>Насколько важен доступ из России?</h2>
+        <legend class="sr-only">Какой бюджет на весь стек в месяц?</legend>
+        <div class="quiz-step-top"><span class="quiz-step-index">04 / 05</span><span class="quiz-step-hint">Сложим ориентировочную стоимость выбранных тарифов.</span></div>
+        <h2>Какой бюджет на весь стек в месяц?</h2>
         <div class="quiz-options">
         <label class="quiz-option">
-          <input type="radio" name="access" value="Критично" data-label="Критично" data-access="strict">
-          <span class="quiz-option-body"><strong>Критично</strong><span>Без VPN и только карта РФ</span></span>
+          <input type="radio" name="budget" value="Только бесплатно" data-label="Только бесплатно" data-budget="free">
+          <span class="quiz-option-body"><strong>Только бесплатно</strong><span>Бесплатные тарифы без ограничения срока</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
         </label>
         <label class="quiz-option">
-          <input type="radio" name="access" value="Желательно без VPN" data-label="Желательно без VPN" data-access="prefer">
-          <span class="quiz-option-body"><strong>Желательно без VPN</strong><span>VPN допустим, но не хочется</span></span>
+          <input type="radio" name="budget" value="До 2 000 ₽ в месяц" data-label="До 2 000 ₽ в месяц" data-budget="low">
+          <span class="quiz-option-body"><strong data-quiz-budget-label="low">До 2 000 ₽ в месяц</strong><span>Общий лимит на все сервисы</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
         </label>
         <label class="quiz-option">
-          <input type="radio" name="access" value="Не важно" data-label="Не важно" data-access="any">
-          <span class="quiz-option-body"><strong>Не важно</strong><span>Готов использовать VPN и зарубежную карту</span></span>
+          <input type="radio" name="budget" value="До 5 000 ₽ в месяц" data-label="До 5 000 ₽ в месяц" data-budget="mid">
+          <span class="quiz-option-body"><strong data-quiz-budget-label="mid">До 5 000 ₽ в месяц</strong><span>Общий лимит на все сервисы</span></span>
+          <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
+        </label>
+        <label class="quiz-option">
+          <input type="radio" name="budget" value="Без лимита" data-label="Без лимита" data-budget="any">
+          <span class="quiz-option-body"><strong>Без лимита</strong><span>Можно предложить инструменты с ценой по запросу</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
         </label></div>
       </fieldset>
@@ -240,6 +249,10 @@ document.documentElement.classList.add('js');
           <input type="radio" name="team" value="Работаю с клиентами" data-label="Работаю с клиентами" data-team="clients">
           <span class="quiz-option-body"><strong>Работаю с клиентами</strong><span>Важны доступы и совместные проекты</span></span>
           <span class="quiz-option-check"><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.9-5.2"/></svg></span>
+        </label>
+        <label class="calc-field" data-quiz-seats-field hidden>
+          <span class="calc-label">Сколько человек будут пользоваться инструментами?</span>
+          <span class="calc-input-wrap"><input type="number" min="2" step="1" inputmode="numeric" data-quiz-seats disabled></span>
         </label></div>
       </fieldset>
           <div class="quiz-nav">
@@ -248,20 +261,19 @@ document.documentElement.classList.add('js');
             <button class="btn btn-accent" type="button" data-quiz-next disabled>Далее <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
           </div>
         </form>
-        <div class="quiz-result" data-quiz-result hidden></div>
+        <div class="quiz-result" data-quiz-result tabindex="-1" hidden></div>
       </div>
       <aside class="quiz-aside">
         <div class="quiz-aside-card">
           <span class="eyebrow">Что вы получите</span>
           <ul class="check-list">
-            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Три инструмента с объяснением, почему они подходят.</li>
-            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Ориентировочную цену в рублях и доступ из РФ.</li>
-            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Ссылки на обзоры и сравнение без регистрации.</li>
+            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> До трёх инструментов с объяснением выбора.</li>
+            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Стоимость всего стека и условия доступа.</li>
+            <li><svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg> Ссылки на обзоры и калькулятор окупаемости.</li>
           </ul>
         </div>
         <div class="quiz-aside-note">
-          <span class="eyebrow">Честно</span>
-          <p>Подбор — это стартовая точка, а не приговор. Проверьте инструмент на своей задаче: бесплатный тариф обычно даёт достаточно времени, чтобы понять, нужен ли он вам.</p>
+          <p>Бесплатные тарифы могут ограничивать число запросов, функции и совместную работу. Оценку бюджета можно уточнить на странице тарифа.</p>
           <a class="text-link" href="methodology.html">Как мы оцениваем <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
         </div>
         <div class="quiz-aside-card quiz-aside-links">
@@ -388,6 +400,7 @@ document.documentElement.classList.add('js');
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 <script>window.STACKLIGHT_BASE="";</script>
 <script src="assets/tools-data.js" defer></script>
+<script src="assets/interactive-data.js" defer></script>
 <script src="assets/app.js" defer></script>
 </body>
 </html>

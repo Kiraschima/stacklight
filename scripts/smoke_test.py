@@ -233,7 +233,9 @@ def main() -> None:
         navigate(ws, BASE_URL + "/")
         check("home: title", "Stacklight" in (ws.eval("document.title") or ""))
         check("home: cards", ws.eval("document.querySelectorAll('.section-shortlist .tool-card').length") == 6)
-        check("home: search index", (ws.eval("document.querySelectorAll('.search-result').length") or 0) > 0)
+        check("home: search data loads on demand", ws.eval(
+            "!window.STACKLIGHT_SEARCH && !performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/search-data.js'))"
+        ) is True)
         check("home: no js errors", ws.eval("window.__errors.length") == 0, str(ws.eval("window.__errors")))
         shot(ws, "home-light-full", full=True)
 
@@ -298,6 +300,10 @@ def main() -> None:
         total = ws.eval("document.querySelectorAll('[data-tool-card]').length")
         check("catalog: reset", ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length") == total)
         check("catalog: logos", ws.eval("document.querySelectorAll('.tool-card .tool-mark-logo img').length") == total)
+        ws.eval("var c=document.querySelector('[data-country-filter]');c.value='BY';c.dispatchEvent(new Event('change'));")
+        check("catalog: Belarus price options", "BYN" in ws.eval("document.querySelector('[data-price-filter] option[value=under2000]').textContent"))
+        check("catalog: Belarus filter appears in the share URL", ws.eval("new URLSearchParams(location.search).get('country')") == "BY")
+        ws.eval("document.querySelector('[data-reset-filters]').click()")
         ws.eval("document.querySelector('[data-price-filter]').value='paid';document.querySelector('[data-price-filter]').dispatchEvent(new Event('change',{bubbles:true}));")
         time.sleep(0.3)
         paid = ws.eval("document.querySelectorAll('.tool-card:not(.is-filtered)').length")
@@ -351,7 +357,9 @@ def main() -> None:
         shot(ws, "quiz-light", full=True)
 
         # Calculator
-        navigate(ws, BASE_URL + "/calculator.html")
+        navigate(ws, BASE_URL + "/calculator.html?budget=126000&people=40")
+        check("calculator: retains large stack budget", ws.eval("document.querySelector('[data-calc=budget]').value") == "126000")
+        check("calculator: retains stack headcount", ws.eval("document.querySelector('[data-calc=people]').value") == "40")
         ws.eval(
             "['hours','people','share','rate','budget'].forEach(function(n){"
             "var e=document.querySelector('[data-calc=\"'+n+'\"]');"
@@ -509,6 +517,12 @@ def main() -> None:
         time.sleep(0.3)
         check("search: finds", ws.eval("document.querySelectorAll('.search-result').length") >= 1)
         check("search: name", "Claude" in (ws.eval("document.querySelector('.search-result').textContent") or ""))
+        check("search: loads index when opened", ws.eval("Boolean(window.STACKLIGHT_SEARCH)") is True)
+        ws.eval(
+            "var i=document.querySelector('[data-search-input]');i.value='готовые сравнения';i.dispatchEvent(new Event('input',{bubbles:true}));"
+        )
+        time.sleep(0.3)
+        check("search: current comparison count", str(len(COMPARISONS)) in ws.eval("document.querySelector('[data-search-results]').textContent"))
         ws.eval(
             "var i=document.querySelector('[data-search-input]');i.value='фрилансер';i.dispatchEvent(new Event('input',{bubbles:true}));"
         )

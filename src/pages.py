@@ -6,6 +6,7 @@ from urllib.parse import quote
 from site_lib import (
     ACCESS_LABELS,
     Ctx,
+    PLAN_LABELS,
     access_fact_rows,
     access_pills,
     ad_slot,
@@ -25,6 +26,7 @@ from site_lib import (
     newsletter_form,
     newsletter_inline,
     organization_schema,
+    plan_kind,
     plural,
     price_line,
     reading_label,
@@ -283,17 +285,19 @@ def tools_index(ctx: Ctx) -> str:
         <input type="search" placeholder="Поиск: ChatGPT, рассылки, встречи…" data-directory-search aria-label="Поиск по каталогу">
       </div>
       <div class="catalog-controls">
-        <label class="select-wrap"><span class="sr-only">Тип тарифа</span><select data-price-filter><option value="all">Любая цена</option><option value="free">Есть free-тариф</option><option value="paid">Без free-тарифа</option><option value="under2000">До 2 000 ₽/мес</option><option value="under5000">До 5 000 ₽/мес</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
-        <label class="switch-wrap"><input type="checkbox" data-free-filter><span class="switch"></span><span>Только free</span></label>
+        <label class="select-wrap"><span class="sr-only">Страна</span><select data-country-filter><option value="RU">Россия</option><option value="BY">Беларусь</option><option value="OTHER">Другая страна</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
+        <label class="select-wrap"><span class="sr-only">Тип тарифа</span><select data-price-filter><option value="all">Любая цена</option><option value="free">Бесплатный тариф</option><option value="trial">Пробный период</option><option value="paid">Без бесплатного тарифа</option><option value="under2000">До 2 000 ₽/мес</option><option value="under5000">До 5 000 ₽/мес</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
+        <label class="switch-wrap"><input type="checkbox" data-free-filter><span class="switch"></span><span>Только бесплатные</span></label>
         <label class="select-wrap"><span class="sr-only">Сортировка</span><select data-sort-filter><option value="recommended">По рекомендации</option><option value="rating">По оценке</option><option value="price">Сначала дешевле</option><option value="name">По названию</option></select>{icon('chevron-down', 'icon icon-xs')}</label>
       </div>
     </div>
     <div class="access-filters" data-access-filters>
-      <span class="access-filters-label">Доступ из РФ:</span>
+      <span class="access-filters-label" data-access-label>Доступ из России</span>
       <label class="check-chip"><input type="checkbox" data-access-filter="without_vpn"><span>Без VPN</span></label>
       <label class="check-chip"><input type="checkbox" data-ru-ui-filter><span>Русский интерфейс</span></label>
-      <label class="check-chip"><input type="checkbox" data-ru-card-filter><span>Оплата картой РФ</span></label>
+      <label class="check-chip"><input type="checkbox" data-ru-card-filter><span>Оплата местной картой</span></label>
     </div>
+    <p class="catalog-hint" data-country-note hidden>Для Беларуси фильтры доступа и оплаты показывают только подтверждённые варианты. Отсутствие сведений отмечается в обзорах.</p>
     <div class="catalog-chips" data-category-chips>{chips}</div>
     <div class="catalog-meta"><span data-filter-count aria-live="polite">{total} {plural(total, ('инструмент', 'инструмента', 'инструментов'))}</span><button class="text-link" type="button" data-share-filters>Скопировать ссылку на подборку {icon('link', 'icon icon-xs')}</button></div>
     <div class="tools-grid catalog-grid" data-tools-grid>{cards}</div>
@@ -344,6 +348,45 @@ def tools_index(ctx: Ctx) -> str:
 
 def tool_detail(ctx: Ctx, tool: dict) -> str:
     cat = ctx.category(tool["category"])
+    plan = plan_kind(tool)
+    evidence = tool.get("pricingEvidence") or {}
+    example = evidence.get("useExample", "")
+    example_html = f'\n      <h2>Пример задачи</h2><p>{esc(example)}</p>' if example else ""
+    price_source = safe_url(evidence.get("url", ""), external_only=True)
+    evidence_html = ""
+    if price_source != "#":
+        checked = date_ru(evidence.get("checked", ""))
+        free_limit = evidence.get("freeLimit", "")
+        evidence_html = (
+            f'\n        <p class="sidebar-fine">Тариф проверен {esc(checked)}. '
+            f'<a class="text-link" href="{esc(price_source)}" target="_blank" rel="noopener">Официальные тарифы</a></p>'
+        )
+        if free_limit:
+            evidence_html += f'<p class="sidebar-fine">{esc(free_limit)}</p>'
+
+    belarus = (tool.get("regions") or {}).get("BY", {})
+    belarus_html = ""
+    if evidence or belarus:
+        access = {"without_vpn": "Без VPN", "vpn": "Нужен VPN", "blocked": "Нет официального доступа"}.get(
+            belarus.get("access"), "Не проверено"
+        )
+        payment = {"yes": "Подтверждена", "no": "Недоступна"}.get(belarus.get("card"), "Не проверена")
+        belarus_html = (
+            f'<div><dt>Доступ из Беларуси</dt><dd>{access}</dd></div>'
+            f'<div><dt>Оплата картой Беларуси</dt><dd>{payment}</dd></div>'
+        )
+        regional_source = safe_url(belarus.get("source", ""), external_only=True)
+        if regional_source != "#":
+            belarus_html += (
+                f'<div><dt>Проверка условий для Беларуси</dt><dd><a href="{esc(regional_source)}" '
+                f'target="_blank" rel="noopener">{esc(date_ru(belarus.get("checked", "")))}</a></dd></div>'
+            )
+        payment_source = safe_url(belarus.get("paymentSource", ""), external_only=True)
+        if payment_source != "#":
+            belarus_html += (
+                f'<div><dt>Условия оплаты</dt><dd><a href="{esc(payment_source)}" target="_blank" '
+                f'rel="noopener">{esc(belarus.get("paymentNote", "Справка поставщика"))}</a></dd></div>'
+            )
     alt_cards = "".join(tool_card(ctx, ctx.tool(s), show_compare=False) for s in tool["alternatives"] if s in ctx.tool_map)
     related_guides = [g for g in ctx.latest_guides() if tool["slug"] in g.get("tools", [])][:2]
     guides_html = ""
@@ -393,7 +436,7 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
   <div class="tool-detail-layout">
     <article class="prose tool-prose">
       <p class="tool-summary">{esc(tool['summary'])}</p>
-      {review_paragraphs}
+      {review_paragraphs}{example_html}
       <div class="pros-cons">
         <div class="pros-cons-col pros-col"><h2>Что хорошо</h2><ul>{pros}</ul></div>
         <div class="pros-cons-col cons-col"><h2>Где осторожно</h2><ul>{cons}</ul></div>
@@ -418,11 +461,11 @@ def tool_detail(ctx: Ctx, tool: dict) -> str:
         <p class="sidebar-fine">{esc(disclosure)}</p>
         <p class="access-note">{icon('alert', 'icon icon-xs')} {esc(tool.get('accessNote', ''))}</p>
         <dl class="fact-list">
-          <div><dt>Бесплатный тариф</dt><dd>{'Да' if tool.get('freePlan') else 'Нет'}</dd></div>
-          {access_fact_rows(ctx, tool)}
+          <div><dt>Условия тарифа</dt><dd>{PLAN_LABELS[plan]}</dd></div>
+          {access_fact_rows(ctx, tool)}{belarus_html}
           <div><dt>Лучше всего</dt><dd>{esc(tool['bestFor'])}</dd></div>
           <div><dt>Категория</dt><dd><a href="{ctx.u('categories/' + cat['slug'] + '.html')}">{esc(cat['name'])}</a></dd></div>
-        </dl>
+        </dl>{evidence_html}
         <p class="price-note">{esc(ctx.site.get('pricing', {}).get('note', ''))}</p>
         <div class="sidebar-actions">
           <button class="btn btn-outline btn-block" type="button" data-save="{esc(tool['slug'])}" aria-pressed="false">{icon('bookmark', 'icon icon-xs')} Сохранить</button>
@@ -982,24 +1025,24 @@ def quiz_page(ctx: Ctx) -> str:
             ],
         },
         {
-            "id": "budget",
-            "title": "Какой бюджет на инструменты в месяц?",
-            "hint": "Считаем по ориентировочным рублёвым ценам. Free-тариф тоже вариант.",
+            "id": "access",
+            "title": "Откуда будете пользоваться инструментами?",
+            "hint": "Страна определяет валюту бюджета и условия доступа.",
             "options": [
-                {"title": "Только бесплатно", "desc": "Хочу проверить без подписки", "budget": "free"},
-                {"title": "До 2 000 ₽/мес", "desc": "Один-два недорогих сервиса", "budget": "2000"},
-                {"title": "До 5 000 ₽/мес", "desc": "Небольшой рабочий набор", "budget": "5000"},
-                {"title": "Бюджет не главное", "desc": "Важнее результат и глубина", "budget": "any"},
+                {"title": "Желательно без VPN", "desc": "Покажите подходящие варианты с условиями доступа", "access": "prefer"},
+                {"title": "Только без VPN и с местной картой", "desc": "Нужны подтверждения доступа и оплаты картой выбранной страны", "access": "strict"},
+                {"title": "Доступ и оплату проверю сам", "desc": "Готов рассмотреть сервисы с VPN или зарубежной картой", "access": "any"},
             ],
         },
         {
-            "id": "access",
-            "title": "Насколько важен доступ из России?",
-            "hint": "Если критично — оставим только сервисы без VPN и с оплатой картой РФ.",
+            "id": "budget",
+            "title": "Какой бюджет на весь стек в месяц?",
+            "hint": "Сложим ориентировочную стоимость выбранных тарифов.",
             "options": [
-                {"title": "Критично", "desc": "Без VPN и только карта РФ", "access": "strict"},
-                {"title": "Желательно без VPN", "desc": "VPN допустим, но не хочется", "access": "prefer"},
-                {"title": "Не важно", "desc": "Готов использовать VPN и зарубежную карту", "access": "any"},
+                {"title": "Только бесплатно", "desc": "Бесплатные тарифы без ограничения срока", "budget": "free"},
+                {"title": "До 2 000 ₽ в месяц", "desc": "Общий лимит на все сервисы", "budget": "low"},
+                {"title": "До 5 000 ₽ в месяц", "desc": "Общий лимит на все сервисы", "budget": "mid"},
+                {"title": "Без лимита", "desc": "Можно предложить инструменты с ценой по запросу", "budget": "any"},
             ],
         },
         {
@@ -1018,6 +1061,25 @@ def quiz_page(ctx: Ctx) -> str:
     total = len(steps)
     steps_html = []
     for index, step in enumerate(steps):
+        country_input = ""
+        if step["id"] == "access":
+            country_input = f"""
+        <label class="select-wrap">
+          <span class="sr-only">Страна использования</span>
+          <select data-quiz-country>
+            <option value="RU">Россия</option>
+            <option value="BY">Беларусь</option>
+            <option value="OTHER">Другая страна</option>
+          </select>
+          {icon('chevron-down', 'icon icon-xs')}
+        </label>"""
+        seats_input = ""
+        if step["id"] == "team":
+            seats_input = """
+        <label class="calc-field" data-quiz-seats-field hidden>
+          <span class="calc-label">Сколько человек будут пользоваться инструментами?</span>
+          <span class="calc-input-wrap"><input type="number" min="2" step="1" inputmode="numeric" data-quiz-seats disabled></span>
+        </label>"""
         options_html = []
         for opt in step["options"]:
             attrs = [f'data-label="{esc(opt["title"])}"']
@@ -1026,11 +1088,13 @@ def quiz_page(ctx: Ctx) -> str:
             for key in ("ease", "budget", "access", "team"):
                 if opt.get(key):
                     attrs.append(f'data-{key}="{esc(opt[key])}"')
+            local_access = ' data-quiz-local-access' if opt.get("access") in ("strict", "prefer") else ""
+            budget_label = f' data-quiz-budget-label="{opt["budget"]}"' if opt.get("budget") in ("low", "mid") else ""
             options_html.append(
                 f"""
-        <label class="quiz-option">
+        <label class="quiz-option"{local_access}>
           <input type="radio" name="{esc(step['id'])}" value="{esc(opt['title'])}" {' '.join(attrs)}>
-          <span class="quiz-option-body"><strong>{esc(opt['title'])}</strong><span>{esc(opt['desc'])}</span></span>
+          <span class="quiz-option-body"><strong{budget_label}>{esc(opt['title'])}</strong><span>{esc(opt['desc'])}</span></span>
           <span class="quiz-option-check">{icon('check', 'icon icon-xs')}</span>
         </label>"""
             )
@@ -1040,7 +1104,7 @@ def quiz_page(ctx: Ctx) -> str:
         <legend class="sr-only">{esc(step['title'])}</legend>
         <div class="quiz-step-top"><span class="quiz-step-index">{index + 1:02d} / {total:02d}</span><span class="quiz-step-hint">{esc(step['hint'])}</span></div>
         <h2>{esc(step['title'])}</h2>
-        <div class="quiz-options">{''.join(options_html)}</div>
+        <div class="quiz-options">{country_input}{''.join(options_html)}{seats_input}</div>
       </fieldset>"""
         )
 
@@ -1052,7 +1116,7 @@ def quiz_page(ctx: Ctx) -> str:
       <div>
         <span class="eyebrow">Подбор · 5 вопросов</span>
         <h1>Соберите стек<br><em>под свою работу.</em></h1>
-        <p class="page-deck">Не «топ-10 нейросетей», а три инструмента под задачу, бюджет и доступ из России. Без регистрации и рассылки на почту.</p>
+        <p class="page-deck">Подберите до трёх инструментов под задачу, страну и общий бюджет на месяц. Без регистрации.</p>
       </div>
       <div class="page-head-note"><span class="note-number">2</span><p>минуты на прохождение. В конце — ссылки на обзоры, цены и сравнение.</p></div>
     </div>
@@ -1071,20 +1135,19 @@ def quiz_page(ctx: Ctx) -> str:
             <button class="btn btn-accent" type="button" data-quiz-next disabled>Далее {icon('arrow-right', 'icon icon-xs')}</button>
           </div>
         </form>
-        <div class="quiz-result" data-quiz-result hidden></div>
+        <div class="quiz-result" data-quiz-result tabindex="-1" hidden></div>
       </div>
       <aside class="quiz-aside">
         <div class="quiz-aside-card">
           <span class="eyebrow">Что вы получите</span>
           <ul class="check-list">
-            <li>{icon('check-circle', 'icon icon-xs')} Три инструмента с объяснением, почему они подходят.</li>
-            <li>{icon('check-circle', 'icon icon-xs')} Ориентировочную цену в рублях и доступ из РФ.</li>
-            <li>{icon('check-circle', 'icon icon-xs')} Ссылки на обзоры и сравнение без регистрации.</li>
+            <li>{icon('check-circle', 'icon icon-xs')} До трёх инструментов с объяснением выбора.</li>
+            <li>{icon('check-circle', 'icon icon-xs')} Стоимость всего стека и условия доступа.</li>
+            <li>{icon('check-circle', 'icon icon-xs')} Ссылки на обзоры и калькулятор окупаемости.</li>
           </ul>
         </div>
         <div class="quiz-aside-note">
-          <span class="eyebrow">Честно</span>
-          <p>Подбор — это стартовая точка, а не приговор. Проверьте инструмент на своей задаче: бесплатный тариф обычно даёт достаточно времени, чтобы понять, нужен ли он вам.</p>
+          <p>Бесплатные тарифы могут ограничивать число запросов, функции и совместную работу. Оценку бюджета можно уточнить на странице тарифа.</p>
           <a class="text-link" href="{ctx.u('methodology.html')}">Как мы оцениваем {icon('arrow-right', 'icon icon-xs')}</a>
         </div>
         <div class="quiz-aside-card quiz-aside-links">
@@ -1101,7 +1164,7 @@ def quiz_page(ctx: Ctx) -> str:
     return layout(
         ctx,
         "Подобрать AI-стек под задачу",
-        "Квиз на пять вопросов: подберём три AI-инструмента под вашу задачу, бюджет и доступ из России. Без регистрации.",
+        "Подберите до трёх AI-инструментов под свою задачу, страну и общий месячный бюджет. Без регистрации.",
         content,
         body_class="page-quiz",
         schemas=[
@@ -1113,7 +1176,7 @@ def quiz_page(ctx: Ctx) -> str:
                 "applicationCategory": "BusinessApplication",
                 "operatingSystem": "Web",
                 "url": f"{str(ctx.site['url']).rstrip('/')}/quiz.html",
-                "description": "Квиз, который подбирает AI-инструменты под задачу, бюджет и доступ из России.",
+                "description": "Квиз, который подбирает AI-инструменты под задачу, страну и общий месячный бюджет.",
                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"},
             },
         ],
@@ -1174,7 +1237,7 @@ def calculator_page(ctx: Ctx) -> str:
           </label>
           <label class="calc-field">
             <span class="calc-label">Бюджет на инструменты <span>в месяц</span></span>
-            <div class="calc-input-wrap"><input type="number" min="0" max="100000" step="500" value="3000" data-calc="budget" inputmode="numeric"><span>₽</span></div>
+            <div class="calc-input-wrap"><input type="number" min="0" max="100000" step="1" value="3000" data-calc="budget" inputmode="numeric"><span>₽</span></div>
           </label>
         </div>
         <p class="calc-disclaimer">{icon('alert', 'icon icon-xs')} Это оценка стоимости освобождённого времени, а не гарантированная прибыль. Реальный эффект зависит от процесса.</p>

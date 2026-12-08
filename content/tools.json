@@ -57,8 +57,23 @@
     "ruCard": false,
     "priceUsd": 20,
     "priceUnit": "мес",
-    "accessNote": "OpenAI не обслуживает РФ: нужен VPN и зарубежная карта.",
-    "checked": "2026-11-16"
+    "accessNote": "OpenAI не поддерживает доступ к ChatGPT из России. Для оплаты нужна карта банка из поддерживаемого региона.",
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://chatgpt.com/pricing/",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Обычные текстовые чаты без фиксированной квоты. Загрузки файлов и генерация изображений ограничены.",
+      "useExample": "Дайте список заметок с планёрки и попросите собрать письмо команде с решениями, сроками и открытыми вопросами."
+    },
+    "regions": {
+      "BY": {
+        "access": "blocked",
+        "card": "no",
+        "checked": "2026-12-07",
+        "source": "https://help.openai.com/en/articles/7232916-why-was-my-credit-card-declined"
+      }
+    }
   },
   {
     "slug": "claude",
@@ -118,8 +133,23 @@
     "ruCard": false,
     "priceUsd": 20,
     "priceUnit": "мес",
-    "accessNote": "Anthropic не обслуживает РФ: нужен VPN и зарубежная карта.",
-    "checked": "2026-11-16"
+    "accessNote": "Россия не входит в список стран, где Anthropic официально предоставляет доступ к Claude.",
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://claude.com/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Есть лимиты на 5 часов и на неделю. Расход зависит от модели, длины чата и размера файлов.",
+      "useExample": "Загрузите черновик гайда и список требований. Попросите отметить противоречия и процитировать абзацы, которые нужно исправить."
+    },
+    "regions": {
+      "BY": {
+        "access": "blocked",
+        "card": "unknown",
+        "checked": "2026-12-07",
+        "source": "https://www.anthropic.com/legal/supported-regions"
+      }
+    }
   },
   {
     "slug": "perplexity",
@@ -180,7 +210,14 @@
     "priceUsd": 20,
     "priceUnit": "мес",
     "accessNote": "Поиск открывается без VPN, Pro оплачивается зарубежной картой.",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "3 запроса в режиме Pro Search в день и 1 запрос в режиме Research в месяц.",
+      "useExample": "Соберите первоисточники для обзора трёх платформ. Попросите вывести по каждой ссылку на документацию, дату обновления и один подтверждённый факт."
+    }
   },
   {
     "slug": "gigachat",
@@ -431,7 +468,7 @@
     "category": "design",
     "tagline": "Самый быстрый способ получить приличный визуал без дизайнера и Photoshop.",
     "summary": "Редактор шаблонов с AI-функциями: обложки, презентации, соцсети, бренд-кит и магия редактирования.",
-    "pricing": "Free · Pro — от $15/мес",
+    "pricing": "Free · Pro — $18/мес или $144/год в США",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.8,
@@ -475,13 +512,20 @@
     "affiliateUrl": "",
     "affiliate": false,
     "updated": "2026-11-12",
-    "russiaAccess": "without_vpn",
+    "russiaAccess": "blocked",
     "russianUI": true,
     "ruCard": false,
-    "priceUsd": 15,
+    "priceUsd": 18,
     "priceUnit": "мес",
-    "accessNote": "Интерфейс на русском; Pro оплачивается зарубежной картой.",
-    "checked": "2026-11-16"
+    "accessNote": "Canva приостановила платежи в России и официально закрыла доступ к сервису из страны.",
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.canva.com/pricing/?locale=en-US",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "5 ГБ облачного хранилища и ограниченный доступ к AI-функциям.",
+      "useExample": "Соберите из одного шаблона обложку рассылки и карточку для соцсетей. Проверьте читаемость заголовков на телефоне."
+    }
   },
   {
     "slug": "midjourney",
@@ -671,7 +715,7 @@
     "category": "video-audio",
     "tagline": "Озвучка, которую сложно отличить от человека — и дубляж на десятки языков.",
     "summary": "Синтез речи, клонирование голоса и дубляж видео для контента и продуктов.",
-    "pricing": "Free · платно — от $5/мес",
+    "pricing": "Free · Starter — $6/мес или $60/год",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.7,
@@ -713,13 +757,28 @@
     "affiliateUrl": "",
     "affiliate": false,
     "updated": "2026-11-09",
-    "russiaAccess": "without_vpn",
+    "russiaAccess": "blocked",
     "russianUI": false,
     "ruCard": false,
-    "priceUsd": 5,
+    "priceUsd": 6,
     "priceUnit": "мес",
-    "accessNote": "Доступ без VPN, оплата зарубежной картой.",
-    "checked": "2026-11-16"
+    "accessNote": "ElevenLabs включает Россию в список стран, из которых доступ к платформе ограничен.",
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://elevenlabs.io/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "10 000 кредитов в месяц. В веб-озвучке 1 символ текста расходует 1 кредит.",
+      "useExample": "Озвучьте 30-секундный демонстрационный ролик голосом из библиотеки. Прослушайте названия продуктов и проверьте паузы перед экспортом."
+    },
+    "regions": {
+      "BY": {
+        "access": "blocked",
+        "card": "unknown",
+        "checked": "2026-12-07",
+        "source": "https://elevenlabs.io/docs/help-center/legal/do-you-restrict-access-to-the-service-and-platform-for-any-specific-countries"
+      }
+    }
   },
   {
     "slug": "heygen",
@@ -898,7 +957,14 @@
     "priceUsd": 19.99,
     "priceUnit": "мес",
     "accessNote": "Доступ без VPN, оплата зарубежной картой.",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://zapier.com/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "100 задач в месяц. В обычном Zap доступно одно действие после триггера.",
+      "useExample": "Настройте создание строки в Google Sheets после каждой отправки Google Forms. Отправьте пробную заявку и сверьте поля и время записи."
+    }
   },
   {
     "slug": "make",
@@ -957,7 +1023,14 @@
     "priceUsd": 9,
     "priceUnit": "мес",
     "accessNote": "Доступ без VPN, оплата зарубежной картой.",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.make.com/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "1 000 кредитов в месяц. Большинство действий сценария расходует по одному кредиту.",
+      "useExample": "Передавайте ответы формы в таблицу и отправляйте уведомление в Telegram только для заявок с пометкой «срочно». Проверьте обе ветки на пробных данных."
+    }
   },
   {
     "slug": "n8n",
@@ -968,7 +1041,7 @@
     "category": "automation",
     "tagline": "Open-source автоматизация, которую можно держать на своём сервере.",
     "summary": "Self-hosted платформа для сценариев с кодом, AI-агентами и полным контролем над данными.",
-    "pricing": "Self-hosted — бесплатно · облако — от €20/мес",
+    "pricing": "Community Edition — бесплатно · облако — от €20/мес при годовой оплате",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.5,
@@ -1016,7 +1089,14 @@
     "priceUsd": 22,
     "priceUnit": "мес",
     "accessNote": "Self-hosted бесплатен; облако — зарубежная карта.",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://n8n.io/pricing/",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Community Edition бесплатна при самостоятельной установке. Проба n8n Cloud длится 14 дней и включает до 1 000 запусков.",
+      "useExample": "На своём сервере соберите сценарий: прочитать CSV из папки, убрать дубли по адресу и записать новые строки в рабочую таблицу."
+    }
   },
   {
     "slug": "brevo",
@@ -1381,8 +1461,8 @@
     "category": "productivity",
     "tagline": "AI внутри рабочего пространства: находит ответы в ваших заметках и документах.",
     "summary": "Встроенный AI-помощник Notion для написания, поиска, саммари и работы с базами знаний.",
-    "pricing": "AI входит в Business · add-on — от $10/участника/мес",
-    "pricingType": "paid",
+    "pricing": "Проба AI на Free и Plus · Business — от $20/участника/мес",
+    "pricingType": "trial",
     "freePlan": false,
     "rating": 4.5,
     "scores": {
@@ -1423,13 +1503,20 @@
     "affiliateUrl": "",
     "affiliate": false,
     "updated": "2026-11-09",
-    "russiaAccess": "vpn",
+    "russiaAccess": "blocked",
     "russianUI": false,
     "ruCard": false,
-    "priceUsd": 10,
+    "priceUsd": 20,
     "priceUnit": "место/мес",
-    "accessNote": "Нужен VPN для стабильного доступа, оплата зарубежной картой.",
-    "checked": "2026-11-16"
+    "accessNote": "Notion закрыла доступ из России и прекратила платежи по подпискам с российскими платёжными данными.",
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.notion.com/en-us/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "trial",
+      "freeLimit": "Ограниченная проба AI доступна на тарифах Notion Free и Plus.",
+      "useExample": "Откройте страницу с заметками о запуске и предложите Notion AI собрать чек-лист задач. Сверьте предложенные сроки и ответственных с исходным текстом."
+    }
   },
   {
     "slug": "clickup",
@@ -1499,7 +1586,7 @@
     "category": "productivity",
     "tagline": "Записывает и конспектирует встречи, чтобы вы не писали их по памяти.",
     "summary": "AI-ассистент встреч: запись, расшифровка, саммари и синхронизация с CRM.",
-    "pricing": "Free · платно — от $19/пользователя/мес",
+    "pricing": "Free · Premium — $20/пользователя/мес",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.7,
@@ -1546,10 +1633,17 @@
     "russiaAccess": "without_vpn",
     "russianUI": false,
     "ruCard": false,
-    "priceUsd": 19,
+    "priceUsd": 20,
     "priceUnit": "место/мес",
     "accessNote": "Доступ без VPN, оплата зарубежной картой.",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.fathom.ai/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Записи и расшифровки без количественного лимита. Базовые AI-сводки входят в Free.",
+      "useExample": "Запишите интервью в Zoom с согласия участника. Найдите по расшифровке два комментария для отчёта, сохраните клипы и сверьте цитаты с записью."
+    }
   },
   {
     "slug": "gemini",
@@ -1603,14 +1697,29 @@
     "website": "https://gemini.google.com/",
     "affiliateUrl": "",
     "affiliate": false,
-    "russiaAccess": "vpn",
+    "russiaAccess": "blocked",
     "russianUI": false,
     "ruCard": false,
     "priceUsd": 19.99,
     "priceUnit": "мес",
-    "accessNote": "Google не обслуживает РФ: нужен VPN и зарубежная карта.",
+    "accessNote": "Россия отсутствует в официальных списках стран для веб-версии Gemini и Google AI Pro.",
     "updated": "2026-11-16",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://gemini.google/us/subscriptions/?hl=en",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Размер загружаемых файлов и использование части функций Gemini ограничены.",
+      "useExample": "Дайте Gemini анонимизированный список вопросов клиентов. Попросите сгруппировать вопросы по темам и предложить пять заголовков для раздела FAQ."
+    },
+    "regions": {
+      "BY": {
+        "access": "blocked",
+        "card": "unknown",
+        "checked": "2026-12-07",
+        "source": "https://support.google.com/gemini/answer/13575153?hl=en"
+      }
+    }
   },
   {
     "slug": "deepseek",
@@ -1686,6 +1795,23 @@
     "pricing": "Free · API — по тарифам Yandex Cloud",
     "pricingType": "freemium",
     "freePlan": true,
+    "pricingEvidence": {
+      "url": "https://alice.yandex.ru/support/ru/assistant/chat-alice",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "Базовый текстовый чат бесплатен. При высокой нагрузке анализ файлов и генерация изображений могут требовать Алису Плюс. API оплачивается отдельно.",
+      "useExample": "Дайте Алисе обезличенную переписку с поставщиком и попросите подготовить ответ с отдельно выделенными сроками, вопросами и обязательствами."
+    },
+    "regions": {
+      "BY": {
+        "access": "without_vpn",
+        "card": "yes",
+        "checked": "2026-12-07",
+        "source": "https://alice.yandex.ru/support/ru/assistant/chat-alice",
+        "paymentSource": "https://yandex.cloud/ru/docs/billing/payment/currency",
+        "paymentNote": "За API в Yandex Cloud можно платить картой Белкарт по условиям для налоговых резидентов Беларуси."
+      }
+    },
     "rating": 4.3,
     "scores": {
       "value": 9,
@@ -2051,7 +2177,7 @@
     "category": "writing",
     "tagline": "Перевод, который звучит естественнее, чем у конкурентов.",
     "summary": "Переводчик и редактор текста с сильным качеством для европейских языков и API.",
-    "pricing": "Free · Pro — от $8.74/мес",
+    "pricing": "Free · Individual — от $8.74/мес при годовой оплате в США",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.6,
@@ -2099,9 +2225,24 @@
     "ruCard": false,
     "priceUsd": 8.74,
     "priceUnit": "мес",
-    "accessNote": "Интерфейс на русском; Pro оплачивается зарубежной картой.",
+    "accessNote": "Россия отсутствует в списке стран, где DeepL официально продаёт платные подписки.",
     "updated": "2026-11-16",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://www.deepl.com/en/pro",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "До 50 000 знаков перевода текста на пользователя в месяц.",
+      "useExample": "Переведите описание продукта на английский. Затем вручную сверьте числа, единицы измерения и термины с русским оригиналом."
+    },
+    "regions": {
+      "BY": {
+        "access": "unknown",
+        "card": "no",
+        "checked": "2026-12-07",
+        "source": "https://support.deepl.com/hc/en-us/articles/360020016339-Countries-and-regions-where-DeepL-paid-plans-are-available"
+      }
+    }
   },
   {
     "slug": "otter",
@@ -2173,7 +2314,7 @@
     "category": "productivity",
     "tagline": "AI-заметки со встреч с поиском по разговорам команды.",
     "summary": "Записывает встречи, делает транскрипт, саммари и ищет по всем разговорам команды.",
-    "pricing": "Free · Pro — $10/место/мес",
+    "pricing": "Free · Pro — от $10/место/мес при годовой оплате",
     "pricingType": "freemium",
     "freePlan": true,
     "rating": 4.2,
@@ -2223,7 +2364,14 @@
     "priceUnit": "место/мес",
     "accessNote": "Доступ без VPN, оплата зарубежной картой.",
     "updated": "2026-11-16",
-    "checked": "2026-11-16"
+    "checked": "2026-11-16",
+    "pricingEvidence": {
+      "url": "https://fireflies.ai/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "free",
+      "freeLimit": "400 минут хранения на команду. Количество AI-сводок ограничено.",
+      "useExample": "Запишите командный созвон с согласия участников. Найдите в расшифровке решение по одному вопросу и сохраните ссылку на нужный фрагмент."
+    }
   },
   {
     "slug": "lindy",
@@ -3576,8 +3724,15 @@
     "tagline": "AI-календарь, который сам расставляет задачи по приоритетам и дедлайнам.",
     "summary": "Планировщик для команд и фрилансеров: задачи, встречи и проекты собираются в одно расписание, которое перестраивается на ходу.",
     "pricing": "Pro AI — $29/мес за место · Business AI — $49/мес за место",
-    "pricingType": "paid",
+    "pricingType": "trial",
     "freePlan": false,
+    "pricingEvidence": {
+      "url": "https://www.usemotion.com/pricing",
+      "checked": "2026-12-07",
+      "freeKind": "trial",
+      "freeLimit": "Доступен пробный период. Полная цена после пробного периода зависит от количества мест и периода оплаты.",
+      "useExample": "Добавьте встречи, дедлайны и оценку длительности задач на неделю, затем проверьте, где Motion оставил окна для работы без встреч."
+    },
     "rating": 4.1,
     "scores": {
       "value": 6,
@@ -3622,7 +3777,7 @@
     "russianUI": false,
     "ruCard": false,
     "priceUsd": 29,
-    "priceUnit": "мес",
+    "priceUnit": "место/мес",
     "accessNote": "Сайт открывается без VPN; оплата — зарубежной картой. Бесплатного тарифа нет, есть пробный период.",
     "checked": "2026-11-19",
     "added": "2026-11-19"

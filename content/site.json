@@ -158,6 +158,7 @@
     "newsletterEndpoint": "/api/subscribe.php",
     "leadEndpoint": "/api/lead.php",
     "contactEndpoint": "/api/contact.php",
+    "metricsEndpoint": "/api/metrics.php",
     "showHouseAds": true,
     "consentBanner": true
   },
